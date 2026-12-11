@@ -1,0 +1,13 @@
+# Local changes to the vendored Langfuse stack.
+# Only the Langfuse UI (3000) and MinIO (9090, media uploads from the browser) stay on the host.
+# The databases are reached by the Langfuse containers over the compose network, so they need no
+# host port: this avoids clashes with a local Postgres, Redis or ClickHouse.
+services:
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  clickhouse:
+    ports: !reset []
+  langfuse-worker:
+    ports: !reset []
