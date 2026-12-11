@@ -60,6 +60,7 @@ def load_data(database_path: str) -> Data:
         row["Id"]: {
             "name": row["Name"],
             "category": row["Category"],
+            "shelf_life_days": row["ShelfLifeDays"],
             "storage_cost": row["StorageCost"],
             "shortage_cost": row["ShortageCost"],
         }
@@ -70,7 +71,7 @@ def load_data(database_path: str) -> Data:
         for row in connection.execute("SELECT * FROM Supplier")
     }
     warehouses = {
-        row["Id"]: {"name": row["Name"], "capacity": row["Capacity"]}
+        row["Id"]: {"name": row["Name"], "capacity": row["Capacity"], "capacity_by_week": {}}
         for row in connection.execute("SELECT * FROM Warehouse")
     }
 
@@ -81,10 +82,12 @@ def load_data(database_path: str) -> Data:
             # Without a lead time, nobody knows when an order arrives.
             skipped_lanes.append({
                 "SupplierId": row["SupplierId"], "ProductId": row["ProductId"], "reason": "lead time is missing",
+                "price": row["Price"], "min_order_quantity": row["MinOrderQuantity"],
             })
             continue
         lanes[row["SupplierId"], row["ProductId"]] = {
             "price": row["Price"],
+            "price_by_week": {},
             "lead_time_weeks": row["LeadTimeWeeks"],
             "min_order_quantity": row["MinOrderQuantity"],
         }
@@ -132,6 +135,16 @@ class Model:
     cost_terms: list
 
 
+def price_in_week(lane: dict, week: int) -> float:
+    """The price of an order placed in this week: a rule can change the price for some weeks."""
+    return lane.get("price_by_week", {}).get(week, lane["price"])
+
+
+def capacity_in_week(warehouse: dict, week: int) -> int:
+    """The capacity at the end of this week: a rule can change it for some weeks."""
+    return warehouse.get("capacity_by_week", {}).get(week, warehouse["capacity"])
+
+
 def build_model(data: Data) -> Model:
     model = cp_model.CpModel()
     quantity, line_ordered, order_placed = {}, {}, {}
@@ -165,7 +178,7 @@ def build_model(data: Data) -> Model:
         for warehouse_id, warehouse in data.warehouses.items():
             for week in data.weeks:
                 key = (product_id, warehouse_id, week)
-                end_stock[key] = model.new_int_var(0, warehouse["capacity"], f"end_stock_{key}")
+                end_stock[key] = model.new_int_var(0, capacity_in_week(warehouse, week), f"end_stock_{key}")
                 lost_sales[key] = model.new_int_var(0, data.demand[key], f"lost_sales_{key}")
                 previous_stock = end_stock[product_id, warehouse_id, week - 1] if week > 1 else data.stock[product_id, warehouse_id]
                 new_arrivals = sum(
@@ -182,10 +195,12 @@ def build_model(data: Data) -> Model:
 
     for warehouse_id, warehouse in data.warehouses.items():
         for week in data.weeks:
-            model.add(sum(end_stock[product_id, warehouse_id, week] for product_id in data.products) <= warehouse["capacity"])
+            model.add(sum(end_stock[product_id, warehouse_id, week] for product_id in data.products)
+                      <= capacity_in_week(warehouse, week))
 
     cost_terms = (
-        [round(data.lanes[key[0], key[1]]["price"] * MONEY_SCALE) * variable for key, variable in quantity.items()]
+        [round(price_in_week(data.lanes[key[0], key[1]], key[3]) * MONEY_SCALE) * variable
+         for key, variable in quantity.items()]
         + [round(data.suppliers[key[0]]["order_cost"] * MONEY_SCALE) * variable for key, variable in order_placed.items()]
         + [round(data.products[key[0]]["storage_cost"] * MONEY_SCALE) * variable for key, variable in end_stock.items()]
         + [round(data.products[key[0]]["shortage_cost"] * MONEY_SCALE) * variable for key, variable in lost_sales.items()]
