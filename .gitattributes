@@ -1,0 +1,11 @@
+# Keep LF in the repository and in checkouts, so Docker builds behave the same on Windows, macOS and Linux.
+* text=auto eol=lf
+
+# Data and documents stay byte-for-byte as delivered.
+*.sqlite binary
+*.pdf    binary
+*.png    binary
+*.jpg    binary
+*.csv    -text
+*.eml    -text
+*.txt    -text
