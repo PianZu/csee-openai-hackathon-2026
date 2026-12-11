@@ -89,10 +89,11 @@ Priorities follow [`spherecast/REQUIREMENTS.md`](spherecast/REQUIREMENTS.md).
 - [ ] **P0 Time budget**: solver time under the call limit with 4 CPUs. Measure in Docker with `--cpus=4 --memory=6g`.
 - [ ] **P1 Documents**: text extraction for `.txt`, `.eml`, `.csv` and `.pdf`.
 - [ ] **P1 Explanations**: difference between the old and new plan (orders changed, cost difference, rule that caused it).
-- [ ] **P1 Chat UI** for the demo.
-- [ ] **P1 Deliverables**: evaluation (results per level, cost and latency per rule, known failures), one-page decision log, presentation, links in the root README.
+- [ ] **P1 Chat UI** for the demo. Deferred: see [`DEMO.md`](DEMO.md).
+- [ ] **P1 Deliverables**: evaluation (results per level, cost and latency per rule, known failures), one-page decision log, links in the root README. Presentation: see [`DEMO.md`](DEMO.md).
 - [ ] **P2** Full audit of data gaps, cost within 1% of the reference, reworded copies of example cases.
-- [ ] **P3** Bonus track A or B.
+- [ ] **P3** Bonus track B. Deferred: see [`DEMO.md`](DEMO.md).
+- [ ] **Before the code freeze**: merge `implementation-2.0` into `main`. The final test builds the newest commit of the default branch.
 
 ## 6. Open design decisions
 

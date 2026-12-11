@@ -1,0 +1,6 @@
+openai==3.67.0
+ortools==9.15.6755
+fastapi==0.167.0
+uvicorn==0.56.0
+pydantic==2.14.4
+pypdf==7.3.1

@@ -1,0 +1,509 @@
+"""Agnes: the dialogue and validation flow behind the six HTTP calls.
+
+The model reads language (``app.understand``). Everything after that is code: names,
+data gaps, conflicts with active rules, feasibility and the plan itself. A reply is a
+proposal only when the solver found a plan and the final test's checker accepts it.
+"""
+
+import dataclasses
+import logging
+import threading
+import time
+
+from app import config, data_audit, dataset, explain, ingest, llm, understand
+from app.planning import model as plan_model
+from app.rules import engine, kinds, resolve, schema
+
+LOGGER = logging.getLogger(__name__)
+DATA_CODES = ("missing_value", "bad_value")
+# Issues the planner may settle with "apply it as written": the compiled reading is then used.
+SOFT_CODES = ("ambiguous_scope",)
+MAX_QUESTIONS = 2
+DIAGNOSE_TIME = 12.0
+DIAGNOSE_BUDGET_SECONDS = 150.0
+
+
+@dataclasses.dataclass
+class Pending:
+    """A proposal that waits for approval."""
+
+    rules: list[schema.StoredRule]
+    added: list[schema.StoredRule]
+    removed: list[schema.StoredRule]
+    notes: list[str]
+    orders: list[dict]
+    check: dict
+    program: engine.Program
+
+
+@dataclasses.dataclass
+class OpenContext:
+    """The open exchange: what the planner wrote and what Agnes answered."""
+
+    history: list[dict]
+    documents: list[ingest.Document]
+    signature: frozenset = frozenset()
+    asked: int = 0
+
+
+class Agent:
+    """The state of one conversation and the logic of each call."""
+
+    def __init__(self, settings: config.Settings, client: llm.Llm | None = None):
+        self.settings = settings
+        self.client = client or llm.Llm(settings)
+        self.lock = threading.Lock()
+        self.ready = threading.Event()
+        self.data = dataset.load(str(settings.db_path))
+        self.findings = data_audit.audit_path(str(settings.db_path))
+        self.basic_orders: list[dict] = []
+        self.basic_check: dict | None = None
+        self.active: list[schema.StoredRule] = []
+        self.next_id = 1
+        self.orders: list[dict] = []
+        self.check: dict | None = None
+        self.pending: Pending | None = None
+        self.context: OpenContext | None = None
+
+    # Start and reset ------------------------------------------------------------------
+
+    def start(self) -> None:
+        """Solve the basic plan once. /health reports ready afterwards."""
+        program = engine.compile_rules(self.data, [], self.findings)
+        settings = plan_model.SolverSettings(
+            workers=self.settings.solver_workers,
+            deterministic_time=self.settings.basic_solver_time,
+            max_seconds=self.settings.solver_max_seconds,
+        )
+        outcome = engine.solve(program, settings)
+        if not outcome.result.has_plan:
+            raise RuntimeError(f"The basic plan has no solution: {outcome.result.status}")
+        self.basic_orders = outcome.result.orders
+        self.basic_check = outcome.check
+        LOGGER.info("Basic plan: cost %.0f in %.1f s", outcome.check["cost"], outcome.result.seconds)
+        self.reset()
+        self.ready.set()
+
+    def reset(self) -> None:
+        self.active = []
+        self.next_id = 1
+        self.orders = list(self.basic_orders)
+        self.check = self.basic_check
+        self.pending = None
+        self.context = None
+
+    # Calls -------------------------------------------------------------------------------
+
+    def plan(self) -> dict:
+        return {"orders": self.orders}
+
+    def rules(self) -> dict:
+        return {
+            "rules": [
+                {
+                    "id": stored.id,
+                    "description": stored.rule.description,
+                    "source_quote": stored.source_quote,
+                    "approved_turn": stored.approved_turn,
+                    "rule": stored.rule.model_dump(exclude_defaults=True),
+                }
+                for stored in self.active
+            ]
+        }
+
+    def approve(self) -> dict:
+        pending = self.pending
+        if pending is None:
+            return {"orders": self.orders, "explanation": "There is no proposal to approve. The plan did not change."}
+        explanation = explain.explanation(
+            self.data,
+            [(stored.id, stored.rule, stored.rule.description) for stored in pending.added],
+            [(stored.id, stored.rule, stored.rule.description) for stored in pending.removed],
+            pending.notes,
+            self.orders,
+            pending.orders,
+            self.check,
+            pending.check,
+            self._scope_products(pending),
+        )
+        self.active = pending.rules
+        self.next_id += len(pending.added)
+        self.orders = pending.orders
+        self.check = pending.check
+        self.pending = None
+        self.context = None
+        return {"orders": self.orders, "explanation": explanation}
+
+    def _scope_products(self, pending: Pending) -> set[int] | None:
+        """The products that the added and removed rules cover; None when a rule covers all."""
+        products: set[int] = set()
+        for stored in pending.added + pending.removed:
+            compiled = pending.program.compiled.get(stored.id)
+            scope = compiled.scope if compiled else {}
+            if scope.get("products"):
+                products |= set(scope["products"])
+            elif scope.get("lanes"):
+                products |= {product_id for _, product_id in scope["lanes"]}
+            elif scope.get("suppliers"):
+                products |= {p for (s, p) in pending.program.data["lanes"] if s in scope["suppliers"]}
+            else:
+                return None
+        return products
+
+    def message(self, text: str, files: list[dict]) -> dict:
+        started = time.perf_counter()
+        self.pending = None
+        documents, failed = ingest.read_files(files)
+        if failed:
+            return self._reply("question", f"I cannot read the file(s) {', '.join(failed)}. Please send them again.")
+        context = self.context
+        history = list(context.history) if context else []
+        all_documents = (context.documents if context else []) + documents
+        try:
+            reading = understand.understand(
+                self.client, self.data, self._active_for_model(), history, text, all_documents
+            )
+        except llm.LlmError as error:
+            LOGGER.error("Understand failed: %s", error)
+            return self._reply(
+                "question", "I could not read the rule because the language model did not answer. Please send it again."
+            )
+        LOGGER.info("Understanding: %s", reading.model_dump_json())
+        if reading.outcome == "rules" and (reading.add or reading.remove_rule_ids):
+            reply = self._handle_rules(text, history, all_documents, reading)
+        elif reading.outcome == "decline":
+            reply = self._remember("decline", reading.reason or "I cannot express this rule.", text, history, all_documents)
+        elif reading.outcome == "question":
+            reply = self._ask("question", reading.reason, text, history, all_documents, frozenset())
+        else:
+            reply = self._ask(
+                "question",
+                reading.reason or "I found no rule for the purchase plan in your message. Which rule should I apply?",
+                text,
+                history,
+                all_documents,
+                frozenset(),
+            )
+        LOGGER.info("Reply %s after %.1f s", reply["type"], time.perf_counter() - started)
+        return reply
+
+    # Steps -------------------------------------------------------------------------------
+
+    def _active_for_model(self) -> list[dict]:
+        return [
+            {"id": stored.id, "quote": stored.source_quote, "rule": stored.rule.model_dump(exclude_defaults=True)}
+            for stored in self.active
+        ]
+
+    @staticmethod
+    def _reply(kind: str, text: str) -> dict:
+        return {"type": kind, "text": text}
+
+    def _remember(self, kind: str, text: str, message: str, history: list[dict], documents: list) -> dict:
+        """Reply and keep the exchange, so that the next message can refer to it."""
+        history = history + [{"role": "planner", "text": message}, {"role": f"agnes ({kind})", "text": text}]
+        asked = self.context.asked if self.context else 0
+        self.context = OpenContext(history[-6:], documents, frozenset(), asked)
+        return self._reply(kind, text)
+
+    def _ask(
+        self, kind: str, text: str, message: str, history: list[dict], documents: list, signature: frozenset
+    ) -> dict:
+        asked = (self.context.asked if self.context else 0) + 1
+        reply = self._remember(kind, text, message, history, documents)
+        self.context.signature = signature
+        self.context.asked = asked
+        return reply
+
+    def _handle_rules(
+        self, message: str, history: list[dict], documents: list, reading: understand.Understanding
+    ) -> dict:
+        active_ids = {stored.id for stored in self.active}
+        unknown = [rule_id for rule_id in reading.remove_rule_ids if rule_id not in active_ids]
+        if unknown:
+            return self._ask(
+                "question",
+                f"I should remove rule(s) {', '.join(unknown)}, but no such rule is active. Which rule do you mean?",
+                message,
+                history,
+                documents,
+                frozenset(),
+            )
+        removed = [stored for stored in self.active if stored.id in reading.remove_rule_ids]
+        kept = [stored for stored in self.active if stored.id not in reading.remove_rule_ids]
+        added = []
+        sources = [message] + [turn["text"] for turn in history] + [s.text for d in documents for s in d.segments]
+        for index, proposed in enumerate(reading.add):
+            rule = proposed.rule.model_copy(update={"description": proposed.description or proposed.rule.description})
+            if not ingest.quote_found(proposed.quote, sources):
+                LOGGER.warning("Quote not found verbatim: %r", proposed.quote)
+            added.append(
+                schema.StoredRule(
+                    id=f"R{self.next_id + index}",
+                    rule=rule,
+                    source_quote=proposed.quote,
+                    source="file" if documents else "message",
+                    approved_turn=0,
+                )
+            )
+        rules = kept + added
+        new_ids = {stored.id for stored in added}
+        names = {stored.id: stored for stored in rules}
+
+        try:
+            program = engine.compile_rules(self.data, [(stored.id, stored.rule) for stored in rules], self.findings)
+        except engine.CompileError as error:
+            issues = error.reason.issues if isinstance(error.reason, resolve.ResolveError) else []
+            if issues:
+                return self._issues_reply(issues, message, history, documents, None)
+            owner = "the new rule" if error.rule_id in new_ids else f"the active rule {error.rule_id}"
+            return self._ask(
+                "question",
+                f"I cannot apply {owner}: {error.reason} Please give the missing value.",
+                message,
+                history,
+                documents,
+                frozenset({("compile", str(error))}),
+            )
+
+        notes, blocking = [], []
+        for rule_id in sorted(new_ids):
+            for issue in program.issues(rule_id):
+                (notes if issue.code == "note" else blocking).append(issue)
+        if blocking:
+            reply = self._issues_reply(blocking, message, history, documents, notes)
+            if reply is not None:
+                return reply
+        notes = list(dict.fromkeys(issue.message for issue in notes))
+
+        conflict = self._precheck(program, new_ids, names)
+        if conflict is not None:
+            kind, text = conflict
+            if kind == "decline":
+                return self._remember(kind, text, message, history, documents)
+            return self._ask(kind, text, message, history, documents, frozenset({("precheck", text)}))
+
+        outcome = engine.solve(program, self._settings(), self.basic_orders)
+        if outcome.ok:
+            return self._propose(rules, added, removed, notes, outcome, program)
+        if outcome.result.has_plan:
+            LOGGER.error("Self-check failed: %s", outcome.check)
+            return self._remember(
+                "decline",
+                "I found a plan, but it does not pass the final check of all rules, so I do not propose it.",
+                message,
+                history,
+                documents,
+            )
+        kind, text = self._diagnose(rules, new_ids, names, outcome.result.status)
+        if kind == "decline":
+            return self._remember(kind, text, message, history, documents)
+        return self._ask(kind, text, message, history, documents, frozenset({("solve", text)}))
+
+    def _issues_reply(
+        self,
+        issues: list[resolve.Issue],
+        message: str,
+        history: list[dict],
+        documents: list,
+        notes: list | None,
+    ) -> dict | None:
+        """Turn blocking issues into a question or data gap; None when the planner already settled them."""
+        signature = frozenset((issue.code, issue.names) for issue in issues)
+        context = self.context
+        repeated = context is not None and (context.signature == signature or context.asked >= MAX_QUESTIONS)
+        if repeated and notes is not None and all(issue.code in SOFT_CODES for issue in issues):
+            notes += [
+                resolve.Issue("note", f"{issue.message} You asked me to apply the rule as written, so I included them.")
+                for issue in issues
+            ]
+            return None
+        messages = list(dict.fromkeys(issue.message for issue in issues))
+        if repeated:
+            return self._remember(
+                "decline",
+                "I still cannot apply the rule: " + " ".join(messages) + " No rule was changed.",
+                message,
+                history,
+                documents,
+            )
+        kind = "data_gap" if any(issue.code in DATA_CODES for issue in issues) else "question"
+        lead = "The rule depends on data that is missing or wrong:" if kind == "data_gap" else "Before I apply the rule:"
+        tail = ""
+        if any(issue.code == "ambiguous_scope" for issue in issues):
+            tail = " Should such a product count when at least one of its suppliers is there, or only when all are?"
+        return self._ask(kind, f"{lead} {' '.join(messages)}{tail}", message, history, documents, signature)
+
+    def _settings(self, first_solution: bool = False, deterministic_time: float | None = None) -> plan_model.SolverSettings:
+        return plan_model.SolverSettings(
+            workers=self.settings.solver_workers,
+            deterministic_time=deterministic_time or self.settings.solver_time,
+            max_seconds=self.settings.solver_max_seconds,
+            first_solution=first_solution,
+        )
+
+    # Deterministic prechecks ---------------------------------------------------------------
+
+    def _precheck(
+        self, program: engine.Program, new_ids: set[str], names: dict[str, schema.StoredRule]
+    ) -> tuple[str, str] | None:
+        """Find conflicts that are provable without a solve: stock floors vs capacity and vs stock ceilings."""
+        data = program.data
+        end_floor: dict[tuple, tuple[int, str]] = {}
+        start_floor: dict[tuple, tuple[int, str]] = {}
+        ceiling: dict[tuple, tuple[int, str]] = {}
+        for rule_id in program.order:
+            for check in program.compiled[rule_id].checks:
+                target = {"end_stock_min": end_floor, "start_stock_min": start_floor}.get(check["type"])
+                for item in check.get("items", []) if target is not None else []:
+                    key, units = tuple(item[:3]), item[3]
+                    if key not in target or units > target[key][0]:
+                        target[key] = (units, rule_id)
+                if check["type"] == "start_stock_max_on_arrival":
+                    for item in check["items"]:
+                        key, units = tuple(item[:3]), item[3]
+                        if key not in ceiling or units < ceiling[key][0]:
+                            ceiling[key] = (units, rule_id)
+
+        for warehouse_id, warehouse in data["warehouses"].items():
+            for week in data["weeks"]:
+                total, involved = 0, set()
+                for product_id in data["products"]:
+                    units, rule_id = end_floor.get((product_id, warehouse_id, week), (0, None))
+                    total += units
+                    if rule_id:
+                        involved.add(rule_id)
+                capacity = dataset.checker.capacity_in_week(warehouse, week)
+                if total > capacity and involved & new_ids:
+                    old = sorted(involved - new_ids)
+                    reason = (
+                        f"The minimum stock in {warehouse['name']} at the end of week {week} adds up to {total:,} "
+                        f"units, but the warehouse holds at most {capacity:,} units."
+                    )
+                    if not old:
+                        return "decline", f"I cannot apply this rule: {reason} No plan can obey it, so I decline it."
+                    rules_text = "; ".join(explain.rule_text(r, names[r].rule, names[r].rule.description) for r in old)
+                    return "question", (
+                        f"The new rule conflicts with the active rule(s) {rules_text}. {reason} "
+                        "Should I replace the active rule, or change the new one?"
+                    )
+
+        if ceiling:
+            conflict = self._floor_above_ceiling(data, end_floor, start_floor, ceiling, new_ids)
+            if conflict is not None:
+                rule_ids, product, warehouse, floor_units, ceiling_units = conflict
+                old = [r for r in rule_ids if r not in new_ids]
+                rules_text = "; ".join(explain.rule_text(r, names[r].rule, names[r].rule.description) for r in rule_ids)
+                lead = "The new rule conflicts with the active rule(s)" if old else "These rules contradict each other:"
+                return "question", (
+                    f"{lead} {rules_text}. For {product} in {warehouse}, the minimum stock ({floor_units:,} units) is "
+                    f"above the maximum stock when an order arrives ({ceiling_units:,} units), so no order can arrive "
+                    "and the minimum cannot be kept. Which rule should apply to these products?"
+                )
+        return None
+
+    def _floor_above_ceiling(
+        self, data: dict, end_floor: dict, start_floor: dict, ceiling: dict, new_ids: set[str]
+    ) -> tuple | None:
+        """Return a provable floor/ceiling conflict: no arrival is allowed, but stock without arrivals is too low."""
+        baseline = dataset.checker.simulate(data, {})
+        weeks = data["weeks"]
+        for product_id, product in sorted(data["products"].items()):
+            lead_times = [
+                lane["lead_time_weeks"]
+                for (_, lane_product), lane in data["lanes"].items()
+                if lane_product == product_id and lane["lead_time_weeks"] is not None
+            ]
+            if not lead_times:
+                continue
+            first_arrival = weeks[0] + min(lead_times)
+            for warehouse_id, warehouse in sorted(data["warehouses"].items()):
+                involved = set()
+                blocked = True
+                floor_seen = ceiling_seen = 0
+                for week in weeks:
+                    if week < first_arrival:
+                        continue
+                    key = (product_id, warehouse_id, week)
+                    if key not in ceiling:
+                        blocked = False
+                        break
+                    bounds = [end_floor.get(key), start_floor.get(key), end_floor.get((product_id, warehouse_id, week - 1))]
+                    bounds = [bound for bound in bounds if bound is not None]
+                    lower = max(bounds, default=None)
+                    if lower is None or lower[0] <= ceiling[key][0]:
+                        blocked = False
+                        break
+                    involved |= {lower[1], ceiling[key][1]}
+                    floor_seen, ceiling_seen = lower[0], ceiling[key][0]
+                if not blocked or not involved & new_ids:
+                    continue
+                short = any(
+                    baseline["end_stock"][product_id, warehouse_id, week] < end_floor[product_id, warehouse_id, week][0]
+                    for week in weeks
+                    if (product_id, warehouse_id, week) in end_floor
+                )
+                if short:
+                    return sorted(involved), product["name"], warehouse["name"], floor_seen, ceiling_seen
+        return None
+
+    # Infeasibility diagnosis -----------------------------------------------------------------
+
+    def _feasible(self, rules: list[schema.StoredRule]) -> str:
+        program = engine.compile_rules(self.data, [(stored.id, stored.rule) for stored in rules], self.findings)
+        built = plan_model.PlanModel(program.data, program.parts())
+        return built.solve(self._settings(True, DIAGNOSE_TIME), self.basic_orders).status
+
+    def _diagnose(
+        self, rules: list[schema.StoredRule], new_ids: set[str], names: dict, status: str
+    ) -> tuple[str, str]:
+        """Find which rules cannot hold together. Returns (reply type, text)."""
+        started = time.perf_counter()
+        data_rules = [s for s in rules if s.id not in new_ids and kinds.get(s.rule.kind).changes_data]
+        new_rules = [s for s in rules if s.id in new_ids]
+        constraint_rules = [s for s in rules if s.id not in new_ids and not kinds.get(s.rule.kind).changes_data]
+        alone = self._feasible(data_rules + new_rules)
+        if alone == "INFEASIBLE":
+            return "decline", (
+                "No purchase plan can obey the new rule with the current data (for example warehouse capacity, "
+                "lead times or minimum order quantities), even without the other rules. I decline it; no rule "
+                "was changed."
+            )
+        culprits = []
+        for stored in constraint_rules:
+            if time.perf_counter() - started > DIAGNOSE_BUDGET_SECONDS:
+                break
+            others = [s for s in rules if s.id != stored.id]
+            if self._feasible(others) in ("OPTIMAL", "FEASIBLE"):
+                culprits.append(stored.id)
+        involved = culprits or [s.id for s in constraint_rules]
+        rules_text = "; ".join(explain.rule_text(r, names[r].rule, names[r].rule.description) for r in involved)
+        if status == "INFEASIBLE" or culprits:
+            return "question", (
+                f"No plan can obey the new rule together with the active rule(s) {rules_text}. "
+                "Should I replace one of them, or change the new rule?"
+            )
+        return "question", (
+            f"I could not find a plan that obeys the new rule and the active rule(s) {rules_text} within the time "
+            "limit. Should I relax one of them?"
+        )
+
+    # Proposal ---------------------------------------------------------------------------------
+
+    def _propose(
+        self,
+        rules: list[schema.StoredRule],
+        added: list[schema.StoredRule],
+        removed: list[schema.StoredRule],
+        notes: list[str],
+        outcome: engine.PlanOutcome,
+        program: engine.Program,
+    ) -> dict:
+        self.pending = Pending(rules, added, removed, notes, outcome.result.orders, outcome.check, program)
+        self.context = None
+        lines = ["I understood the following. Approve to activate it."]
+        lines += [f"New rule {explain.rule_text(s.id, s.rule, s.rule.description)}" for s in added]
+        lines += [f"Remove rule {explain.rule_text(s.id, s.rule, s.rule.description)}" for s in removed]
+        lines += [f"Note: {note}" for note in notes]
+        lines += explain.cost_change(self.check, outcome.check)
+        return self._reply("proposal", "\n".join(lines))
