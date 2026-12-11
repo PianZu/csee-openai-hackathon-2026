@@ -42,6 +42,16 @@ python service_skeleton/server.py
 python tests/run_tests.py --url http://localhost:8000
 ```
 
+For a targeted live regression, use the isolated eval launcher with `OPENAI_API_KEY` exported:
+
+```bash
+PYTHONPATH=. python tests/eval_interpreter.py --all-examples --only ex-01 --cache-dir /tmp/spherecast-solver-replay
+```
+
+Omit `--only` to run the full suite. The optional cache reuses conclusive solver results for identical data, compiled rules, and solver code. Each interpreter request still goes to the model. For an uncached benchmark, omit `--cache-dir`. The report separates rule and workflow correctness from the official score, which also includes plan cost.
+
+Set `PLAN_USE_PRIOR_HINT=1` to benchmark using the approved plan as a CP-SAT starting hint. The hint guides the search and can be discarded when rules change. Solver replay keys include the hint input so warm-start and cold results stay reproducible.
+
 With Docker and the limits of the final test:
 
 ```bash

@@ -10,7 +10,7 @@ The interpreter receives the planner's text, attachment text with filenames, the
 - `{"op":"replace","rule_id":"R1","rule":{...}}`
 - `{"op":"remove","rule_id":"R1"}`
 
-The service assigns IDs for additions and preserves the targeted ID on replacement. A rule contains a nonempty `constraints` array. Each constraint has a `kind`, a `scope` of resolved database IDs and optional `weeks` (1–13), and kind-specific `parameters`. One approval governs the entire array. An omitted week scope means the full horizon. Arrays are nonempty, deduplicated, and sorted. Reject unknown kinds, invalid parameters, and unresolved IDs before solving. Register each additional rule kind with its required fields and solver semantics. Keep executable logic in the application.
+The service assigns IDs for additions and preserves the targeted ID on replacement. A rule contains a `constraints` array and may contain an `overrides` array. At least one of these arrays must contain an entry. Each constraint has a `kind`, a `scope` of resolved database IDs and optional `weeks` (1–13), and kind-specific `parameters`. One approval governs the entire array. An omitted week scope means the full horizon. Arrays are nonempty, deduplicated, and sorted. Reject unknown kinds, invalid parameters, and unresolved IDs before solving. Register each additional rule kind with its required fields and solver semantics. Keep executable logic in the application.
 
 ### Semantic rules and compilation
 
@@ -59,11 +59,11 @@ For `minimum_stock`, the semantic scope names a catalog product and optionally a
 | Stock bounds | Minimum at end of week in units or days. Maximum at start of week after deliveries when a new order arrives, in units or days. |
 | Order restrictions | Block scoped order lines in selected placement weeks, optionally allowing lines when stock after deliveries is below a days-of-stock threshold. |
 | Order multiples | Each scoped order line quantity is a multiple of the specified positive integer. |
-| Aggregate caps | Cap total units or purchase spend across scoped new order lines. Resolve exclusions before solving. Spend uses the effective unit price for the placement week. |
+| Aggregate caps | Cap total units (`measure: "quantity"`) or purchase spend (`measure: "spend"`) across scoped new order lines using `parameters.limit`. Preserve any planner-defined product group and the selected catalog names for review. Resolve exclusions before solving. Spend uses the effective unit price for the placement week. |
 
 A proposal can also carry `corrections`, an array of session data changes such as `{"kind":"supplier_country","supplier_id":3,"country":"Vietnam"}`. Resolve the rule against the corrected candidate data and commit corrections only on approval. Corrections survive removal of the rule and are cleared on reset.
 
-Use a rule's optional `overrides` array for temporary planning inputs, such as `{"kind":"warehouse_capacity","warehouse_id":1,"weeks":[7,8,9,10],"capacity_units":34400}`. Rebuild effective data from the original snapshot, approved corrections, and candidate overrides on every proposal. Conflicting overrides for the same field, entity, and week require clarification. Removing or replacing a rule removes its previous overrides.
+Use a rule's optional `overrides` array for temporary planning inputs, such as `{"kind":"warehouse_capacity","warehouse_id":1,"weeks":[7,8,9,10],"capacity_units":34400}`. Rebuild effective data from the original snapshot, approved corrections, and candidate overrides on every proposal. Conflicting overrides for the same field, entity, and week require clarification. Removing or replacing a rule removes its previous overrides. A warehouse capacity percentage is compiled against its normal catalog capacity and rounded down to whole units. The solver uses the resolved capacity only for the named weeks.
 
 ## Service → solver
 

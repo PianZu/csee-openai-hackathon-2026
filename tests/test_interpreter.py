@@ -127,10 +127,13 @@ class InterpreterTests(unittest.TestCase):
 
     def test_incomplete_model_response_does_not_stage_a_proposal(self):
         with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
-            with patch("interpreter.urlopen", return_value=io.BytesIO(b'{"status":"incomplete"}')):
+            with patch("interpreter.sleep"), patch("interpreter.urlopen", side_effect=[
+                io.BytesIO(b'{"status":"incomplete"}'), io.BytesIO(b'{"status":"incomplete"}'),
+            ]) as request:
                 result = interpret_message("Planner message", DB)
         self.assertEqual(result["type"], "decline")
         self.assertNotIn("change", result)
+        self.assertEqual(request.call_count, 2)
 
     def test_schedule_compiles_allowed_weeks_to_blocked_weeks(self):
         output = {"type": "proposal", "text": "", "constraints": [{
@@ -242,3 +245,90 @@ class InterpreterTests(unittest.TestCase):
         actual = result["change"]["rule"]["constraints"]
         self.assertEqual([c["scope"]["product_ids"] for c in actual], expected)
         self.assertEqual([c["parameters"]["days"] for c in actual], [45, 20])
+
+    def test_quantity_cap_keeps_resolved_group_membership(self):
+        output = {"type": "proposal", "constraints": [{
+            "kind": "quantity_cap", "supplier": "Lotavana Foods", "units": 3000,
+            "product_group": "coconut products", "weeks": list(range(1, 14)),
+            "products": ["Coconut Milk 400 ml", "Coconut Chips 100 g", "Coconut Water 500 ml"],
+        }]}
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value=output):
+                result = interpret_message("Cap this quarter's coconut purchases.", DB)
+        rule = result["change"]["rule"]
+        self.assertEqual(rule["constraints"], [{
+            "kind": "aggregate_cap",
+            "scope": {"supplier_ids": [1], "product_ids": [1, 7, 14], "weeks": list(range(1, 14))},
+            "parameters": {"measure": "quantity", "limit": 3000},
+        }])
+        self.assertIn("Coconut Water 500 ml", result["text"])
+
+    def test_capacity_override_is_resolved_from_normal_capacity(self):
+        output = {"type": "proposal", "constraints": [{
+            "kind": "capacity_reduction", "warehouse": "Hamburg", "available_percent": 40,
+            "weeks": [10, 7, 9, 8],
+        }]}
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value=output):
+                result = interpret_message("Hamburg has 40% capacity during renovations.", DB)
+        rule = result["change"]["rule"]
+        self.assertEqual(rule["constraints"], [])
+        self.assertEqual(rule["overrides"], [{
+            "kind": "warehouse_capacity", "warehouse_id": 1,
+            "weeks": [7, 8, 9, 10], "capacity_units": 34400,
+        }])
+        self.assertIn("40% of its normal 86,000-unit capacity", result["text"])
+
+    def test_named_safety_stock_preserves_product_scope(self):
+        output = {"type": "proposal", "operation": "add", "constraints": [{
+            "kind": "safety_stock", "days": 20, "category": None, "warehouse": None,
+            "products": ["Red Curry Paste 200 g", "Jasmine Rice 1 kg"],
+        }]}
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value=output):
+                result = interpret_message("Keep safety stock on rice and curry paste.", DB)
+        self.assertEqual(result["change"]["rule"]["constraints"], [{
+            "kind": "safety_stock", "scope": {"product_ids": [13, 15], "warehouse_ids": [1, 2]},
+            "parameters": {"days": 20},
+        }])
+
+    def test_rule_edits_reference_only_active_ids(self):
+        active = [{"id": "R1", "semantic_rule": {"source_text": "Old closure.", "constraints": []}}]
+        output = {"type": "proposal", "operation": "remove", "rule_id": "R1", "constraints": []}
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value=output):
+                result = interpret_message("Remove the old closure.", DB, active_rules=active)
+                self.assertEqual(result["change"], {"op": "remove", "rule_id": "R1"})
+                self.assertEqual(interpret_message("Remove the old closure.", DB)["type"], "question")
+                output.update(operation="replace", constraints=[{
+                    "kind": "supplier_closure", "supplier": "Wiszelka Partners", "weeks": [6],
+                }])
+                result = interpret_message("Replace the old closure.", DB, active_rules=active)
+                self.assertEqual(result["change"]["op"], "replace")
+                self.assertEqual(result["change"]["rule_id"], "R1")
+
+    def test_later_safety_stock_target_preserves_earlier_weeks(self):
+        output = {"type": "proposal", "operation": "add", "constraints": [{
+            "kind": "safety_stock", "category": "Snacks", "products": [], "warehouse": None,
+            "days": 35, "weeks": [13, 8, 9, 10, 11, 12, 8],
+        }]}
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value=output):
+                result = interpret_message("From week 8 on, snacks need 35 days.", DB)
+        self.assertEqual(result["change"]["op"], "add")
+        self.assertEqual(result["change"]["rule"]["constraints"], [{
+            "kind": "safety_stock",
+            "scope": {"product_ids": list(range(1, 7)), "warehouse_ids": [1, 2], "weeks": list(range(8, 14))},
+            "parameters": {"days": 35},
+        }])
+
+    def test_transient_api_failure_retries_the_same_message(self):
+        good = proposal(30, "Drinks")
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter.sleep"), patch(
+                "interpreter._interpret_with_openai", side_effect=[TimeoutError(), good],
+            ) as request:
+                result = interpret_message("Keep 30 days of safety stock for drinks.", DB)
+        self.assertEqual(result["type"], "proposal")
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(request.call_args_list[0], request.call_args_list[1])

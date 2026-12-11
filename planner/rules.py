@@ -44,10 +44,11 @@ def apply_rules(model, data, rules):
                                     cp.add(model.end_stock[pid, wid, week] >= lower)
                 continue
 
-            spend = []
+            cap_terms = []
             for (sid, pid, wid, week), quantity in model.quantity.items():
                 if (week not in weeks or sid not in scope.get("supplier_ids", data.suppliers)
-                        or pid not in scope.get("product_ids", data.products)):
+                        or pid not in scope.get("product_ids", data.products)
+                        or wid not in scope.get("warehouse_ids", data.warehouses)):
                     continue
                 if kind == "supplier_closure":
                     cp.add(quantity == 0)
@@ -60,8 +61,31 @@ def apply_rules(model, data, rules):
                         model.line_ordered[sid, pid, wid, week]
                     )
                 elif kind == "aggregate_cap":
-                    spend.append(round(data.lanes[sid, pid]["price"] * MONEY_SCALE) * quantity)
+                    if params["measure"] == "quantity":
+                        cap_terms.append(quantity)
+                    elif params["measure"] == "spend":
+                        cap_terms.append(round(data.lanes[sid, pid]["price"] * MONEY_SCALE) * quantity)
+                    else:
+                        raise ValueError(f"Unsupported aggregate measure: {params['measure']}")
                 else:
                     raise ValueError(f"Unsupported constraint kind: {kind}")
             if kind == "aggregate_cap":
-                cp.add(sum(spend) <= math.floor(params["limit"] * MONEY_SCALE))
+                scale = MONEY_SCALE if params["measure"] == "spend" else 1
+                cp.add(sum(cap_terms) <= math.floor(params["limit"] * scale))
+
+
+
+def capacity_overrides(rules):
+    """Resolve approved and proposed capacity overrides by warehouse and week."""
+    capacities = {}
+    for rule in rules:
+        for override in rule.get("overrides", []):
+            if override["kind"] != "warehouse_capacity":
+                raise ValueError(f"Unsupported data override: {override['kind']}")
+            for week in override["weeks"]:
+                key = override["warehouse_id"], week
+                units = override["capacity_units"]
+                if key in capacities and capacities[key] != units:
+                    raise ValueError(f"Two rules give warehouse {key[0]} different capacities in week {week}. Which should apply?")
+                capacities[key] = units
+    return capacities

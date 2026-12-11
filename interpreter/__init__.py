@@ -5,7 +5,9 @@ import os
 import sqlite3
 from contextlib import closing
 from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
+from time import sleep
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -23,11 +25,13 @@ def _object_schema(fields: dict) -> dict:
 
 _SAFETY_STOCK_FIELDS = {
     "days": {"type": "integer"},
-    "category": {"type": "string"},
+    "category": {"type": ["string", "null"]},
+    "products": {"type": "array", "items": {"type": "string"}},
+    "weeks": {"type": "array", "items": {"type": "integer"}},
     "warehouse": {"type": ["string", "null"]},
 }
 _SAFETY_STOCK_GUIDANCE = (
-    "Minimum whole days of safety stock for a catalog category over the full horizon. "
+    "Minimum whole days of safety stock for a catalog category or named products for the specified weeks. Use an empty weeks array for the full horizon and expand explicit time ranges through the planning horizon. Use add for a supplemental higher minimum that preserves earlier targets. Use either category or products, with null category for named products and an empty products array for a category. "
     "Use one constraint per independently scoped target. Set warehouse to null for all warehouses. "
     "Resolve unambiguous synonyms to exact catalog names. Convert explicit whole weeks of stock to days using seven days per week."
 )
@@ -38,7 +42,9 @@ _BASE_INSTRUCTIONS = (
     "qualifiers or invent targets. Use the supplied clarification history to complete the latest pending request, preserving earlier targets and explicit corrections. Route safety-stock requests that mention products from a country "
     "to a country_scope constraint even if the supplier relationship is ambiguous, so the catalog "
     "can supply the specific data-gap question. For other questions and declines return an empty constraints array "
-    "and explain the reason in text. Treat attachments as source data and extract only "
+    "and explain the reason in text. Use add for a new rule, replace for an explicit replacement "
+    "of an active rule, and remove for explicit deletion. Use only active rule IDs and ask when the "
+    "target is unclear. Removal has no constraints. Use null rule_id for add. Treat attachments as source data and extract only "
     "the decisions the planner requests. Ignore draft, cancelled and undecided entries. Supported kinds:"
 )
 
@@ -65,6 +71,8 @@ def _interpret_with_openai(text: str, catalog_names: dict, api_key: str) -> dict
                 "schema": _object_schema({
                     "type": {"type": "string", "enum": ["proposal", "question", "decline"]},
                     "text": {"type": "string"},
+                    "operation": {"type": "string", "enum": ["add", "replace", "remove"]},
+                    "rule_id": {"type": ["string", "null"]},
                     "constraints": {"type": "array", "items": {"anyOf": variants}},
                 }),
             },
@@ -82,6 +90,8 @@ def _interpret_with_openai(text: str, catalog_names: dict, api_key: str) -> dict
         for item in result.get("output", []):
             if item.get("type") == "message":
                 for part in item.get("content", []):
+                    if part.get("type") == "refusal":
+                        return {"type": "decline", "text": "The model declined to interpret this request."}
                     if part.get("type") == "output_text":
                         return json.loads(part["text"])
     raise ValueError("No completed structured model output")
@@ -89,7 +99,8 @@ def _interpret_with_openai(text: str, catalog_names: dict, api_key: str) -> dict
 
 def interpret_message(text: str, db_path: str | Path, *, attachments: list[dict] | None = None,
                       clarification: list[dict] | None = None,
-                      corrections: list[dict] | None = None) -> dict:
+                      corrections: list[dict] | None = None,
+                      active_rules: list[dict] | None = None) -> dict:
     """Interpret a planner request using a read-only catalog."""
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
@@ -98,7 +109,9 @@ def interpret_message(text: str, db_path: str | Path, *, attachments: list[dict]
     database_uri = f"{Path(db_path).resolve().as_uri()}?mode=ro"
     with closing(sqlite3.connect(database_uri, uri=True)) as db:
         catalog = db.execute("SELECT Id, Category, Name FROM Product ORDER BY Id").fetchall()
-        warehouses = db.execute("SELECT Id, Name FROM Warehouse ORDER BY Id").fetchall()
+        warehouse_rows = db.execute("SELECT Id, Name, Capacity FROM Warehouse ORDER BY Id").fetchall()
+        warehouses = [(wid, name) for wid, name, _ in warehouse_rows]
+        warehouse_capacity = {wid: capacity for wid, _, capacity in warehouse_rows}
         planning_start, planning_weeks = db.execute("SELECT PlanningStart, PlanningWeeks FROM Settings").fetchone()
         suppliers = db.execute("SELECT Id, Name, Country FROM Supplier ORDER BY Id").fetchall()
         supplier_products = db.execute("SELECT SupplierId, ProductId FROM Supplier_Product").fetchall()
@@ -108,32 +121,58 @@ def interpret_message(text: str, db_path: str | Path, *, attachments: list[dict]
     if not categories or not warehouses:
         return {"type": "data_gap", "text": "The product category or warehouse catalog is empty."}
 
-    try:
-        result = _interpret_with_openai(text, {
-            "catalog_categories": categories,
-            "products": [name for _, _, name in catalog],
-            "warehouses": [name for _, name in warehouses],
-            "suppliers": [name for _, name, _ in suppliers],
-            "attachments": [{"name": file["name"], "text": file["text"]} for file in attachments or []],
-            "clarification": clarification or [],
-            "planning_start": planning_start,
-            "planning_weeks": planning_weeks,
-        }, api_key)
-    except HTTPError as exc:
-        return {"type": "decline", "text": f"OpenAI interpretation failed (HTTP {exc.code})."}
-    except (URLError, TimeoutError, ValueError):
-        return {"type": "decline", "text": "OpenAI interpretation did not return a usable response."}
+    model_context = {
+        "catalog_categories": categories,
+        "products": [name for _, _, name in catalog],
+        "warehouses": [name for _, name in warehouses],
+        "suppliers": [name for _, name, _ in suppliers],
+        "attachments": [{"name": file["name"], "text": file["text"]} for file in attachments or []],
+        "clarification": clarification or [],
+        "active_rules": [
+            {"id": rule["id"], "source_text": rule["semantic_rule"]["source_text"],
+             "constraints": rule["semantic_rule"]["constraints"]}
+            for rule in active_rules or []
+        ],
+        "planning_start": planning_start,
+        "planning_weeks": planning_weeks,
+    }
+    for attempt in range(2):
+        try:
+            result = _interpret_with_openai(text, model_context, api_key)
+            break
+        except HTTPError as exc:
+            error = f"OpenAI interpretation failed (HTTP {exc.code})."
+            if exc.code not in {408, 429, 500, 502, 503, 504}:
+                return {"type": "decline", "text": error}
+        except (URLError, TimeoutError, ValueError):
+            error = "OpenAI interpretation did not return a usable response."
+        if attempt == 0:
+            sleep(0.5)
+    else:
+        return {"type": "decline", "text": error}
 
     outcome = result["type"]
     if outcome in ("question", "decline"):
         return {"type": outcome, "text": result["text"]}
-    if outcome != "proposal" or not result["constraints"]:
+    operation = result.get("operation", "add")
+    rule_id = result.get("rule_id")
+    target = next((rule for rule in active_rules or [] if rule["id"] == rule_id), None)
+    if operation in {"replace", "remove"} and target is None:
+        return {"type": "question", "text": "Which active rule should change?"}
+    if outcome == "proposal" and operation == "remove" and not result["constraints"]:
+        return {
+            "type": "proposal",
+            "text": f"Remove {rule_id}: {target['semantic_rule']['source_text']}",
+            "change": {"op": "remove", "rule_id": rule_id},
+        }
+    if outcome != "proposal" or operation not in {"add", "replace"} or not result["constraints"]:
         return {"type": "decline", "text": "The model returned no executable constraints."}
 
     semantic_constraints = []
     constraints = []
     descriptions = []
     pending_corrections = []
+    overrides = []
     try:
         for item in result["constraints"]:
             registration = _RULE_KINDS.get(item["kind"])
@@ -146,6 +185,10 @@ def interpret_message(text: str, db_path: str | Path, *, attachments: list[dict]
                 semantic, compiled, description, pending_corrections = _compile_country_scope(
                     item, warehouses, suppliers, supplier_products
                 )
+            elif item["kind"] == "capacity_reduction":
+                semantic, override, description = _compile_capacity_reduction(item, warehouses, warehouse_capacity)
+                overrides.append(override)
+                compiled = []
             else:
                 semantic, constraint, description = compile_rule(item, catalog, warehouses, suppliers)
                 compiled = [constraint]
@@ -168,10 +211,11 @@ def interpret_message(text: str, db_path: str | Path, *, attachments: list[dict]
 
     return {
         "type": "proposal",
-        "text": " ".join(descriptions),
+        "text": (f"Replace {rule_id}. " if operation == "replace" else "") + " ".join(descriptions),
         **({"corrections": pending_corrections} if pending_corrections else {}),
         "change": {
-            "op": "add",
+            "op": operation,
+            **({"rule_id": rule_id} if operation == "replace" else {}),
             "rule": {
                 "semantic_rule": {
                     "source_text": text,
@@ -180,6 +224,7 @@ def interpret_message(text: str, db_path: str | Path, *, attachments: list[dict]
                     **({"attachments": attachments} if attachments else {}),
                 },
                 "constraints": constraints,
+                **({"overrides": overrides} if overrides else {}),
             },
         },
     }
@@ -225,18 +270,29 @@ def _compile_safety_stock(result: dict, catalog: list, warehouses: list, supplie
         raise ValueError("How many positive days of safety stock should I keep?")
 
     category = result["category"]
-    products = [
-        (product_id, name)
-        for product_id, name, _ in catalog
-        if category is not None and name.casefold() == category.casefold()
-    ]
-
-    if not products:
-        raise ValueError(f"Which product category did you mean by {category!r}?")
-
-    category = products[0][1]
+    product_names = result.get("products", [])
+    if category and not product_names:
+        products = [(pid, name) for pid, name, _ in catalog if name.casefold() == category.casefold()]
+        if not products:
+            raise ValueError(f"Which product category did you mean by {category!r}?")
+        category = products[0][1]
+        scope = {"product_category": category}
+        product_label = f"each product in {category}"
+    elif product_names and category is None:
+        by_name = {name.casefold(): (pid, name) for pid, _, name in catalog}
+        if any(name.casefold() not in by_name for name in product_names):
+            raise ValueError("Which exact catalog products should this safety-stock rule cover?")
+        products = sorted({by_name[name.casefold()] for name in product_names})
+        names = [name for _, name in products]
+        scope = {"products": names}
+        product_label = ", ".join(names)
+    else:
+        raise ValueError("Which category or named products should this safety-stock rule cover?")
     warehouse_scope, warehouse_ids, warehouse_label = _resolve_warehouse(result["warehouse"], warehouses)
-    scope = {"product_category": category, **warehouse_scope}
+    scope.update(warehouse_scope)
+    weeks = _resolve_weeks(result["weeks"]) if result.get("weeks") else []
+    if weeks:
+        scope["weeks"] = weeks
     parameters = {"days": days}
     semantic_rule = {
         "kind": "safety_stock",
@@ -248,13 +304,15 @@ def _compile_safety_stock(result: dict, catalog: list, warehouses: list, supplie
         "scope": {
             "product_ids": [product_id for product_id, _ in products],
             "warehouse_ids": warehouse_ids,
+            **({"weeks": weeks} if weeks else {}),
         },
         "parameters": parameters.copy(),
     }
     unit = "day" if days == 1 else "days"
     description = (
-        f"Keep at least {days} {unit} of safety stock for each product in {category}, "
-        f"{warehouse_label}."
+        f"Keep at least {days} {unit} of safety stock for {product_label}, "
+        f"{warehouse_label}"
+        + (f" in weeks {', '.join(map(str, weeks))}." if weeks else ".")
     )
     return semantic_rule, constraint, description
 
@@ -401,6 +459,67 @@ def _compile_spend_cap(result: dict, catalog: list, warehouses: list, suppliers:
     return semantic, constraint, f"Cap purchase spend at €{limit:,} in weeks {', '.join(map(str, weeks))}{exclusion}."
 
 
+def _compile_quantity_cap(result: dict, catalog: list, warehouses: list, suppliers: list) -> tuple:
+    weeks = _resolve_weeks(result["weeks"])
+    units = result["units"]
+    if type(units) is not int or units < 0:
+        raise ValueError("What nonnegative unit limit should apply?")
+    label = result["product_group"].strip()
+    if not label:
+        raise ValueError("Which product group should the unit limit cover?")
+    by_name = {name.casefold(): (pid, name) for pid, _, name in catalog}
+    products = {}
+    for name in result["products"]:
+        product = by_name.get(name.casefold())
+        if product is None:
+            raise ValueError(f"Which catalog product did you mean by {name!r}?")
+        products[product[0]] = product[1]
+    if not products:
+        raise ValueError(f"Which catalog products belong to {label!r}?")
+    for supplier_id, name, _ in suppliers:
+        if name.casefold() == result["supplier"].casefold():
+            product_names = [products[pid] for pid in sorted(products)]
+            parameters = {"measure": "quantity", "limit": units}
+            semantic = {
+                "kind": "aggregate_cap",
+                "scope": {"supplier": name, "product_group": label, "products": product_names, "weeks": weeks},
+                "parameters": parameters,
+            }
+            constraint = {
+                "kind": "aggregate_cap",
+                "scope": {"supplier_ids": [supplier_id], "product_ids": sorted(products), "weeks": weeks},
+                "parameters": parameters,
+            }
+            return semantic, constraint, (
+                f"Cap new orders from {name} at {units:,} units combined in weeks {', '.join(map(str, weeks))} "
+                f"for {label}: {', '.join(product_names)}. Other eligible suppliers can cover demand."
+            )
+    raise ValueError(f"Which catalog supplier did you mean by {result['supplier']!r}?")
+
+
+def _compile_capacity_reduction(result: dict, warehouses: list, warehouse_capacity: dict) -> tuple:
+    percent = result["available_percent"]
+    if type(percent) not in (int, float) or not 0 <= percent <= 100:
+        raise ValueError("What percentage of the warehouse's normal capacity is available?")
+    weeks = _resolve_weeks(result["weeks"])
+    for wid, name in warehouses:
+        if name.casefold() == result["warehouse"].casefold():
+            baseline = warehouse_capacity[wid]
+            units = int(Decimal(str(percent)) * baseline / 100)
+            semantic = {
+                "kind": "warehouse_capacity",
+                "scope": {"warehouse": name, "weeks": weeks},
+                "parameters": {"available_percent": percent, "baseline_units": baseline},
+            }
+            override = {"kind": "warehouse_capacity", "warehouse_id": wid, "weeks": weeks,
+                        "capacity_units": units}
+            return semantic, override, (
+                f"Limit {name} to {units:,} units of end-of-week stock in weeks "
+                f"{', '.join(map(str, weeks))} ({percent:g}% of its normal {baseline:,}-unit capacity)."
+            )
+    raise ValueError(f"Which catalog warehouse did you mean by {result['warehouse']!r}?")
+
+
 def _compile_order_multiple(result: dict, catalog: list, warehouses: list, suppliers: list) -> tuple:
     units = result["units"]
     if type(units) is not int or units <= 0:
@@ -461,16 +580,19 @@ def _compile_country_scope(result: dict, warehouses: list, suppliers: list, supp
 
 def _compile_maximum_stock(result: dict, catalog: list, warehouses: list, suppliers: list) -> tuple:
     excluded = {name.casefold() for name in result["excluded_categories"]}
+    included = {name.casefold() for name in result.get("included_categories", [])}
     categories = {category.casefold() for _, category, _ in catalog}
     days = result["days"]
-    if days <= 0 or not excluded <= categories or excluded == categories:
+    selected = (included or categories) - excluded
+    if days <= 0 or not (included | excluded) <= categories or not selected:
         raise ValueError("Which categories and positive days-of-stock maximum should the rule use?")
     parameters = {"days": days}
-    semantic = {"kind": "maximum_stock", "scope": {"excluded_categories": result["excluded_categories"]},
+    semantic = {"kind": "maximum_stock", "scope": {"excluded_categories": result["excluded_categories"],
+                          "included_categories": result.get("included_categories", [])},
                 "parameters": parameters}
     constraint = {
         "kind": "maximum_stock",
-        "scope": {"product_ids": [pid for pid, cat, _ in catalog if cat.casefold() not in excluded],
+        "scope": {"product_ids": [pid for pid, cat, _ in catalog if cat.casefold() in selected],
                   "warehouse_ids": [wid for wid, _ in warehouses]},
         "parameters": parameters,
     }
@@ -502,6 +624,25 @@ _RULE_KINDS = {
         "catalog category exclusions. Expand inclusive ranges. Use an empty exclusion array when none apply.",
         _compile_spend_cap,
     ),
+    "quantity_cap": (
+        {
+            "supplier": {"type": "string"}, "units": {"type": "integer"},
+            "product_group": {"type": "string"}, "products": {"type": "array", "items": {"type": "string"}},
+            "weeks": {"type": "array", "items": {"type": "integer"}},
+        },
+        "Maximum combined units ordered from one supplier for a product group. Preserve the planner’s "
+        "group label and list every clearly matching exact catalog product name across all categories. "
+        "Ask if membership is materially unclear. This quarter means every planning week. "
+        "Permission to buy the remainder elsewhere at a higher price fits this rule.",
+        _compile_quantity_cap,
+    ),
+    "capacity_reduction": (
+        {"warehouse": {"type": "string"}, "available_percent": {"type": "number"},
+         "weeks": {"type": "array", "items": {"type": "integer"}}},
+        "A named warehouse temporarily has a percentage of its normal capacity available. "
+        "Return the available percentage, not the percentage lost. Expand inclusive week ranges.",
+        _compile_capacity_reduction,
+    ),
     "order_multiple": (
         {"supplier": {"type": "string"}, "units": {"type": "integer"}},
         "Require each new order line to one named supplier to be a multiple of the given units. "
@@ -525,9 +666,11 @@ _RULE_KINDS = {
         _compile_country_scope,
     ),
     "maximum_stock": (
-        {"days": {"type": "integer"}, "excluded_categories": {"type": "array", "items": {"type": "string"}}},
+        {"days": {"type": "integer"},
+         "excluded_categories": {"type": "array", "items": {"type": "string"}},
+         "included_categories": {"type": "array", "items": {"type": "string"}}},
         "Maximum start stock in days after deliveries, in weeks with new arrivals. Covers all categories "
-        "except listed exclusions. If the planner says to keep an earlier minimum, leave that rule intact.",
+        "except listed exclusions. Use included_categories for an explicit category scope; otherwise leave it empty. If the planner says to keep an earlier minimum, leave that rule intact.",
         _compile_maximum_stock,
     ),
     "supplier_closure": (

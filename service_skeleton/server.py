@@ -6,6 +6,7 @@ import os
 import shutil
 import sys
 from threading import RLock
+from time import monotonic
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -15,12 +16,13 @@ sys.path.insert(0, str(KIT / "planner"))
 import planner  # noqa: E402
 from interpreter import interpret_message  # noqa: E402
 from interpreter.attachments import extract_attachment  # noqa: E402
-from rules import apply_rules  # noqa: E402
+from rules import apply_rules, capacity_overrides  # noqa: E402
 
 DB_PATH = Path(os.environ.get("DB_PATH", KIT / "data" / "db.sqlite"))
 # The original data, so that a reset can restore it.
 ORIGINAL_DB_PATH = DB_PATH.with_suffix(".original.sqlite")
 PORT = int(os.environ.get("PORT", "8000"))
+USE_PLAN_HINTS = os.getenv("PLAN_USE_PRIOR_HINT", "0") == "1"
 
 
 class State:
@@ -29,6 +31,7 @@ class State:
     def __init__(self):
         self.lock = RLock()
         self.rules = []
+        self.next_rule_id = 1
         self.corrections = []
         self.clarification = []
         self.pending_proposal = None
@@ -38,6 +41,7 @@ class State:
     def reset(self):
         shutil.copyfile(ORIGINAL_DB_PATH, DB_PATH)
         self.rules, self.pending_proposal = [], None
+        self.next_rule_id = 1
         self.corrections, self.clarification = [], []
         # The plan without rules is always the same, so calculate it only one time.
         if self.basic_plan is None:
@@ -47,60 +51,121 @@ class State:
         self.plan = self.basic_plan
 
 
-def calculate_plan(rules: list) -> dict:
+def calculate_plan(
+    rules: list, *, feasibility_only: bool = False, previous_orders: list[dict] | None = None,
+) -> dict:
     data = planner.load_data(str(DB_PATH))
-    model = planner.build_model(data)
+    model = planner.build_model(data, capacity_overrides(rules))
     apply_rules(model, data, rules)
-    return planner.solve(model, report_failure=True, wall_time=85)
+    if previous_orders is not None and not feasibility_only:
+        planner.hint_from_orders(model, data, previous_orders)
+    return planner.solve(model, report_failure=True, wall_time=85, feasibility_only=feasibility_only)
 
 
 def handle_message(state: State, text: str, files: list) -> dict:
     state.pending_proposal = None
+    metrics = {"event": "planning_message", "interpretation_seconds": None, "solves": []}
+
+    def respond(result: dict, reason: str) -> dict:
+        print(json.dumps({**metrics, "outcome": result["type"], "reason": reason}), flush=True)
+        return result
+
+    def solve_candidate(rules: list, *, feasibility_only: bool = False) -> dict:
+        started = monotonic()
+        result = calculate_plan(
+            rules, feasibility_only=feasibility_only,
+            previous_orders=state.plan["orders"] if USE_PLAN_HINTS and not feasibility_only else None,
+        )
+        metrics["solves"].append({
+            "mode": "feasibility" if feasibility_only else "optimization",
+            "seconds": round(monotonic() - started, 3),
+            "status": result["status"],
+        })
+        return result
+
     try:
         attachments = [
             extract_attachment(file["name"], base64.b64decode(file["content_base64"], validate=True))
             for file in files
         ]
     except (KeyError, ValueError) as exc:
-        return {"type": "question", "text": f"Could you resend the attachment? {exc}"}
+        return respond({"type": "question", "text": f"Could you resend the attachment? {exc}"}, "attachment_error")
 
+    started = monotonic()
     result = interpret_message(
         text, DB_PATH, attachments=attachments, clarification=state.clarification,
-        corrections=state.corrections,
+        corrections=state.corrections, active_rules=state.rules,
     )
+    metrics["interpretation_seconds"] = round(monotonic() - started, 3)
     if result["type"] != "proposal":
         if result["type"] in {"question", "data_gap"}:
             state.clarification += [{"planner": text, "assistant": result["text"]}]
         else:
             state.clarification = []
-        return result
+        reason = {"question": "clarification_required", "data_gap": "missing_data", "decline": "interpreter_declined"}[result["type"]]
+        if result["text"].startswith("OpenAI interpretation"):
+            reason = "model_response_error"
+        return respond(result, reason)
 
-    rule = {"id": f"R{len(state.rules) + 1}", **result["change"]["rule"]}
-    candidate_rules = [*state.rules, rule]
-    plan = calculate_plan(candidate_rules)
+    change = result["change"]
+    operation = change["op"]
+    rule = None
+    if operation == "add":
+        rule = {"id": f"R{state.next_rule_id}", **change["rule"]}
+        candidate_rules = [*state.rules, rule]
+    elif operation == "replace":
+        rule = {"id": change["rule_id"], **change["rule"]}
+        candidate_rules = [rule if item["id"] == rule["id"] else item for item in state.rules]
+    else:
+        candidate_rules = [item for item in state.rules if item["id"] != change["rule_id"]]
+    try:
+        plan = solve_candidate(candidate_rules)
+    except ValueError as exc:
+        question = str(exc)
+        state.clarification += [{"planner": text, "assistant": question}]
+        return respond({"type": "question", "text": question}, "invalid_or_conflicting_rules")
     if "orders" not in plan:
-        if plan["status"] == "INFEASIBLE" and state.rules:
-            standalone = calculate_plan([rule])
-            if "orders" in standalone:
+        if plan["status"] == "INFEASIBLE" and state.rules and rule is not None:
+            standalone = solve_candidate([rule], feasibility_only=True)
+            if standalone["status"] in {"FEASIBLE", "OPTIMAL"}:
                 active = " ".join(item["semantic_rule"]["source_text"] for item in state.rules)
                 question = f"This conflicts with the active rules: {active} Which scope or target should change?"
                 state.clarification += [{"planner": text, "assistant": question}]
-                return {"type": "question", "text": question}
+                return respond({"type": "question", "text": question}, "active_rule_conflict")
             plan = standalone
         state.clarification = []
         reason = ("This rule is infeasible with the planning constraints."
                   if plan["status"] == "INFEASIBLE" else "The solver did not find a verified plan in time.")
-        return {"type": "decline", "text": reason}
+        code = "infeasible" if plan["status"] == "INFEASIBLE" else "solver_inconclusive"
+        return respond({"type": "decline", "text": reason}, code)
 
-    plan["explanation"] = f"{result['text']} Plan cost changes by €{plan['cost'] - state.plan['cost']:,.2f}."
-    state.pending_proposal = candidate_rules, plan, [*state.corrections, *result.get("corrections", [])]
+    plan["explanation"] = f"{result['text']} {describe_plan_change(state.plan, plan)}"
+    state.pending_proposal = (candidate_rules, plan, [*state.corrections, *result.get("corrections", [])], operation)
     state.clarification = []
-    return {"type": "proposal", "text": f"{plan['explanation']} Approve to apply."}
+    return respond({"type": "proposal", "text": f"{plan['explanation']} Approve to apply."}, "candidate_plan_ready")
+
+
+def describe_plan_change(previous: dict, candidate: dict) -> str:
+    def quantities(plan):
+        return {
+            (line["SupplierId"], line["ProductId"], line["WarehouseId"], line["OrderWeek"]): line["Quantity"]
+            for line in plan["orders"]
+        }
+
+    before, after = quantities(previous), quantities(candidate)
+    added = len(after.keys() - before.keys())
+    removed = len(before.keys() - after.keys())
+    resized = sum(before[key] != after[key] for key in before.keys() & after.keys())
+    cost_delta = candidate["cost"] - previous["cost"]
+    return (f"New order lines: {added} added, {removed} removed, {resized} resized. "
+            f"Plan cost change: {cost_delta:+,.2f} euros.")
 
 
 def handle_approve(state: State) -> dict:
     if state.pending_proposal is not None:
-        state.rules, state.plan, state.corrections = state.pending_proposal
+        state.rules, state.plan, state.corrections, operation = state.pending_proposal
+        if operation == "add":
+            state.next_rule_id += 1
         state.pending_proposal = None
     return state.plan
 

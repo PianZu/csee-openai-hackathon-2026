@@ -3,8 +3,15 @@
 import argparse
 import json
 import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
-from time import monotonic
+from time import monotonic, sleep
+from urllib.error import URLError
+from urllib.request import urlopen
 
 from interpreter import DEFAULT_MODEL, interpret_message
 from interpreter.attachments import extract_attachment
@@ -22,47 +29,88 @@ def load_attachments(turn):
     return [extract_attachment(name, (directory / name).read_bytes()) for name in turn["files"]]
 
 
-def eval_all_examples():
-    """Compare interpreter outcomes with runner expectations, without simulating approvals."""
-    expected_edits = {
-        ("ex-07", 2): "replace",
-        ("ex-07", 3): "remove",
-        ("ex-16", 5): "replace",
-        ("ex-16", 9): "remove",
-    }
-    total = matches = attachment_turns = 0
-    for path in sorted((ROOT / "examples/cases").glob("ex-*.json")):
-        for index, turn in enumerate(json.loads(path.read_text())["turns"], 1):
-            total += 1
-            expected = turn["expect"]
-            attachments = load_attachments(turn)
-            result = interpret_message(turn["say"], DB, attachments=attachments)
-            matches_expected = result["type"] in expected and not result["text"].startswith("OpenAI interpretation")
-            change = result.get("change") or {}
-            expected_op = expected_edits.get((path.stem, index), "add")
-            if result["type"] == "proposal":
-                matches_expected = matches_expected and change.get("op") == expected_op
-            if len(attachments) != len(turn["files"]):
-                attachment_turns += 1
-                matches_expected = False
-            matches += matches_expected
-            status = "MATCH" if matches_expected else "GAP"
-            attachment_note = " (attachments omitted)" if len(attachments) != len(turn["files"]) else ""
-            print(f"{status} {path.stem}/{index}: {result['type']} expected {expected}, operation {expected_op} for proposals{attachment_note}")
-            print(json.dumps(change, ensure_ascii=False) if change else result["text"])
-    print(f"{matches}/{total} outcomes matched ({attachment_turns} attachment turns without file content).")
-    return int(matches != total)
+def eval_all_examples(only: str, report: Path | None, cache_dir: Path | None = None) -> int:
+    """Run the official stateful eval in an isolated service and database."""
+    work = Path(tempfile.mkdtemp(prefix="spherecast-eval-"))
+    db_copy = work / "db.sqlite"
+    shutil.copyfile(DB, db_copy)
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    url = f"http://127.0.0.1:{port}"
+    report = report or work / "report.json"
+    log = work / "service.log"
+    env = {**os.environ, "PORT": str(port), "DB_PATH": str(db_copy)}
+    command = [sys.executable, str(ROOT / "service_skeleton/server.py")]
+    if cache_dir is not None:
+        command = [sys.executable, str(ROOT / "tests/eval_replay.py"), str(cache_dir)]
+    with log.open("w", encoding="utf-8") as output:
+        service = subprocess.Popen(
+            command,
+            cwd=ROOT, env=env, stdout=output, stderr=subprocess.STDOUT,
+        )
+        try:
+            deadline = monotonic() + 300
+            while monotonic() < deadline:
+                if service.poll() is not None:
+                    raise RuntimeError(f"The eval service exited. See {log}")
+                try:
+                    with urlopen(f"{url}/health", timeout=1):
+                        break
+                except (URLError, TimeoutError):
+                    sleep(0.5)
+            else:
+                raise RuntimeError(f"The eval service did not become ready. See {log}")
+            subprocess.run(
+                [sys.executable, "-u", str(ROOT / "tests/run_tests.py"),
+                 "--url", url, "--report", str(report), "--only", only,
+                 "--max-minutes", "120"],
+                cwd=ROOT, check=True,
+            )
+            result = json.loads(report.read_text())
+            turns = [turn for case in result.get("cases", []) for turn in case["turns"]]
+            correct = sum(turn["outcome"] in {"as expected", "plan correct"} for turn in turns)
+            print(f"Rule and workflow correctness: {correct}/{len(turns)} turns")
+            return int(not turns or correct != len(turns))
+        finally:
+            service.terminate()
+            try:
+                service.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                service.kill()
+                service.wait()
+            if cache_dir is not None:
+                events = [
+                    json.loads(line) for line in log.read_text().splitlines()
+                    if line.startswith('{"event": "eval_solver_cache",')
+                ]
+                replayed = [event for event in events if event["hit"]]
+                saved = sum(
+                    event["original_elapsed_seconds"] - event["current_elapsed_seconds"]
+                    for event in replayed
+                )
+                print(f"Solver replay: {len(replayed)} hits, {len(events) - len(replayed)} misses, "
+                      f"{saved:.1f}s of solver time avoided")
+            print(f"Service log: {log}")
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--all-examples", action="store_true", help="Probe every example turn independently")
+    parser.add_argument("--all-examples", action="store_true", help="Run the official end-to-end eval")
+    parser.add_argument("--only", default="", help="Comma-separated case IDs for the end-to-end eval")
+    parser.add_argument("--report", type=Path, help="Path for the end-to-end runner's report")
+    parser.add_argument("--cache-dir", type=Path, help="Opt-in solver replay directory outside the repository")
     args = parser.parse_args()
+    cache_dir = args.cache_dir.expanduser().resolve() if args.cache_dir else None
+    if cache_dir is not None and cache_dir.is_relative_to(ROOT):
+        parser.error("--cache-dir must be outside the repository so it cannot enter the Docker build context")
     if not os.getenv("OPENAI_API_KEY"):
         raise SystemExit("Live eval requires OPENAI_API_KEY.")
-    print(f"Model: {os.getenv('OPENAI_MODEL', DEFAULT_MODEL)}")
+    print(f"Model: {os.getenv('OPENAI_MODEL', DEFAULT_MODEL)}", flush=True)
     if args.all_examples:
-        return eval_all_examples()
+        return eval_all_examples(args.only, args.report.resolve() if args.report else None, cache_dir)
+    if args.only or args.report or cache_dir:
+        parser.error("--only, --report and --cache-dir require --all-examples")
     cases = [
         ("ex-01", example("ex-01"), "proposal"),
         ("paraphrase", "Hold a safety buffer equal to thirty days of demand for beverages.", "proposal"),
@@ -79,7 +127,8 @@ def main():
         ("ex-10 meeting notes", example("ex-10"), "proposal"),
         ("ex-17 approved CSV", example("ex-17"), "proposal"),
         ("ex-11 supplier-country scope", example("ex-11"), "data_gap"),
-        ("ex-14 supplier cap", example("ex-14"), "decline"),
+        ("ex-14 supplier cap", example("ex-14"), "proposal"),
+        ("ex-15 capacity override", example("ex-15"), "proposal"),
     ]
     failures = 0
     for name, text, expected in cases:
@@ -150,6 +199,17 @@ def main():
             } == {2, 3, 5}
         elif name.startswith("ex-11") and passed:
             passed = "Mekoralis" in result["text"]
+        elif name.startswith("ex-14") and passed:
+            passed = result["change"]["rule"]["constraints"] == [{
+                "kind": "aggregate_cap",
+                "scope": {"supplier_ids": [1], "product_ids": [1, 7, 14], "weeks": list(range(1, 14))},
+                "parameters": {"measure": "quantity", "limit": 3000},
+            }]
+        elif name.startswith("ex-15") and passed:
+            passed = result["change"]["rule"]["overrides"] == [{
+                "kind": "warehouse_capacity", "warehouse_id": 1,
+                "weeks": [7, 8, 9, 10], "capacity_units": 34400,
+            }]
         elif expected == "proposal" and passed:
             passed = result["change"]["rule"]["constraints"] == [{
                 "kind": "safety_stock",
