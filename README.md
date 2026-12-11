@@ -60,6 +60,8 @@ docker build -t team .
 docker run -p 8000:8000 --cpus=4 --memory=6g -e OPENAI_API_KEY=$OPENAI_API_KEY team
 ```
 
+Open **http://localhost:8000/** for the planner chat. When running with Docker Compose, use **http://localhost:8080/** by default. The chat shares the same planning session as the API, so avoid running the eval against the demo instance.
+
 The system reads the OpenAI key only from `OPENAI_API_KEY`. Never commit a key.
 
 ## Documentation

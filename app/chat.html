@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agnes · Purchase planning</title>
+<style>
+  :root {
+    color-scheme: light;
+    font: 16px/1.5 system-ui, sans-serif;
+    color: #1e2b25;
+    background: #f3f5f0;
+    --ink: #21372a;
+    --muted: #55665b;
+    --line: #dbe3d9;
+    --green: #235439;
+    --light: #edf4ea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  button, textarea { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .56; }
+  :focus-visible { outline: 3px solid #447b58; outline-offset: 3px; }
+  .shell { max-width: 1180px; margin: auto; padding: 0 28px 32px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 0; }
+  .brand { display: flex; gap: 12px; align-items: center; }
+  .monogram { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--green); color: white; font-family: Georgia, serif; font-size: 25px; }
+  .brand-name { margin: 0; color: var(--ink); font-size: 1.1rem; font-weight: 700; }
+  .subtitle, .muted, .details { color: var(--muted); font-size: .875rem; }
+  .subtitle { margin: 0; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); gap: 20px; align-items: start; }
+  .panel { min-width: 0; background: white; border: 1px solid var(--line); border-radius: 18px; }
+  .conversation { display: flex; flex-direction: column; min-height: 570px; height: min(76vh, 830px); }
+  .heading { margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--line); font-size: 1rem; }
+  .messages { padding: 18px 20px; overflow: auto; flex: 1; }
+  .message { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: #f3f5f2; width: fit-content; max-width: 90%; overflow-wrap: anywhere; }
+  .message.planner { margin-left: auto; background: var(--green); color: #fff; }
+  .message.proposal { border: 1px solid #bcd5bf; background: var(--light); }
+  .message.error { background: #fff1ea; color: #81341f; }
+  .message p { margin: 3px 0 0; white-space: pre-wrap; }
+  .message strong { font-size: .8125rem; }
+  .message .details { display: block; margin-top: 6px; }
+  .message.planner .details { color: #e2eee3; }
+  .message button { margin-top: 12px; }
+  .composer { padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+  .composer label { display: block; color: var(--ink); font-weight: 650; font-size: .875rem; margin-bottom: 6px; }
+  textarea { width: 100%; padding: 9px 11px; border: 1px solid #b8c9bc; border-radius: 9px; resize: vertical; min-height: 52px; background: white; color: inherit; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 7px; }
+  .actions .primary { margin-left: auto; }
+  .primary, .secondary { border: 1px solid transparent; border-radius: 8px; padding: 7px 12px; font-size: .875rem; font-weight: 650; }
+  .primary { background: var(--green); color: white; }
+  .secondary { background: white; color: var(--ink); border-color: #b8c9bc; }
+  .primary:hover:not(:disabled) { background: #19432c; }
+  .secondary:hover:not(:disabled) { background: var(--light); }
+  .status { min-height: 1.4em; margin: 0 0 4px; }
+  .status:empty { display: none; }
+  .file-list { overflow-wrap: anywhere; }
+  .summary { padding: 14px 18px 18px; }
+  .summary p { margin: 4px 0 13px; }
+  .summary dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; margin: 0 0 14px; font-size: .875rem; }
+  .summary dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 650; }
+  dialog { width: min(740px, calc(100% - 32px)); max-height: 85vh; color: inherit; border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  dialog::backdrop { background: #152b2266; }
+  .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .dialog-header h2 { margin: 0; font-size: 1.15rem; }
+  .table-wrap { overflow: auto; max-height: 62vh; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem; }
+  th, td { padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { position: sticky; top: 0; background: white; }
+  .right { text-align: right; }
+  @media (max-width: 760px) {
+    .shell { padding: 0 12px 16px; }
+    header { padding: 14px 0; }
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .conversation { height: 72vh; min-height: 460px; }
+    .messages { padding: 14px; }
+    .message { max-width: 96%; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <div class="monogram" aria-hidden="true">A</div>
+      <div><h1 class="brand-name">Agnes</h1><p class="subtitle">Purchase planning</p></div>
+    </div>
+    <button id="reset" class="secondary" type="button">Reset session</button>
+  </header>
+  <main class="layout">
+    <section class="panel conversation" aria-labelledby="conversation-title">
+      <h2 id="conversation-title" class="heading">Planner chat</h2>
+      <div id="messages" class="messages" role="log" aria-label="Conversation"></div>
+      <form id="composer" class="composer">
+        <p id="status" class="status muted" role="status"></p>
+        <label for="prompt">Planner message</label>
+        <textarea id="prompt" rows="2" placeholder="e.g. Keep 30 days of safety stock for all drinks."></textarea>
+        <div class="actions">
+          <input id="files" type="file" accept=".pdf,.eml,.txt,.csv" multiple hidden>
+          <button id="attach" type="button" class="secondary">Attach files</button>
+          <span id="file-list" class="file-list muted"></span>
+          <button id="send" class="primary" type="submit">Send</button>
+        </div>
+      </form>
+    </section>
+    <aside class="panel" aria-labelledby="plan-title">
+      <h2 id="plan-title" class="heading">Approved plan</h2>
+      <div class="summary">
+        <dl>
+          <dt>Active rules</dt><dd id="rule-count">—</dd>
+          <dt>New order lines</dt><dd id="order-count">—</dd>
+          <dt>Plan cost</dt><dd id="cost">—</dd>
+        </dl>
+        <p id="plan-note" class="muted"></p>
+        <button id="view-plan" class="secondary" type="button" disabled>View orders</button>
+      </div>
+    </aside>
+  </main>
+</div>
+<dialog id="plan-dialog" aria-labelledby="order-title">
+  <div class="dialog-header">
+    <h2 id="order-title">Approved order lines</h2>
+    <form method="dialog"><button class="secondary">Close</button></form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Supplier ID</th><th scope="col">Product ID</th><th scope="col">Warehouse ID</th><th scope="col">Week</th><th scope="col" class="right">Quantity</th></tr></thead>
+      <tbody id="orders"></tbody>
+    </table>
+  </div>
+</dialog>
+<script>
+  const byId = (id) => document.getElementById(id);
+  const messages = byId("messages");
+  const promptBox = byId("prompt");
+  const filesInput = byId("files");
+  const status = byId("status");
+  const send = byId("send");
+  const reset = byId("reset");
+  const attach = byId("attach");
+  const viewPlan = byId("view-plan");
+  const orderFields = ["SupplierId", "ProductId", "WarehouseId", "OrderWeek", "Quantity"];
+  const currency = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
+  const responseLabels = { proposal: "Proposal", question: "Clarification", data_gap: "Missing data", decline: "Cannot apply" };
+  let approvedPlan = null;
+  let proposalButton = null;
+  let busy = false;
+
+  async function request(path, body) {
+    const options = body === undefined ? {} : {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    };
+    const response = await fetch(path, { ...options, cache: "no-store" });
+    if (!response.ok) throw new Error(`The service returned HTTP ${response.status}. Try again.`);
+    return response.json();
+  }
+
+  function addMessage(label, text, kind = "", fileNames = []) {
+    const card = document.createElement("article");
+    card.className = `message ${kind}`;
+    const title = document.createElement("strong");
+    title.textContent = label;
+    const content = document.createElement("p");
+    content.textContent = text;
+    card.append(title, content);
+    if (fileNames.length) {
+      const details = document.createElement("small");
+      details.className = "details";
+      details.textContent = fileNames.join(", ");
+      card.append(details);
+    }
+    messages.append(card);
+    messages.scrollTop = messages.scrollHeight;
+    return card;
+  }
+
+  function setBusy(value, text = "") {
+    busy = value;
+    for (const control of [send, reset, attach, promptBox]) control.disabled = value;
+    if (proposalButton) proposalButton.disabled = value;
+    status.textContent = text;
+  }
+
+  function invalidateProposal() {
+    if (proposalButton) {
+      proposalButton.disabled = true;
+      proposalButton = null;
+    }
+  }
+
+  function renderPlan(plan) {
+    approvedPlan = plan;
+    byId("order-count").textContent = plan.orders.length.toLocaleString();
+    byId("cost").textContent = Number.isFinite(plan.cost) ? currency.format(plan.cost) : "—";
+    byId("plan-note").textContent = plan.explanation || "";
+    viewPlan.disabled = false;
+  }
+
+  async function refreshRules() {
+    const { rules } = await request("/rules");
+    byId("rule-count").textContent = rules.length.toLocaleString();
+  }
+
+  async function refreshPlan() {
+    const [plan] = await Promise.all([request("/plan"), refreshRules()]);
+    renderPlan(plan);
+  }
+
+  function encodeAttachment(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve({ name: file.name, content_base64: reader.result.split(",", 2)[1] });
+      reader.onerror = () => reject(new Error(`Could not read ${file.name}.`));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function approve() {
+    if (busy || !proposalButton) return;
+    setBusy(true, "Applying the approved proposal…");
+    try {
+      const plan = await request("/approve", {});
+      invalidateProposal();
+      renderPlan(plan);
+      addMessage("Approved plan", plan.explanation || "The approved plan is ready.");
+      await refreshRules();
+    } catch (error) {
+      addMessage("Connection problem", error.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function showResponse(reply) {
+    const card = addMessage(responseLabels[reply.type] || "Agnes", reply.text, reply.type);
+    if (reply.type === "proposal") {
+      proposalButton = document.createElement("button");
+      proposalButton.className = "primary";
+      proposalButton.type = "button";
+      proposalButton.textContent = "Approve proposal";
+      proposalButton.addEventListener("click", approve);
+      card.append(proposalButton);
+      messages.scrollTop = messages.scrollHeight;
+    }
+  }
+
+  function welcome() {
+    messages.replaceChildren();
+    addMessage("Agnes", "Tell me a planning rule or attach a document. I’ll ask if anything needs clarification and wait for your approval before changing the plan.");
+  }
+
+  attach.addEventListener("click", () => filesInput.click());
+  filesInput.addEventListener("change", () => {
+    byId("file-list").textContent = Array.from(filesInput.files, (file) => file.name).join(", ");
+  });
+
+  byId("composer").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const draft = promptBox.value.trim();
+    const files = Array.from(filesInput.files);
+    if (busy || (!draft && !files.length)) return;
+    const text = draft || "Please read the attached files and apply the planning rules.";
+    setBusy(true, "Interpreting your request and checking the plan. This can take a minute…");
+    try {
+      const payload = await Promise.all(files.map(encodeAttachment));
+      invalidateProposal();
+      addMessage("You", text, "planner", files.map((file) => file.name));
+      const reply = await request("/message", { text, files: payload });
+      promptBox.value = "";
+      filesInput.value = "";
+      byId("file-list").textContent = "";
+      showResponse(reply);
+    } catch (error) {
+      addMessage("Could not send message", error.message, "error");
+    } finally {
+      setBusy(false);
+      promptBox.focus();
+    }
+  });
+
+  reset.addEventListener("click", async () => {
+    if (busy || !window.confirm("Reset this session and restore the baseline plan?")) return;
+    setBusy(true, "Restoring the baseline plan…");
+    try {
+      await request("/reset", {});
+      invalidateProposal();
+      promptBox.value = "";
+      filesInput.value = "";
+      byId("file-list").textContent = "";
+      welcome();
+      await refreshPlan();
+    } catch (error) {
+      addMessage("Could not reset session", error.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  viewPlan.addEventListener("click", () => {
+    const rows = approvedPlan.orders.map((line) => {
+      const row = document.createElement("tr");
+      for (const field of orderFields) {
+        const cell = document.createElement("td");
+        cell.textContent = Number(line[field]).toLocaleString();
+        if (field === "Quantity") cell.className = "right";
+        row.append(cell);
+      }
+      return row;
+    });
+    byId("orders").replaceChildren(...rows);
+    byId("plan-dialog").showModal();
+  });
+
+  welcome();
+  refreshPlan().catch((error) => addMessage("Could not load the approved plan", error.message, "error"));
+</script>
+</body>
+</html>
