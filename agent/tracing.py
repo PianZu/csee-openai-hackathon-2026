@@ -3,12 +3,13 @@
 Tracing is on only when LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY are set (docker-compose.yml sets them
 for the local Langfuse). Without them, as in the final test, nothing is imported and every helper is a no-op.
 
-Trace layout of one call:
-    agnes-message (agent)            input: planner text + file names, output: reply + rule data
-      └─ LangGraph run: load_catalog → interpret (ChatOpenAI generation) → resolve → respond
-    agnes-approve (chain)            input: pending rule, output: plan summary
-      └─ cp-sat-solve (span)         rules, solver status, cost, order lines, seconds
-All calls between two resets share one session id, so a test case shows up as one Langfuse session.
+Trace layout:
+    agnes-message (agent)
+      ├─ interpret-and-compile → openai-rule-interpretation (generation, token usage)
+      └─ cp-sat-solve (candidate optimization or feasibility diagnosis)
+    agnes-approve (chain)            approved cost, order count and rule IDs
+All calls between two resets share a session ID. The live traces record statuses, model usage, and
+solver metrics without recording planner messages or attachments.
 """
 
 import contextlib
