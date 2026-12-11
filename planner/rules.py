@@ -2,7 +2,7 @@
 
 import math
 
-from planner import MONEY_SCALE
+from .planner import MONEY_SCALE
 
 
 def apply_rules(model, data, rules):

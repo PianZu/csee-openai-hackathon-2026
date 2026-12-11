@@ -17,11 +17,11 @@ The full run's only failed turn was `ex-01`, when OpenAI returned no usable resp
 
 The cold `ex-01` run spent about 97 seconds solving the baseline and candidate. Warm replay reused both plans and spent about 9 seconds interpreting the planner message. This measures local replay for one case. Solver hints are opt-in pending comparative results on plan cost and latency.
 
-The uncached checkpoint Docker image passed `ex-01` and `ex-17` under 4 CPUs and 6 GB RAM, scoring **2/2**. Candidate solves took approximately 79 and 83 seconds, respectively. The checkpoint image starts `service_skeleton/server.py`. Remote main independently introduced a LangGraph/Langfuse entry point at `app/server.py`. Rerun the Docker smoke test on the integrated image.
+The integrated, uncached Docker image passed `ex-01` and `ex-17` under 4 CPUs and 6 GB RAM, scoring **2/2**. Candidate solves took approximately 83 and 85 seconds. Docker starts `app/server.py`, which runs the verified interpreter through LangGraph and shares the checkpoint service's candidate and approval lifecycle. An isolated test collector confirmed that Langfuse exports session, model, and solver spans. The smoke run used live Luna with tracing disabled, as in the final-test configuration.
 
 ## Reproduce
 
-From the repo root, install `planner/requirements.txt` and export `OPENAI_API_KEY` through the local environment.
+From the repo root, install `requirements.txt` and export `OPENAI_API_KEY` through the local environment.
 
 ```bash
 python -m unittest discover -s tests -p 'test_*.py'

@@ -41,7 +41,7 @@ def eval_all_examples(only: str, report: Path | None, cache_dir: Path | None = N
     report = report or work / "report.json"
     log = work / "service.log"
     env = {**os.environ, "PORT": str(port), "DB_PATH": str(db_copy)}
-    command = [sys.executable, str(ROOT / "service_skeleton/server.py")]
+    command = [sys.executable, str(ROOT / "app/server.py")]
     if cache_dir is not None:
         command = [sys.executable, str(ROOT / "tests/eval_replay.py"), str(cache_dir)]
     with log.open("w", encoding="utf-8") as output:

@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import sys
+from uuid import uuid4
 from threading import RLock
 from time import monotonic
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -12,11 +13,11 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KIT))
-sys.path.insert(0, str(KIT / "planner"))
-import planner  # noqa: E402
+from agent import tracing  # noqa: E402
+from planner import planner  # noqa: E402
 from interpreter import interpret_message  # noqa: E402
 from interpreter.attachments import extract_attachment  # noqa: E402
-from rules import apply_rules, capacity_overrides  # noqa: E402
+from planner.rules import apply_rules, capacity_overrides  # noqa: E402
 
 DB_PATH = Path(os.environ.get("DB_PATH", KIT / "data" / "db.sqlite"))
 # The original data, so that a reset can restore it.
@@ -30,6 +31,8 @@ class State:
 
     def __init__(self):
         self.lock = RLock()
+        self.interpreter = interpret_message
+        self.session_id = str(uuid4())
         self.rules = []
         self.next_rule_id = 1
         self.corrections = []
@@ -40,12 +43,15 @@ class State:
 
     def reset(self):
         shutil.copyfile(ORIGINAL_DB_PATH, DB_PATH)
+        self.session_id = str(uuid4())
         self.rules, self.pending_proposal = [], None
         self.next_rule_id = 1
         self.corrections, self.clarification = [], []
         # The plan without rules is always the same, so calculate it only one time.
         if self.basic_plan is None:
-            self.basic_plan = calculate_plan(self.rules)
+            with tracing.observe("agnes-basic-plan", as_type="chain", trace_name="agnes-basic-plan"):
+                self.basic_plan = calculate_plan(self.rules)
+            tracing.flush()
             if "orders" not in self.basic_plan:
                 raise RuntimeError("Could not calculate the baseline plan")
         self.plan = self.basic_plan
@@ -54,12 +60,17 @@ class State:
 def calculate_plan(
     rules: list, *, feasibility_only: bool = False, previous_orders: list[dict] | None = None,
 ) -> dict:
-    data = planner.load_data(str(DB_PATH))
-    model = planner.build_model(data, capacity_overrides(rules))
-    apply_rules(model, data, rules)
-    if previous_orders is not None and not feasibility_only:
-        planner.hint_from_orders(model, data, previous_orders)
-    return planner.solve(model, report_failure=True, wall_time=85, feasibility_only=feasibility_only)
+    mode = "feasibility" if feasibility_only else "optimization"
+    with tracing.observe("cp-sat-solve", metadata={"mode": mode, "rule_count": len(rules)}) as obs:
+        data = planner.load_data(str(DB_PATH))
+        model = planner.build_model(data, capacity_overrides(rules))
+        apply_rules(model, data, rules)
+        if previous_orders is not None and not feasibility_only:
+            planner.hint_from_orders(model, data, previous_orders)
+        result = planner.solve(model, report_failure=True, wall_time=85, feasibility_only=feasibility_only)
+        obs.update(output={key: result[key] for key in ("status", "cost", "lower_bound", "seconds") if key in result}
+                   | {"order_lines": len(result.get("orders", []))})
+        return result
 
 
 def handle_message(state: State, text: str, files: list) -> dict:
@@ -92,10 +103,12 @@ def handle_message(state: State, text: str, files: list) -> dict:
         return respond({"type": "question", "text": f"Could you resend the attachment? {exc}"}, "attachment_error")
 
     started = monotonic()
-    result = interpret_message(
-        text, DB_PATH, attachments=attachments, clarification=state.clarification,
-        corrections=state.corrections, active_rules=state.rules,
-    )
+    with tracing.observe("interpret-and-compile") as span:
+        result = state.interpreter(
+            text, DB_PATH, attachments=attachments, clarification=state.clarification,
+            corrections=state.corrections, active_rules=state.rules,
+        )
+        span.update(output={"outcome": result["type"], "operation": result.get("change", {}).get("op")})
     metrics["interpretation_seconds"] = round(monotonic() - started, 3)
     if result["type"] != "proposal":
         if result["type"] in {"question", "data_gap"}:
@@ -203,9 +216,20 @@ class Handler(BaseHTTPRequestHandler):
             STATE.reset()
             self.reply({"status": "ok"})
         elif self.path == "/message":
-            self.reply(handle_message(STATE, body.get("text", ""), body.get("files", [])))
+            with tracing.observe("agnes-message", as_type="agent", session_id=STATE.session_id,
+                                 trace_name="agnes-message", metadata={"active_rule_ids": [r["id"] for r in STATE.rules]}) as obs:
+                reply = handle_message(STATE, body.get("text", ""), body.get("files") or [])
+                obs.update(output={"outcome": reply["type"], "proposal_pending": STATE.pending_proposal is not None})
+            tracing.flush()
+            self.reply(reply)
         elif self.path == "/approve":
-            self.reply(handle_approve(STATE))
+            with tracing.observe("agnes-approve", as_type="chain", session_id=STATE.session_id,
+                                 trace_name="agnes-approve") as obs:
+                plan = handle_approve(STATE)
+                obs.update(output={"order_lines": len(plan["orders"]), "cost": plan["cost"],
+                                   "active_rule_ids": [r["id"] for r in STATE.rules]})
+            tracing.flush()
+            self.reply(plan)
         else:
             self.reply({"error": "unknown path"}, 404)
 
@@ -213,7 +237,8 @@ class Handler(BaseHTTPRequestHandler):
         print(f"{self.command} {self.path}", flush=True)
 
 
-def main() -> None:
+def main(*, interpreter=interpret_message) -> None:
+    STATE.interpreter = interpreter
     if not ORIGINAL_DB_PATH.exists():
         shutil.copyfile(DB_PATH, ORIGINAL_DB_PATH)
     print("Calculating the basic plan ...", flush=True)

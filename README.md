@@ -2,7 +2,7 @@
 
 Our entry for **"Can Your AI Manage a Supply Chain with All Its Rules?"** by Spherecast: an AI system that learns business rules from a planner in plain language, stores them as data, and applies them to the purchase plan, or asks or declines when it should.
 
-> Status: starter kit imported, our system is not built yet. The service in `service_skeleton/` declines every rule.
+> The production service uses LangGraph and the verified rule interpreter with optional Langfuse tracing. See the [evaluation and demo handoff](docs/spherecast/HANDOFF.md).
 
 ## Repository layout
 
@@ -10,7 +10,8 @@ Our entry for **"Can Your AI Manage a Supply Chain with All Its Rules?"** by Sph
 |---|---|
 | `Dockerfile` | Starts the system on port 8000. The final test builds and runs it. |
 | `INTERFACE.md` | The fixed interface of the final test: six HTTP calls, case format, scoring |
-| `service_skeleton/` | Minimal service from the kit that speaks the interface (no AI yet) |
+| `app/server.py` | Production HTTP entry point for the planning workflow |
+| `service_skeleton/` | Shared HTTP lifecycle, candidate solving, and approval |
 | `planner/` | Planning program: basic plan with the CP-SAT solver |
 | `data/db.sqlite` | The dataset (30 products, 6 suppliers, 2 warehouses, 13 weeks) |
 | `tests/` | Checker and test script from the kit, the same programs the final test uses |
@@ -25,7 +26,7 @@ Python 3.10 or newer.
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r planner/requirements.txt
+pip install -r requirements.txt
 ```
 
 Basic plan and check (about 1 minute):
@@ -38,7 +39,7 @@ python tests/checker.py --db data/db.sqlite --plan plan.json
 Run the service and the example cases (second terminal):
 
 ```bash
-python service_skeleton/server.py
+python app/server.py
 python tests/run_tests.py --url http://localhost:8000
 ```
 

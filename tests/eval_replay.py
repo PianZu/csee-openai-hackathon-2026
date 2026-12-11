@@ -62,6 +62,7 @@ def replay_solver(solve, database: Path, directory: Path, version: str):
 def main(directory: Path) -> None:
     sys.path.insert(0, str(ROOT))
     import ortools
+    from agent.workflow import interpret
     from service_skeleton import server
 
     fingerprint = hashlib.sha256(ortools.__version__.encode())
@@ -70,7 +71,7 @@ def main(directory: Path) -> None:
     server.calculate_plan = replay_solver(
         server.calculate_plan, server.DB_PATH, directory, fingerprint.hexdigest(),
     )
-    server.main()
+    server.main(interpreter=interpret)
 
 
 if __name__ == "__main__":

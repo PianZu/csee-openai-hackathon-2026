@@ -11,6 +11,8 @@ from time import sleep
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from agent import tracing
+
 
 DEFAULT_MODEL = "gpt-6-luna"
 
@@ -83,8 +85,20 @@ def _interpret_with_openai(text: str, catalog_names: dict, api_key: str) -> dict
         data=json.dumps(payload).encode(),
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
     )
-    with urlopen(request, timeout=30) as response:
-        result = json.load(response)
+    with tracing.observe("openai-rule-interpretation", as_type="generation") as span:
+        span.update(model=payload["model"])
+        try:
+            with urlopen(request, timeout=30) as response:
+                result = json.load(response)
+        except (HTTPError, URLError, TimeoutError, ValueError):
+            span.update(level="ERROR", status_message="OpenAI request failed")
+            raise
+        usage = result.get("usage") or {}
+        usage_details = {
+            key: usage[f"{key}_tokens"] for key in ("input", "output", "total")
+            if type(usage.get(f"{key}_tokens")) is int
+        }
+        span.update(output={"status": result.get("status")}, usage_details=usage_details)
 
     if result.get("status") == "completed":
         for item in result.get("output", []):
