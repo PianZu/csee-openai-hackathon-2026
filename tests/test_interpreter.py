@@ -1,0 +1,161 @@
+import io
+import json
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from interpreter import DEFAULT_MODEL, interpret_message
+
+ROOT = Path(__file__).resolve().parents[1]
+DB = ROOT / "data/db.sqlite"
+
+
+def proposal(days, category, warehouse=None):
+    return {"type": "proposal", "text": "", "constraints": [{
+        "kind": "safety_stock", "days": days, "category": category, "warehouse": warehouse,
+    }]}
+
+
+class InterpreterTests(unittest.TestCase):
+    def test_ex01_structured_request_and_scope(self):
+        output = proposal(30, "Drinks")
+        response = {"status": "completed", "output": [
+            {"type": "message", "content": [{"type": "output_text", "text": json.dumps(output)}]}
+        ]}
+        message = json.loads((ROOT / "examples/cases/ex-01.json").read_text())["turns"][0]["say"]
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test", "OPENAI_MODEL": DEFAULT_MODEL}):
+            with patch("interpreter.urlopen", return_value=io.BytesIO(json.dumps(response).encode())) as send:
+                result = interpret_message(message, DB)
+        payload = json.loads(send.call_args.args[0].data)
+        self.assertEqual(payload["model"], "gpt-6-luna")
+        self.assertTrue(payload["text"]["format"]["strict"])
+        rule = result["change"]["rule"]
+        self.assertEqual(rule["semantic_rule"]["source_text"], message)
+        self.assertEqual(rule["constraints"], [{
+            "kind": "safety_stock",
+            "scope": {"product_ids": [7, 8, 9, 10, 11, 12], "warehouse_ids": [1, 2]},
+            "parameters": {"days": 30},
+        }])
+
+    def test_validation_and_model_outcomes(self):
+        cases = [
+            ("proposal", 0, "Drinks", "question"),
+            ("proposal", 30, "Invented category", "question"),
+            ("question", None, None, "question"),
+            ("decline", None, None, "decline"),
+        ]
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            for outcome, days, category, expected in cases:
+                with self.subTest(outcome=outcome, days=days, category=category):
+                    with patch("interpreter._interpret_with_openai", return_value=proposal(days, category) if outcome == "proposal" else {
+                        "type": outcome, "text": "Reason", "constraints": [],
+                    }):
+                        self.assertEqual(interpret_message("Planner message", DB)["type"], expected)
+
+    def test_named_warehouse_scope(self):
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value=proposal(25, "Drinks", "Hamburg")):
+                result = interpret_message("Keep 25 days of safety stock for drinks in Hamburg.", DB)
+        rule = result["change"]["rule"]
+        self.assertEqual(rule["semantic_rule"]["constraints"][0]["scope"]["warehouse"], "Hamburg")
+        self.assertEqual(rule["constraints"][0]["scope"]["warehouse_ids"], [1])
+
+    def test_multiple_targets_in_one_proposal(self):
+        output = proposal(25, "Snacks", "Hamburg")
+        output["constraints"].extend(proposal(15, "Snacks", "Munich")["constraints"])
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value=output):
+                result = interpret_message("Different targets for snacks", DB)
+        constraints = result["change"]["rule"]["constraints"]
+        self.assertEqual([(c["scope"]["warehouse_ids"], c["parameters"]["days"]) for c in constraints],
+                         [([1], 25), ([2], 15)])
+
+    def test_supplier_closure_resolves_and_sorts_weeks(self):
+        output = {"type": "proposal", "text": "", "constraints": [{
+            "kind": "supplier_closure", "supplier": "Wiszelka Partners", "weeks": [6, 4, 5, 4],
+        }]}
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value=output):
+                result = interpret_message("Wiszelka is closed in weeks 4 through 6.", DB)
+        self.assertEqual(result["change"]["rule"]["constraints"], [{
+            "kind": "supplier_closure", "scope": {"supplier_ids": [5], "weeks": [4, 5, 6]},
+            "parameters": {},
+        }])
+
+    def test_minimum_stock_at_product_level(self):
+        cases = [
+            ("Olive Oil 500 ml", None, 500, [17], [1, 2]),
+            ("Ginger Shot 60 ml", "Munich", 300, [8], [2]),
+        ]
+        for product, warehouse, units, product_ids, warehouse_ids in cases:
+            with self.subTest(product=product):
+                output = {"type": "proposal", "text": "", "constraints": [{
+                    "kind": "minimum_stock", "product": product, "warehouse": warehouse, "units": units,
+                }]}
+                with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+                    with patch("interpreter._interpret_with_openai", return_value=output):
+                        result = interpret_message(f"Keep {units} units of {product}.", DB)
+                self.assertEqual(result["change"]["rule"]["constraints"], [{
+                    "kind": "minimum_stock",
+                    "scope": {"product_ids": product_ids, "warehouse_ids": warehouse_ids},
+                    "parameters": {"units": units},
+                }])
+
+    def test_invalid_rule_data_does_not_stage_a_proposal(self):
+        cases = [
+            ({"kind": "supplier_closure", "supplier": "Unknown", "weeks": [1]}, "question"),
+            ({"kind": "supplier_closure", "supplier": "Wiszelka Partners", "weeks": [14]}, "question"),
+            ({"kind": "supplier_closure", "supplier": "Wiszelka Partners", "weeks": []}, "question"),
+            ({"kind": "order_multiple", "supplier": "Wiszelka Partners", "units": 0}, "question"),
+            ({"kind": "minimum_stock", "product": "Invented", "warehouse": None, "units": 12}, "question"),
+            ({"kind": "minimum_stock", "product": "Ginger Shot 60 ml", "warehouse": "Berlin", "units": 12}, "question"),
+            ({"kind": "spend_cap", "weeks": [1], "euros": -1, "excluded_categories": []}, "question"),
+            ({"kind": "spend_cap", "weeks": [1], "euros": 100, "excluded_categories": ["Unknown"]}, "question"),
+            ({"kind": "country_scope", "country": "Thailand"}, "data_gap"),
+            ({"kind": "unknown"}, "decline"),
+        ]
+        for constraint, expected in cases:
+            with self.subTest(constraint=constraint):
+                output = {"type": "proposal", "text": "", "constraints": [constraint]}
+                with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+                    with patch("interpreter._interpret_with_openai", return_value=output):
+                        result = interpret_message("Planner message", DB)
+                self.assertEqual(result["type"], expected)
+                self.assertNotIn("change", result)
+                if expected == "data_gap":
+                    self.assertIn("Mekoralis Trading", result["text"])
+
+    def test_incomplete_model_response_does_not_stage_a_proposal(self):
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter.urlopen", return_value=io.BytesIO(b'{"status":"incomplete"}')):
+                result = interpret_message("Planner message", DB)
+        self.assertEqual(result["type"], "decline")
+        self.assertNotIn("change", result)
+
+    def test_schedule_compiles_allowed_weeks_to_blocked_weeks(self):
+        output = {"type": "proposal", "text": "", "constraints": [{
+            "kind": "order_schedule", "supplier": "Brenkhof Produktion",
+            "allowed_weeks": [1, 3, 5, 7, 9, 11, 13], "unless_stock_below_days": 10,
+        }]}
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value=output):
+                result = interpret_message("Order every second week except if stock is low.", DB)
+        self.assertEqual(result["change"]["rule"]["constraints"], [{
+            "kind": "order_restriction",
+            "scope": {"supplier_ids": [2], "weeks": [2, 4, 6, 8, 10, 12]},
+            "parameters": {"unless_start_stock_below_days": 10},
+        }])
+
+    def test_budget_exclusion_resolves_to_product_ids(self):
+        output = {"type": "proposal", "text": "", "constraints": [{
+            "kind": "spend_cap", "euros": 90000, "weeks": [4, 1, 2, 3],
+            "excluded_categories": ["drinks"],
+        }]}
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value=output):
+                result = interpret_message("Limit spend excluding drinks.", DB)
+        self.assertEqual(result["change"]["rule"]["constraints"], [{
+            "kind": "aggregate_cap",
+            "scope": {"weeks": [1, 2, 3, 4], "product_ids": [*range(1, 7), *range(13, 31)]},
+            "parameters": {"measure": "spend", "limit": 90000},
+        }])

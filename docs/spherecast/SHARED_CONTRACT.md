@@ -50,6 +50,8 @@ The planner says “Keep 30 days of safety stock for all drinks.” The interpre
 
 For `safety_stock`, `days` is a positive integer. For each scoped product and warehouse, require end-of-week stock of at least `ceil(days × sum of warehouse forecasts over the horizon / 91)`, starting in the earliest week a new order for the product can arrive and continuing through week 13. For product 7 in warehouse 1, the fixture requires 1,521 units in weeks 4–13. The interpreter resolves IDs from the catalog at runtime.
 
+For `minimum_stock`, the semantic scope names a catalog product and optionally a warehouse. The resolved scope contains `product_ids` and `warehouse_ids`, and `parameters.units` is a positive integer. Apply the unit floor to end-of-week stock from the first week a new order for the product can arrive, using the same eligibility timing as safety stock.
+
 ## Reusable constraints and data updates
 
 | Operation | Semantics |
