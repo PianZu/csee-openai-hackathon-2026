@@ -10,7 +10,7 @@ The interpreter receives the planner's text, attachment text with filenames, the
 - `{"op":"replace","rule_id":"R1","rule":{...}}`
 - `{"op":"remove","rule_id":"R1"}`
 
-The service assigns IDs for additions and preserves the targeted ID on replacement. A rule contains a `kind`, a `scope` of resolved database IDs, and kind-specific `parameters`. Arrays are nonempty, deduplicated, and sorted. Reject unknown kinds, invalid parameters, and unresolved IDs before solving. Register each additional rule kind with its required fields and solver semantics. Keep executable logic in the application.
+The service assigns IDs for additions and preserves the targeted ID on replacement. A rule contains a nonempty `constraints` array. Each constraint has a `kind`, a `scope` of resolved database IDs and optional `weeks` (1–13), and kind-specific `parameters`. One approval governs the entire array. An omitted week scope means the full horizon. Arrays are nonempty, deduplicated, and sorted. Reject unknown kinds, invalid parameters, and unresolved IDs before solving. Register each additional rule kind with its required fields and solver semantics. Keep executable logic in the application.
 
 ### Shared fixture
 
@@ -23,18 +23,33 @@ The planner says “Keep 30 days of safety stock for all drinks.” The interpre
   "change": {
     "op": "add",
     "rule": {
-      "kind": "safety_stock",
-      "scope": {
-        "product_ids": [7, 8, 9, 10, 11, 12],
-        "warehouse_ids": [1, 2]
-      },
-      "parameters": {"days": 30}
+      "constraints": [{
+        "kind": "safety_stock",
+        "scope": {
+          "product_ids": [7, 8, 9, 10, 11, 12],
+          "warehouse_ids": [1, 2]
+        },
+        "parameters": {"days": 30}
+      }]
     }
   }
 }
 ```
 
 For `safety_stock`, `days` is a positive integer. For each scoped product and warehouse, require end-of-week stock of at least `ceil(days × sum of warehouse forecasts over the horizon / 91)`, starting in the earliest week a new order for the product can arrive and continuing through week 13. For product 7 in warehouse 1, the fixture requires 1,521 units in weeks 4–13. The interpreter resolves IDs from the catalog at runtime.
+
+## Reusable constraints and data updates
+
+| Operation | Semantics |
+|---|---|
+| Stock bounds | Minimum at end of week in units or days. Maximum at start of week after deliveries when a new order arrives, in units or days. |
+| Order restrictions | Block scoped order lines in selected placement weeks, optionally allowing lines when stock after deliveries is below a days-of-stock threshold. |
+| Order multiples | Each scoped order line quantity is a multiple of the specified positive integer. |
+| Aggregate caps | Cap total units or purchase spend across scoped new order lines. Resolve exclusions before solving. Spend uses the effective unit price for the placement week. |
+
+A proposal can also carry `corrections`, an array of session data changes such as `{"kind":"supplier_country","supplier_id":3,"country":"Vietnam"}`. Resolve the rule against the corrected candidate data and commit corrections only on approval. Corrections survive removal of the rule and are cleared on reset.
+
+Use a rule's optional `overrides` array for temporary planning inputs, such as `{"kind":"warehouse_capacity","warehouse_id":1,"weeks":[7,8,9,10],"capacity_units":34400}`. Rebuild effective data from the original snapshot, approved corrections, and candidate overrides on every proposal. Conflicting overrides for the same field, entity, and week require clarification. Removing or replacing a rule removes its previous overrides.
 
 ## Service → solver
 
@@ -51,7 +66,7 @@ The solver does not modify the input data or conversation. The service budgets t
 
 ## Service lifecycle and integration check
 
-1. Apply an interpreted change to a copy of approved state and solve the full candidate set before returning a proposal. Store the candidate rules and feasible plan together as pending. Expose only `type` and `text` in the public message response.
+1. Apply an interpreted change to a copy of approved state and solve the full candidate set before returning a proposal. Store the candidate rules, corrections, effective data, and feasible plan together as pending. Expose only `type` and `text` in the public message response.
 2. If a candidate is proven infeasible with prior rules, check whether the proposed rule is feasible on its own when diagnosing a conflict. Ask about a confirmed conflict and name the active rule or rules involved. Decline a rule proved impossible on its own. Report a timeout or error as a decline with the actual reason. Only feasible candidates become pending proposals.
-3. A new message supersedes the previous pending proposal. Approval commits the pending rules and plan together and clears the pending proposal. Reset clears pending state, approved state, and conversation history and restores the baseline.
+3. A new message supersedes the previous pending proposal. Approval commits the pending rules, corrections, effective data, and plan together and clears the pending proposal. Reset clears pending state, approved state, and conversation history and restores the baseline.
 4. Run `ex-01` through the public API. Confirm the plan and active rules remain unchanged before approval. After approval, verify the full plan against the bundled checker and the case's stock checks. Reset and confirm the baseline is restored.

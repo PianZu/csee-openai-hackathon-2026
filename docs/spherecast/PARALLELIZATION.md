@@ -12,10 +12,10 @@ Assign one owner to each workstream. Use the [prioritized requirements](REQUIREM
 
 ## Agree on the contracts first
 
-Owners 1–3 define the structured rule format, the interpreter's proposal and clarification outcomes, and the solver's result for feasible, infeasible, or unfinished solves. Publish one shared fixture for “Keep 30 days of safety stock for all drinks.” The service and solver can use the fixture while interpretation is in progress. The attachment and demo owner can build against the documented message and approval endpoints.
+Owners 1–3 define the [shared rule format](SHARED_CONTRACT.md), including grouped constraints and data updates, the interpreter's proposal and clarification outcomes, and the solver's result for feasible, infeasible, or unfinished solves. Publish one shared fixture for “Keep 30 days of safety stock for all drinks.” The service and solver can use the fixture while interpretation is in progress. The attachment and demo owner can build against the documented message and approval endpoints.
 
 ## Integrate in stages
 
-1. Owner 1 drives the first checkpoint with `ex-01`. Verify the plan stays unchanged before approval and the approved plan passes the checker.
-2. Expand coverage in parallel across schedules, budgets, attachments, and difficult responses. Owner 5 runs the example suite and assigns failures to the relevant owner.
-3. Run the 10-turn case early to check rule persistence, replacement, and removal. Defer cost tuning and bonus work until rule compliance is reliable.
+1. Owner 1 drives the first checkpoint with `ex-01` and `ex-07`. Verify pre-approval isolation, checker-valid plans, replacement, removal, and reset.
+2. Build in parallel. Owner 3 adds reusable stock bounds, order restrictions, multiples, and aggregate caps while Owner 5 runs the relevant turns of `ex-16` as each lands. Owners 1 and 2 cover clarification, data correction, conflicts, and infeasibility with `ex-11`–`ex-13`. Owner 4 covers attachments with `ex-08`–`ex-10` and verifies grouped CSV constraints with `ex-17`.
+3. Verify that `ex-14` reuses the quantity-cap operation from `ex-16`, and that `ex-15` applies capacity overrides only in the named weeks. Tune cost after checking all active rules.
