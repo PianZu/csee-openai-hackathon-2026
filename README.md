@@ -72,4 +72,8 @@ The system reads the OpenAI key only from `OPENAI_API_KEY`. Never commit a key.
 
 ## Deliverables
 
-To be added: evaluation, decision log, presentation. The brief requires the README to say where they are.
+- [Evaluation results](docs/spherecast/HANDOFF.md#verified-results) cover all 17 cases and record the official score of **99.55%**.
+- [Decision log](docs/spherecast/HANDOFF.md#decisions) records the main design choices and alternatives.
+- [Demo script](docs/spherecast/HANDOFF.md#demo-script) walks through clarification, approval, and a capacity override.
+
+Presentation pending.

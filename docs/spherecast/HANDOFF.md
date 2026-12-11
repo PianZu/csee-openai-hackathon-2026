@@ -2,20 +2,20 @@
 
 ## Verified results
 
-The official full run used GPT-6 Luna and the bundled SQLite dataset. It covered all 17 cases and 33 turns without replay. The official score was **95.86%**. **32 of 33 turns** passed rule and workflow checks.
+The latest full eval used GPT-6 Luna and the bundled SQLite dataset. It covered all 17 cases and 33 turns. **All 33 turns passed rule and workflow checks**, and the official score was **99.55%**. The cost deductions came from the long case.
 
 | Level | Official points |
 |---|---:|
-| 1 | 2/3 |
+| 1 | 3/3 |
 | 2 | 7/7 |
 | 3 | 4/4 |
 | 4 | 7/7 |
 | 5 | 2/2 |
 | Long case | 9.7015/10 |
 
-The full run's only failed turn was `ex-01`, when OpenAI returned no usable response before solving began. A subsequent targeted cold run and a warm replay both passed `ex-01`. The long case passed all rule and workflow checks and lost points on plan cost. Keep the targeted rerun result separate from the full-suite score.
+The full run used local solver replay. It recorded 21 cache hits and 13 misses, and the official checker verified the returned plans. Across 34 live interpreter calls, median interpretation time was **1.46 seconds**. The median checker cost for the 30 scored plans was **€270,808.55**. In the cold `ex-01` rerun, the baseline and candidate solves together took about **97 seconds**. The warm `ex-01` rerun reused both plans and spent about **9 seconds** in interpretation. Replay timings measure repeated evaluation only. Solver hints are opt-in.
 
-The cold `ex-01` run spent about 97 seconds solving the baseline and candidate. Warm replay reused both plans and spent about 9 seconds interpreting the planner message. This measures local replay for one case. Solver hints are opt-in pending comparative results on plan cost and latency.
+Earlier full runs exposed two failures: an unusable API response on `ex-01` and a redundant country clarification on `ex-11`. Both cases passed in the latest full run. A full cold run of the latest Docker image is still pending.
 
 The integrated, uncached Docker image passed `ex-01` and `ex-17` under 4 CPUs and 6 GB RAM, scoring **2/2**. Candidate solves took approximately 83 and 85 seconds. Docker starts `app/server.py`, which runs the verified interpreter through LangGraph and shares the checkpoint service's candidate and approval lifecycle. An isolated test collector confirmed that Langfuse exports session, model, and solver spans. The smoke run used live Luna with tracing disabled, as in the final-test configuration.
 
