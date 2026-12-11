@@ -1,14 +1,14 @@
-# Challenge docs — CSEE x OpenAI Hackathon 2026
+# Docs: Spherecast Challenge
 
-Our team works on the **Spherecast** challenge: plain-language business rules → rules stored as data → a purchase plan that obeys them, or an honest question or decline.
-
-**For a quick start (and as AI context), read [`spherecast/SUMMARY.md`](spherecast/SUMMARY.md).**
+Start with **[`spherecast/SUMMARY.md`](spherecast/SUMMARY.md)**: what to build, ground rules, starter kit, interface, scoring, deliverables.
 
 | File | What it is |
 |---|---|
-| [`spherecast/SUMMARY.md`](spherecast/SUMMARY.md) | Condensed briefing: goal, ground rules, levels, starter kit, scoring, deliverables |
-| [`spherecast/challenge.md`](spherecast/challenge.md) | Official challenge text as Markdown |
-| `spherecast/challenge.pdf` | Official challenge text (raw PDF, same content as `challenge.md`) |
-| `spherecast/CSEE x Spherecast Challenge Kickoff.pdf` | Kickoff slides (raw) with extra details: starter kit sizes, interface, final test size |
+| [`spherecast/SUMMARY.md`](spherecast/SUMMARY.md) | Condensed briefing (ours) |
+| [`spherecast/STARTER_KIT.md`](spherecast/STARTER_KIT.md) | README of the starter kit: data model, how the basic plan works, definitions the checker uses, tests |
+| [`../INTERFACE.md`](../INTERFACE.md) | Fixed interface of the final test, case format, scoring (from the kit, kept at the repo root) |
+| [`spherecast/challenge.md`](spherecast/challenge.md) | Official challenge brief as Markdown |
+| `spherecast/challenge.pdf` | Official challenge brief (raw PDF) |
+| `spherecast/CSEE x Spherecast Challenge Kickoff.pdf` | Kickoff slides (raw) |
 
-The PDFs are the source of truth. The other challenges (Marble, Reonic) were removed from this repo; they are still in the git history.
+The brief, the kit files and the PDFs are the source of truth. Only `SUMMARY.md` is ours to edit.

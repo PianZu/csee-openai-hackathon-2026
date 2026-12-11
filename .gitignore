@@ -1,6 +1,30 @@
+# Python
 __pycache__/
 *.pyc
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Outputs of the planner, checker and test script
 plan.json
 report.json
+
+# Database backups (data/db.sqlite is the original dataset: keep it unchanged in git)
 *.original.sqlite
-.venv/
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Secrets: OPENAI_API_KEY comes from the environment, never from the repo
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+__MACOSX/

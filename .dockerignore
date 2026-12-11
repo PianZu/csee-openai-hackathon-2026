@@ -1,6 +1,10 @@
 .git
 .venv
+venv
 __pycache__
 *.pyc
 report.json
 plan.json
+.env
+.env.*
+docs
