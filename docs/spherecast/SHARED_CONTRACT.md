@@ -12,6 +12,18 @@ The interpreter receives the planner's text, attachment text with filenames, the
 
 The service assigns IDs for additions and preserves the targeted ID on replacement. A rule contains a nonempty `constraints` array. Each constraint has a `kind`, a `scope` of resolved database IDs and optional `weeks` (1–13), and kind-specific `parameters`. One approval governs the entire array. An omitted week scope means the full horizon. Arrays are nonempty, deduplicated, and sorted. Reject unknown kinds, invalid parameters, and unresolved IDs before solving. Register each additional rule kind with its required fields and solver semantics. Keep executable logic in the application.
 
+### Semantic rules and compilation
+
+Keep a typed semantic rule alongside each approved set of resolved constraints. Store the source message, any clarification, and the filename and relevant passage or row for attachment-derived rules. The semantic form preserves selectors, quantifiers, fallbacks, and scoped targets. For example, `ex-11` distinguishes “at least one supplier in Thailand” from “all suppliers in Thailand” and assigns a separate target to the remaining products.
+
+Compile the semantic form deterministically against the candidate data after applying any proposed corrections. Validate selectors, units, and weeks. Return a specific question for unresolved meaning or a data gap for a required missing value. Store the semantic form, resolved constraints, effective data or the inputs needed to reconstruct it, and verified plan together on approval. The proposal summarizes the resolved scope and material plan changes for planner review.
+
+### SQLite resolution
+
+- Resolve country selectors through `Product.Id → Supplier_Product.ProductId` and `Supplier_Product.SupplierId → Supplier.Id`. Deduplicate product IDs. A missing `Supplier.Country` is a data gap when it prevents deciding whether a product matches. Apply a proposed country correction before resolving the candidate product sets.
+- Aggregate forecasts by product and warehouse using `Forecast.RetailerId → Retailer.Id` and `Retailer.WarehouseId`. Use horizon demand from `Settings.PlanningWeeks` and seven days per week for days-of-stock calculations. The bundled horizon is 91 days.
+- Read lead time from `Supplier_Product.LeadTimeWeeks` for the exact supplier–product pair. Exclude pairs with missing lead times from baseline order eligibility as the starter planner does. When a rule requires a missing lead time, return a data gap naming the supplier and product.
+
 ### Shared fixture
 
 The planner says “Keep 30 days of safety stock for all drinks.” The interpreter returns:

@@ -19,3 +19,7 @@ Owners 1–3 define the [shared rule format](SHARED_CONTRACT.md), including grou
 1. Owner 1 drives the first checkpoint with `ex-01` and `ex-07`. Verify pre-approval isolation, checker-valid plans, replacement, removal, and reset.
 2. Build in parallel. Owner 3 adds reusable stock bounds, order restrictions, multiples, and aggregate caps while Owner 5 runs the relevant turns of `ex-16` as each lands. Owners 1 and 2 cover clarification, data correction, conflicts, and infeasibility with `ex-11`–`ex-13`. Owner 4 covers attachments with `ex-08`–`ex-10` and verifies grouped CSV constraints with `ex-17`.
 3. Verify that `ex-14` reuses the quantity-cap operation from `ex-16`, and that `ex-15` applies capacity overrides only in the named weeks. Tune cost after checking all active rules.
+
+## Trustworthiness checks
+
+Owner 2 preserves source evidence and clarified intent and tests deterministic compilation against SQLite. Owner 1 retains the semantic rule, resolved constraints, and verified plan in the approval record. Owner 5 replays `ex-11` and `ex-17` to verify that the resolved scope follows the clarification or approved CSV rows, that approval gates all state changes, and that the saved rules and data reproduce the approved plan.
