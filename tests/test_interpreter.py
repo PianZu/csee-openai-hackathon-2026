@@ -332,3 +332,28 @@ class InterpreterTests(unittest.TestCase):
         self.assertEqual(result["type"], "proposal")
         self.assertEqual(request.call_count, 2)
         self.assertEqual(request.call_args_list[0], request.call_args_list[1])
+
+    def test_country_followup_uses_compiler_controlled_response_schema(self):
+        output = {
+            "type": "proposal", "operation": "add", "text": "", "constraints": [{
+                "kind": "country_scope", "country": "Thailand", "quantifier": "any_supplier",
+                "days": 45, "otherwise_days": 20,
+                "country_corrections": [{"supplier": "Mekoralis Trading", "country": "Vietnam"}],
+            }],
+        }
+        response = {"status": "completed", "output": [
+            {"type": "message", "content": [{"type": "output_text", "text": json.dumps(output)}]}
+        ]}
+        history = [{"planner": "Keep 45 days for products from Thailand and 20 otherwise.",
+                    "assistant": "Which country is Mekoralis in?", "pending_kind": "country_scope"}]
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter.urlopen", return_value=io.BytesIO(json.dumps(response).encode())) as send:
+                result = interpret_message("Mekoralis Trading is in Vietnam.", DB, clarification=history)
+        schema = json.loads(send.call_args.args[0].data)["text"]["format"]["schema"]
+        fields = schema["properties"]
+        self.assertEqual(fields["type"]["enum"], ["proposal"])
+        self.assertEqual(fields["constraints"]["minItems"], 1)
+        self.assertEqual(fields["constraints"]["maxItems"], 1)
+        self.assertEqual(result["type"], "data_gap")
+        self.assertEqual(result["pending_kind"], "country_scope")
+        self.assertIn("Siamelle", result["text"])

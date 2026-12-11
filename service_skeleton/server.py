@@ -112,7 +112,10 @@ def handle_message(state: State, text: str, files: list) -> dict:
     metrics["interpretation_seconds"] = round(monotonic() - started, 3)
     if result["type"] != "proposal":
         if result["type"] in {"question", "data_gap"}:
-            state.clarification += [{"planner": text, "assistant": result["text"]}]
+            clarification = {"planner": text, "assistant": result["text"]}
+            if pending_kind := result.pop("pending_kind", None):
+                clarification["pending_kind"] = pending_kind
+            state.clarification.append(clarification)
         else:
             state.clarification = []
         reason = {"question": "clarification_required", "data_gap": "missing_data", "decline": "interpreter_declined"}[result["type"]]

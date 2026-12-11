@@ -52,14 +52,25 @@ _BASE_INSTRUCTIONS = (
 
 
 def _interpret_with_openai(text: str, catalog_names: dict, api_key: str) -> dict:
+    pending_country = any(
+        turn.get("pending_kind") == "country_scope" for turn in catalog_names.get("clarification", [])
+    )
+    kinds = {"country_scope": _RULE_KINDS["country_scope"]} if pending_country else _RULE_KINDS
     variants = [
         _object_schema({"kind": {"type": "string", "enum": [kind]}, **fields})
-        for kind, (fields, _, _) in _RULE_KINDS.items()
+        for kind, (fields, _, _) in kinds.items()
     ]
     instructions = "\n".join([
         _BASE_INSTRUCTIONS,
-        *(f"{kind}: {guidance}" for kind, (_, guidance, _) in _RULE_KINDS.items()),
+        *(f"{kind}: {guidance}" for kind, (_, guidance, _) in kinds.items()),
     ])
+    if pending_country:
+        instructions += (
+            "\nThis message answers a pending country-scope question. Return one country_scope proposal "
+            "for deterministic compilation. Preserve the original country and both stock targets. "
+            "Carry forward every supplied correction and quantifier. Leave unspecified fields null. "
+            "The compiler owns all follow-up questions."
+        )
     payload = {
         "model": os.getenv("OPENAI_MODEL", DEFAULT_MODEL),
         "instructions": instructions,
@@ -71,11 +82,14 @@ def _interpret_with_openai(text: str, catalog_names: dict, api_key: str) -> dict
                 "type": "json_schema",
                 "strict": True,
                 "schema": _object_schema({
-                    "type": {"type": "string", "enum": ["proposal", "question", "decline"]},
+                    "type": {"type": "string", "enum": ["proposal"] if pending_country else ["proposal", "question", "decline"]},
                     "text": {"type": "string"},
-                    "operation": {"type": "string", "enum": ["add", "replace", "remove"]},
+                    "operation": {"type": "string", "enum": ["add"] if pending_country else ["add", "replace", "remove"]},
                     "rule_id": {"type": ["string", "null"]},
-                    "constraints": {"type": "array", "items": {"anyOf": variants}},
+                    "constraints": {
+                        "type": "array", "items": {"anyOf": variants},
+                        **({"minItems": 1, "maxItems": 1} if pending_country else {}),
+                    },
                 }),
             },
         },
@@ -219,9 +233,12 @@ def interpret_message(text: str, db_path: str | Path, *, attachments: list[dict]
             constraints.extend(compiled)
             descriptions.append(description)
     except _DataGap as exc:
-        return {"type": "data_gap", "text": str(exc)}
+        return {"type": "data_gap", "text": str(exc), "pending_kind": "country_scope"}
     except ValueError as exc:
-        return {"type": "question", "text": str(exc)}
+        response = {"type": "question", "text": str(exc)}
+        if item["kind"] == "country_scope":
+            response["pending_kind"] = "country_scope"
+        return response
 
     return {
         "type": "proposal",
