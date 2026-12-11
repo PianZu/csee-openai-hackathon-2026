@@ -7,6 +7,7 @@ from pathlib import Path
 from time import monotonic
 
 from interpreter import DEFAULT_MODEL, interpret_message
+from interpreter.attachments import extract_attachment
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data/db.sqlite"
@@ -17,11 +18,8 @@ def example(case, turn=0):
 
 
 def load_attachments(turn):
-    attachments = []
-    for name in turn["files"]:
-        if Path(name).suffix.lower() in {".txt", ".csv", ".eml"}:
-            attachments.append({"name": name, "text": (ROOT / "examples/documents" / name).read_text()})
-    return attachments
+    directory = ROOT / "examples/documents"
+    return [extract_attachment(name, (directory / name).read_bytes()) for name in turn["files"]]
 
 
 def eval_all_examples():
@@ -76,6 +74,8 @@ def main():
         ("ex-05 warehouse targets", example("ex-05"), "proposal"),
         ("ex-04 conditional schedule", example("ex-04"), "proposal"),
         ("ex-06 budget exclusion", example("ex-06"), "proposal"),
+        ("ex-08 supplier email", example("ex-08"), "proposal"),
+        ("ex-09 policy PDF", example("ex-09"), "proposal"),
         ("ex-10 meeting notes", example("ex-10"), "proposal"),
         ("ex-17 approved CSV", example("ex-17"), "proposal"),
         ("ex-11 supplier-country scope", example("ex-11"), "data_gap"),
@@ -85,7 +85,7 @@ def main():
     for name, text, expected in cases:
         start = monotonic()
         attachments = []
-        if name.startswith(("ex-10", "ex-17")):
+        if name.startswith(("ex-08", "ex-09", "ex-10", "ex-17")):
             case = name.split()[0]
             turn = json.loads((ROOT / f"examples/cases/{case}.json").read_text())["turns"][0]
             attachments = load_attachments(turn)
@@ -121,6 +121,19 @@ def main():
                 "scope": {"weeks": [1, 2, 3, 4], "product_ids": [*range(1, 7), *range(13, 31)]},
                 "parameters": {"measure": "spend", "limit": 90000},
             }]
+        elif name.startswith("ex-08") and passed:
+            passed = result["change"]["rule"]["constraints"] == [{
+                "kind": "supplier_closure", "scope": {"supplier_ids": [2], "weeks": [4, 5]},
+                "parameters": {},
+            }]
+        elif name.startswith("ex-09") and passed:
+            constraints = result["change"]["rule"]["constraints"]
+            passed = all(
+                c["kind"] == "safety_stock"
+                and c["scope"]["product_ids"] == list(range(13, 19))
+                and c["parameters"] == {"days": 28}
+                for c in constraints
+            ) and {w for c in constraints for w in c["scope"]["warehouse_ids"]} == {1, 2}
         elif name.startswith("ex-10") and passed:
             passed = result["change"]["rule"]["constraints"] == [{
                 "kind": "order_multiple", "scope": {"supplier_ids": [4]}, "parameters": {"units": 600},
@@ -131,6 +144,10 @@ def main():
                 (tuple(c["scope"]["product_ids"]), tuple(c["scope"]["warehouse_ids"]), c["parameters"]["units"])
                 for c in constraints
             } == {((10,), (1,), 600), ((10,), (2,), 400), ((23,), (2,), 250)}
+            semantic = result["change"]["rule"]["semantic_rule"]["constraints"]
+            passed = passed and all(c.get("evidence") for c in semantic) and {
+                evidence["locator"]["row"] for c in semantic for evidence in c["evidence"]
+            } == {2, 3, 5}
         elif name.startswith("ex-11") and passed:
             passed = "Mekoralis" in result["text"]
         elif expected == "proposal" and passed:

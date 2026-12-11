@@ -159,3 +159,86 @@ class InterpreterTests(unittest.TestCase):
             "scope": {"weeks": [1, 2, 3, 4], "product_ids": [*range(1, 7), *range(13, 31)]},
             "parameters": {"measure": "spend", "limit": 90000},
         }])
+
+    def test_calendar_closure_resolves_full_weeks_and_rejects_partial_week(self):
+        closure = {
+            "kind": "supplier_closure", "supplier": "Brenkhof Produktion", "weeks": [],
+            "start_date": "2027-01-25", "end_date": "2027-02-07",
+        }
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value={
+                "type": "proposal", "text": "", "constraints": [closure],
+            }):
+                result = interpret_message("Read the supplier closure dates.", DB)
+                self.assertEqual(result["change"]["rule"]["constraints"][0]["scope"], {
+                    "supplier_ids": [2], "weeks": [4, 5],
+                })
+                closure["start_date"] = "2027-01-26"
+                self.assertEqual(interpret_message("Read the supplier closure dates.", DB)["type"], "question")
+
+    def test_pdf_attachment_extracts_policy_text(self):
+        from interpreter.attachments import extract_attachment
+
+        path = ROOT / "examples/documents/purchasing_policy_2027.pdf"
+        attachment = extract_attachment(path.name, path.read_bytes())
+        self.assertEqual(attachment["name"], path.name)
+        text = attachment["text"].casefold()
+        self.assertIn("pantry", text)
+        self.assertIn("four weeks of demand", text)
+
+    def test_invalid_pdf_fails_before_interpretation(self):
+        from interpreter.attachments import extract_attachment
+
+        with self.assertRaisesRegex(ValueError, "Unable to read PDF"):
+            extract_attachment("policy.pdf", b"not a PDF")
+
+    def test_csv_evidence_matches_only_approved_source_rows(self):
+        from interpreter.attachments import extract_attachment
+
+        path = ROOT / "examples/documents/minimum_stock_list.csv"
+        attachment = extract_attachment(path.name, path.read_bytes())
+        output = {"type": "proposal", "text": "", "constraints": [
+            {"kind": "minimum_stock", "product": "Oat Drink 1 l", "warehouse": "Munich", "units": 400},
+        ]}
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value=output) as model:
+                result = interpret_message("Read the approved minimums.", DB, attachments=[attachment])
+        sent = model.call_args.args[1]["attachments"]
+        self.assertEqual(sent, [{"name": path.name, "text": path.read_text()}])
+        approved, = result["change"]["rule"]["semantic_rule"]["constraints"]
+        self.assertEqual(approved["evidence"][0]["locator"], {"row": 3})
+
+        output["constraints"].append({
+            "kind": "minimum_stock", "product": "Shampoo 300 ml", "warehouse": "Hamburg", "units": 350,
+        })
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value=output):
+                result = interpret_message("Read the approved minimums.", DB, attachments=[attachment])
+        self.assertEqual(result["type"], "question")
+        self.assertNotIn("change", result)
+
+    def test_country_clarification_resolves_corrections_and_both_targets(self):
+        constraint = {
+            "kind": "country_scope", "country": "Thailand", "quantifier": "any_supplier",
+            "days": 45, "otherwise_days": 20,
+            "country_corrections": [
+                {"supplier": "Mekoralis Trading", "country": "Vietnam"},
+                {"supplier": "Siamelle Naturals", "country": "Thailand"},
+            ],
+        }
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}):
+            with patch("interpreter._interpret_with_openai", return_value={
+                "type": "proposal", "constraints": [constraint],
+            }):
+                result = interpret_message("Yes, TH means Thailand.", DB)
+        self.assertEqual(result["type"], "proposal")
+        self.assertEqual({(c["supplier_id"], c["country"]) for c in result["corrections"]},
+                         {(3, "Vietnam"), (4, "Thailand")})
+        case = json.loads((ROOT / "examples/cases/ex-11.json").read_text())
+        expected = [
+            sorted({item[0] for item in rule["checks"][0]["items"]})
+            for rule in case["turns"][1]["after_approval"]["rules"]
+        ]
+        actual = result["change"]["rule"]["constraints"]
+        self.assertEqual([c["scope"]["product_ids"] for c in actual], expected)
+        self.assertEqual([c["parameters"]["days"] for c in actual], [45, 20])
