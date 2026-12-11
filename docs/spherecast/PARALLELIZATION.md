@@ -23,3 +23,14 @@ Owners 1–3 define the [shared rule format](SHARED_CONTRACT.md), including grou
 ## Trustworthiness checks
 
 Owner 2 preserves source evidence and clarified intent and tests deterministic compilation against SQLite. Owner 1 retains the semantic rule, resolved constraints, and verified plan in the approval record. Owner 5 replays `ex-11` and `ex-17` to verify that the resolved scope follows the clarification or approved CSV rows, that approval gates all state changes, and that the saved rules and data reproduce the approved plan.
+
+## Current checkpoint and next handoffs
+
+The Luna interpreter passed 10 offline tests and 14 focused live checks. Verified translations include category safety stock, named-product minimum stock, supplier closures and conditional schedules, spend caps with category exclusions, order multiples from meeting notes, and approved CSV stock targets. The first turn of `ex-11` identifies the missing supplier country. End-to-end approval and solver enforcement are pending.
+
+| Owner | Next checkpoint | Acceptance check |
+|---|---|---|
+| 1 and 3 | Wire `ex-01`–`ex-03` through candidate solving and approval, then integrate rule changes in `ex-07`. | The public runner verifies pre-approval isolation and checker-valid plans. The old closure disappears after replacement or removal. |
+| 2 | Finish the `ex-11` clarification sequence. | Preserve the original targets, apply the planner's country correction to candidate data, and resolve the two product groups using the clarified supplier criterion. |
+| 4 | Verify email extraction and add PDF extraction. | Run all four document cases with their attachments. Check the approved CSV rows and the source evidence for each proposal. |
+| 5 | Track interpreter and public runner results separately. | Verify the active-rule conflict in `ex-12` and proven infeasibility in `ex-13` once candidate solving is available. Report translation, feasibility, and approval failures separately. |

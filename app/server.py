@@ -3,7 +3,7 @@
     POST /message  -> LangGraph agent -> rule changes -> conflict checks and a solve -> proposal (kept pending)
                       | question | data_gap | decline
     POST /approve  -> make the checked proposal live: its rules and the plan solved for it
-    GET  /plan, GET /rules, POST /reset, GET /health
+    GET  /plan, GET /rules, POST /reset, GET /health, and GET / for the planner chat (app/chat.html)
 """
 
 import base64
@@ -57,7 +57,8 @@ class State:
             with tracing.observe("agnes-basic-plan", as_type="chain", trace_name="agnes-basic-plan"):
                 result = solve(self.data, [])
             tracing.flush()
-            self.basic = ({"orders": result["orders"], "explanation": "Basic plan: no rules are active."}, result["cost"])
+            self.basic = ({"orders": result["orders"], "explanation": "Basic plan: no rules are active.",
+                           "cost": result["cost"]}, result["cost"])
         self.plan, self.cost = self.basic
 
 
@@ -146,7 +147,8 @@ def check_proposal(state: State, text: str, changes: dict) -> dict:
 
     explanation = explain(planning_data, new_rules, removed, state.plan["orders"], result["orders"], state.cost, result["cost"])
     state.pending = {"rules": candidate, "new": new_rules, "removed": removed,
-                     "plan": {"orders": result["orders"], "explanation": explanation}, "cost": result["cost"]}
+                     "plan": {"orders": result["orders"], "explanation": explanation, "cost": result["cost"]},
+                     "cost": result["cost"]}
     notes = [note for rule in new_rules for note in compile_rules.data_notes(rule, state.data, state.issues)]
     parts = [f"I understood: {text}"]
     parts += [f"{r['id']} (source: {r['source']}):\n{registry.describe(r, planning_data)}" for r in new_rules]
@@ -220,7 +222,14 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_GET(self) -> None:
-        if self.path == "/health":
+        if self.path == "/":  # the planner chat (app/chat.html); the final test uses only the JSON calls
+            payload = (ROOT / "app" / "chat.html").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        elif self.path == "/health":
             self.reply({"status": "ok"})
         elif self.path == "/plan":
             self.reply(STATE.plan)

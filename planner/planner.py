@@ -133,6 +133,7 @@ class Model:
     lost_sales: dict[tuple[int, int, int], cp_model.IntVar]
     # The cost terms of the objective. Add your own terms before you call solve().
     cost_terms: list
+    stock_is_empty: dict[tuple[int, int, int], cp_model.IntVar] = field(default_factory=dict)
 
 
 def price_in_week(lane: dict, week: int) -> float:
@@ -145,10 +146,12 @@ def capacity_in_week(warehouse: dict, week: int) -> int:
     return warehouse.get("capacity_by_week", {}).get(week, warehouse["capacity"])
 
 
-def build_model(data: Data) -> Model:
+def build_model(data: Data, capacities: dict[tuple[int, int], int] | None = None) -> Model:
+    """capacities: optional (warehouse, week) -> units; an entry wins over the capacity in the data."""
+    capacities = capacities or {}
     model = cp_model.CpModel()
     quantity, line_ordered, order_placed = {}, {}, {}
-    start_stock, end_stock, lost_sales = {}, {}, {}
+    start_stock, end_stock, lost_sales, stock_is_empty = {}, {}, {}, {}
     last_week = data.weeks[-1]
     average_weekly_demand = {
         (product_id, warehouse_id): sum(data.demand[product_id, warehouse_id, week] for week in data.weeks) / len(data.weeks)
@@ -178,7 +181,8 @@ def build_model(data: Data) -> Model:
         for warehouse_id, warehouse in data.warehouses.items():
             for week in data.weeks:
                 key = (product_id, warehouse_id, week)
-                end_stock[key] = model.new_int_var(0, capacity_in_week(warehouse, week), f"end_stock_{key}")
+                capacity = capacities.get((warehouse_id, week), capacity_in_week(warehouse, week))
+                end_stock[key] = model.new_int_var(0, capacity, f"end_stock_{key}")
                 lost_sales[key] = model.new_int_var(0, data.demand[key], f"lost_sales_{key}")
                 previous_stock = end_stock[product_id, warehouse_id, week - 1] if week > 1 else data.stock[product_id, warehouse_id]
                 new_arrivals = sum(
@@ -189,14 +193,14 @@ def build_model(data: Data) -> Model:
                 start_stock[key] = previous_stock + data.open_arrivals.get(key, 0) + new_arrivals
                 model.add(end_stock[key] == start_stock[key] - data.demand[key] + lost_sales[key])
                 # Stock must be sold when there is demand: sales are lost only when the stock is empty.
-                stock_is_empty = model.new_bool_var(f"stock_is_empty_{key}")
-                model.add(lost_sales[key] <= data.demand[key] * stock_is_empty)
-                model.add(end_stock[key] == 0).only_enforce_if(stock_is_empty)
+                stock_is_empty[key] = model.new_bool_var(f"stock_is_empty_{key}")
+                model.add(lost_sales[key] <= data.demand[key] * stock_is_empty[key])
+                model.add(end_stock[key] == 0).only_enforce_if(stock_is_empty[key])
 
     for warehouse_id, warehouse in data.warehouses.items():
         for week in data.weeks:
-            model.add(sum(end_stock[product_id, warehouse_id, week] for product_id in data.products)
-                      <= capacity_in_week(warehouse, week))
+            capacity = capacities.get((warehouse_id, week), capacity_in_week(warehouse, week))
+            model.add(sum(end_stock[product_id, warehouse_id, week] for product_id in data.products) <= capacity)
 
     cost_terms = (
         [round(price_in_week(data.lanes[key[0], key[1]], key[3]) * MONEY_SCALE) * variable
@@ -209,25 +213,88 @@ def build_model(data: Data) -> Model:
             for product_id in data.products for warehouse_id in data.warehouses
         ]
     )
-    return Model(model, quantity, line_ordered, order_placed, start_stock, end_stock, lost_sales, cost_terms)
+    return Model(model, quantity, line_ordered, order_placed, start_stock, end_stock, lost_sales, cost_terms, stock_is_empty)
 
 
-def solve(model: Model, deterministic_time: float = 60.0) -> dict | None:
+def hint_from_orders(model: Model, data: Data, orders: list[dict]) -> None:
+    """Replay an earlier plan into a complete CP-SAT hint without fixing variables."""
+    previous = {
+        (line["SupplierId"], line["ProductId"], line["WarehouseId"], line["OrderWeek"]): line["Quantity"]
+        for line in orders
+    }
+    arrivals = {}
+    placed = set()
+    cp = model.cp_model
+    for key, variable in model.quantity.items():
+        sid, pid, wid, week = key
+        units = previous.get(key, 0)
+        cp.add_hint(variable, units)
+        cp.add_hint(model.line_ordered[key], int(units > 0))
+        if units:
+            placed.add((sid, wid, week))
+            arrival = pid, wid, week + data.lanes[sid, pid]["lead_time_weeks"]
+            arrivals[arrival] = arrivals.get(arrival, 0) + units
+    for key, variable in model.order_placed.items():
+        cp.add_hint(variable, int(key in placed))
+
+    for pid in data.products:
+        for wid in data.warehouses:
+            stock = data.stock[pid, wid]
+            for week in data.weeks:
+                key = pid, wid, week
+                stock += arrivals.get(key, 0) + data.open_arrivals.get(key, 0)
+                balance = stock - data.demand[key]
+                stock = max(0, balance)
+                cp.add_hint(model.end_stock[key], stock)
+                cp.add_hint(model.lost_sales[key], max(0, -balance))
+                cp.add_hint(model.stock_is_empty[key], int(stock == 0))
+
+
+def validate_existing_orders(model: Model, data: Data, orders: list[dict]) -> dict | None:
+    """Check a fixed plan against the candidate model and recompute its cost."""
+    for line in orders:
+        key = line["SupplierId"], line["ProductId"], line["WarehouseId"], line["OrderWeek"]
+        if key not in model.quantity:
+            return None
+
+    hint_from_orders(model, data, orders)
+    solver = cp_model.CpSolver()
+    solver.parameters.num_workers = 1
+    solver.parameters.max_time_in_seconds = 1
+    solver.parameters.fix_variables_to_their_hinted_value = True
+    status = solver.solve(model.cp_model)
+    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        return None
+    return {"orders": orders, "cost": solver.value(sum(model.cost_terms)) / MONEY_SCALE}
+
+
+def solve(
+    model: Model, deterministic_time: float = 60.0, *,
+    report_failure: bool = False, wall_time: float | None = None, feasibility_only: bool = False,
+) -> dict | None:
     """Solve the model. The same model always gives the same plan.
 
     The settings below make the result reproducible: a fixed number of workers,
     a fixed seed, and a limit in deterministic time and not in seconds. A higher
     limit gives a cheaper plan and takes longer.
     """
-    model.cp_model.minimize(sum(model.cost_terms))
+    if feasibility_only:
+        model.cp_model.clear_objective()
+    else:
+        model.cp_model.minimize(sum(model.cost_terms))
     solver = cp_model.CpSolver()
     solver.parameters.num_workers = 8
     solver.parameters.random_seed = 1
     solver.parameters.interleave_search = True
     solver.parameters.max_deterministic_time = deterministic_time
+    if wall_time is not None:
+        solver.parameters.max_time_in_seconds = wall_time
+    solver.parameters.stop_after_first_solution = feasibility_only
     status = solver.solve(model.cp_model)
+    if feasibility_only:
+        return {"status": solver.status_name(status)}
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        return None
+        return {"status": solver.status_name(status)} if report_failure else None
     orders = [
         {"SupplierId": key[0], "ProductId": key[1], "WarehouseId": key[2], "OrderWeek": key[3], "Quantity": solver.value(variable)}
         for key, variable in sorted(model.quantity.items())
