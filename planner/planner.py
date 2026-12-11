@@ -233,6 +233,24 @@ def hint_from_orders(model: Model, data: Data, orders: list[dict]) -> None:
                 cp.add_hint(model.stock_is_empty[key], int(stock == 0))
 
 
+def validate_existing_orders(model: Model, data: Data, orders: list[dict]) -> dict | None:
+    """Check a fixed plan against the candidate model and recompute its cost."""
+    for line in orders:
+        key = line["SupplierId"], line["ProductId"], line["WarehouseId"], line["OrderWeek"]
+        if key not in model.quantity:
+            return None
+
+    hint_from_orders(model, data, orders)
+    solver = cp_model.CpSolver()
+    solver.parameters.num_workers = 1
+    solver.parameters.max_time_in_seconds = 1
+    solver.parameters.fix_variables_to_their_hinted_value = True
+    status = solver.solve(model.cp_model)
+    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        return None
+    return {"orders": orders, "cost": solver.value(sum(model.cost_terms)) / MONEY_SCALE}
+
+
 def solve(
     model: Model, deterministic_time: float = 60.0, *,
     report_failure: bool = False, wall_time: float | None = None, feasibility_only: bool = False,

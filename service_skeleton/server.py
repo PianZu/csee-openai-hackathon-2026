@@ -73,6 +73,18 @@ def calculate_plan(
         return result
 
 
+def keep_cheaper_plan(candidate: dict, approved: dict, rules: list) -> tuple[dict, bool]:
+    if candidate["status"] == "INFEASIBLE":
+        return candidate, False
+    data = planner.load_data(str(DB_PATH))
+    model = planner.build_model(data, capacity_overrides(rules))
+    apply_rules(model, data, rules)
+    previous = planner.validate_existing_orders(model, data, approved["orders"])
+    if previous is None or ("orders" in candidate and candidate["cost"] <= previous["cost"]):
+        return candidate, False
+    return {**candidate, **previous, "status": "FEASIBLE"}, True
+
+
 def handle_message(state: State, text: str, files: list) -> dict:
     state.pending_proposal = None
     metrics = {"event": "planning_message", "interpretation_seconds": None, "solves": []}
@@ -136,6 +148,9 @@ def handle_message(state: State, text: str, files: list) -> dict:
         candidate_rules = [item for item in state.rules if item["id"] != change["rule_id"]]
     try:
         plan = solve_candidate(candidate_rules)
+        started = monotonic()
+        plan, kept_previous = keep_cheaper_plan(plan, state.plan, candidate_rules)
+        metrics["fallback"] = {"kept": kept_previous, "seconds": round(monotonic() - started, 3)}
     except ValueError as exc:
         question = str(exc)
         state.clarification += [{"planner": text, "assistant": question}]
@@ -155,7 +170,10 @@ def handle_message(state: State, text: str, files: list) -> dict:
         code = "infeasible" if plan["status"] == "INFEASIBLE" else "solver_inconclusive"
         return respond({"type": "decline", "text": reason}, code)
 
-    plan["explanation"] = f"{result['text']} {describe_plan_change(state.plan, plan)}"
+    choice = " The previous plan still satisfies the new rules and is cheaper." if kept_previous else ""
+    if kept_previous and metrics["solves"][0]["status"] not in {"FEASIBLE", "OPTIMAL"}:
+        choice = " The previous plan still satisfies the new rules and is the verified plan available."
+    plan["explanation"] = f"{result['text']}{choice} {describe_plan_change(state.plan, plan)}"
     state.pending_proposal = (candidate_rules, plan, [*state.corrections, *result.get("corrections", [])], operation)
     state.clarification = []
     return respond({"type": "proposal", "text": f"{plan['explanation']} Approve to apply."}, "candidate_plan_ready")
