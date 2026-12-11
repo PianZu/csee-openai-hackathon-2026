@@ -97,3 +97,35 @@ Priorities follow [`spherecast/REQUIREMENTS.md`](spherecast/REQUIREMENTS.md).
 ## 6. Open design decisions
 
 The grilling session fills this section. Each settled decision moves into the decision log.
+
+### Settled (grilling round 1)
+
+1. **Scope.** The core is done when all 17 examples pass under `--cpus=4` and a rule kind exists for every check type of the checker. Bonus work starts only after that.
+2. **Rule format.** kind + selector + weeks + unless + lifecycle. A kind registry gives each kind schema, validate, compile and explain functions.
+3. **Replace semantics.** A rule replaces or removes an earlier rule only when the planner says so. Otherwise both stay active. The system asks only when they cannot both hold.
+4. **When to ask.** Only on provable triggers: a missing or invalid value, a product in two scopes with different values, a conflict with an active rule, an unresolved or ambiguous name, or a back-translation mismatch.
+5. **Who builds.** The assistant builds everything. The user reviews after each step.
+6. **Git.** Work on branch `implementation-2.0`. Commits are unsigned and authored as GitHub account `6poiint9` (repo-local git config).
+7. **Bonus.** Track B (external signal), because the supplier replies map directly to existing kinds and reuse the core pipeline. Only after the core is done.
+
+### Settled (grilling round 2)
+
+8. **Model vs. code split.** The model makes four judgements: which kind fits (or none), which statement in a document is binding, the rule action (add/replace/remove/answer), and whether the wording is vague. Code decides all facts (data gaps, scope overlaps, conflicts, feasibility, dates to weeks, every number). Code also checks each model judgement: numbers and names must appear in the source quote, the quote must exist verbatim, replace/remove must point to an active rule, and the back-translation must match.
+9. **Unsupported concept.** No kind fits → decline that names the missing concept. Never force a rule into the nearest kind.
+10. **Non-standard values.** Code checks values against fixed lists (ISO countries, lead time > 0, shelf life > 0). The system asks only when an active or proposed rule uses the bad value, and names it.
+11. **Structured documents.** Code filters CSV rows by status. Free-text documents go through the model with a verified quote.
+12. **Explanations.** Hybrid. Code builds a fact sheet (rule, changed lines, cost change, binding constraint). The model writes short prose from it only. Code checks every number and name, and falls back to a template if the check fails. Questions, data gaps and declines stay templated so the required words always appear.
+
+### Settled (grilling round 3)
+
+13. **Stack.** Python 3.12, FastAPI + uvicorn, Pydantic, the OpenAI SDK with strict Structured Outputs, the extended `planner.py` (CP-SAT), SQLite at `DB_PATH` (rules, proposals, plans, plus a clean copy for `/reset`), pypdf + standard-library `email`/`csv`, pytest. Code goes in `app/` with a `rules/kinds/` registry.
+14. **Several rules in one message.** One entry per distinct value and scope, approved together as one proposal (ex-05 becomes R1 and R2).
+15. **Approve.** `/approve` activates the pending rules and returns the plan already solved for the proposal (no new solve). `GET /plan` stays unchanged until then.
+16. **Model.** `gpt-6.2-sol`, effort `medium`, via `OPENAI_MODEL` / `OPENAI_REASONING_EFFORT`; fallback `gpt-5.6-sol`. The organizers don't limit which OpenAI models are allowed.
+17. **Cache.** Model outputs are cached by a hash of (prompt version + input) and kept across resets.
+18. **UI.** One static HTML page served by the service: chat, pending proposal with Approve, active rules, plan diff.
+
+### Facts still to measure (assistant's job, not decisions)
+
+- CP-SAT reproducibility with several workers in Docker `--cpus=4` (5 solves). Use 1 worker if the plans differ.
+- A full data-gap audit of `data/db.sqlite`.
