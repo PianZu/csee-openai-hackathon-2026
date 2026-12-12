@@ -1,9 +1,11 @@
 """Run the understand step on the first turn of each example case and compare with the case.
 
-Usage: python -m scripts.try_understand [--case ex-05] [--reworded]
+Usage: python -m scripts.try_understand [--case ex-05] [--reworded] [--verify]
 Needs OPENAI_API_KEY. Prints one JSON line per case.
 With --reworded, also runs each variant in tests_core/reworded.json and reports whether it gives the
 same outcome, issue codes, checks and data changes as the original wording.
+With --verify, also runs the verify step on each reading and reports its findings (each is a possible
+false flag when the reading is right).
 """
 
 import argparse
@@ -12,11 +14,12 @@ import concurrent.futures
 import json
 import pathlib
 
-from app import config, data_audit, dataset, ingest, llm, understand
+from app import config, data_audit, dataset, ingest, llm, understand, verify
 from app.rules import engine
 from tests_core import test_golden
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+VERIFY = {"on": False}
 
 
 def _files(turn: dict) -> list[dict]:
@@ -33,6 +36,9 @@ def run_case(client: llm.Llm, data: dict, findings: list, case: dict, say: str |
     result = understand.understand(client, data, [], [], say or turn["say"], documents)
     row = {"case": case["id"], "expect": turn["expect"], "outcome": result.outcome, "reason": result.reason}
     row["rules"] = [proposed.rule.model_dump(exclude_defaults=True) for proposed in result.add]
+    if VERIFY["on"] and result.outcome == "rules" and result.add:
+        verdict = verify.verify(client, data, [], [], say or turn["say"], documents, result, findings)
+        row["verify"] = verdict.findings()
     expected = turn.get("after_approval")
     if result.outcome == "rules" and result.add:
         try:
@@ -77,15 +83,18 @@ def run_reworded(client: llm.Llm, data: dict, findings: list, case: dict, varian
     for say in variants:
         row = run_case(client, data, findings, case, say)
         same = row["outcome"] == original["outcome"] and row.get("signature") == original.get("signature")
-        rows.append({"say": say, "outcome": row["outcome"], "same": same, "reason": row["reason"]})
-    return {"case": case["id"], "original": original["outcome"], "variants": rows}
+        rows.append({"say": say, "outcome": row["outcome"], "same": same, "reason": row["reason"],
+                     "verify": row.get("verify", [])})
+    return {"case": case["id"], "original": original["outcome"], "verify": original.get("verify", []), "variants": rows}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--case")
     parser.add_argument("--reworded", action="store_true")
+    parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
+    VERIFY["on"] = args.verify
     settings = config.load()
     client = llm.Llm(settings)
     data = dataset.load(str(settings.db_path))
