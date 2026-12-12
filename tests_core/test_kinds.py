@@ -114,6 +114,23 @@ def test_a_block_until_the_end_reports_a_remaining_lane_without_lead_time(weeks:
         assert "Wiszelka Partners" in issues[0].message and "lead time" in issues[0].message
 
 
+@pytest.mark.parametrize(("cap", "reported"), [(2000, True), (10**7, False)])
+def test_a_supplier_cap_below_the_need_reports_a_wrong_price_of_the_other_supplier(cap: int, reported: bool) -> None:
+    findings = data_audit.audit_path(str(test_golden.ROOT / "data" / "db.sqlite"))
+    rule = schema.Rule.model_validate(
+        {
+            "kind": "sum_limit",
+            "products": {"names": ["Surface Cleaner 750 ml"]},
+            "suppliers": {"names": ["Wiszelka Partners"]},
+            "params": {"measure": "quantity", "op": "<=", "value": cap},
+        }
+    )
+    issues = engine.compile_rules(test_golden.DATA, [("R1", rule)], findings).issues("R1")
+    assert [issue.code for issue in issues] == (["bad_value"] if reported else [])
+    if reported:
+        assert "Castorella Alimentos" in issues[0].message and "195" in issues[0].message
+
+
 def test_a_country_that_matches_only_through_a_missing_country_reports_the_gap() -> None:
     rule = schema.Rule.model_validate(
         {"kind": "order_limit", "suppliers": {"countries": ["Vietnam"]}, "weeks": {"to_week": 4}, "params": {"max_units": 0}}

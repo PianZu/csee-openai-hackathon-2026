@@ -340,7 +340,36 @@ def compile_sum_limit(rule: schema.Rule, resolver: resolve.Resolver) -> Compiled
         check = {"type": "sum", "measure": rule.params.measure, **group}
         check.update({"op": rule.params.op or "<=", "value": rule.params.value, "penalty": rule.params.penalty})
         compiled.checks.append(check)
+    _report_capped_supply(rule, filters, resolver, compiled)
     return compiled
+
+
+def _report_capped_supply(rule: schema.Rule, filters: dict, resolver: resolve.Resolver, compiled: Compiled) -> None:
+    """Report the other suppliers of a product when a hard cap on its suppliers leaves part of its need to them."""
+    params = rule.params
+    if params.measure != "quantity" or (params.op or "<=") != "<=" or params.penalty is not None or params.each:
+        return
+    if filters["suppliers"] is None or filters["weeks"] is not None:
+        return
+    data = resolver.data
+    capped = sorted(
+        (supplier_id, product_id)
+        for supplier_id, product_id in data["lanes"]
+        if supplier_id in filters["suppliers"] and (filters["products"] is None or product_id in filters["products"])
+    )
+    short = []
+    for product_id in sorted({product_id for _, product_id in capped}):
+        warehouses = filters["warehouses"] or sorted(data["warehouses"])
+        need = sum(
+            dataset.demand_total(data, product_id, warehouse_id)
+            - data["stock"].get((product_id, warehouse_id), 0)
+            - sum(data["open_arrivals"].get((product_id, warehouse_id, week), 0) for week in data["weeks"])
+            for warehouse_id in warehouses
+        )
+        if need > params.value:
+            short += [lane for lane in capped if lane[1] == product_id]
+    if short:
+        _report_unreachable_products(short, resolver, compiled)
 
 
 def compile_order_size_min(rule: schema.Rule, resolver: resolve.Resolver) -> Compiled:
