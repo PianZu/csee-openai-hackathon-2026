@@ -1,0 +1,200 @@
+{
+ "id": "ho-08",
+ "level": 3,
+ "title": "Port strike in an email",
+ "core": false,
+ "turns": [
+  {
+   "say": "Please read the attached mail from Castorella and update the plan.",
+   "files": [
+    "castorella_strike.eml"
+   ],
+   "expect": [
+    "proposal"
+   ],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": [
+     "R1"
+    ],
+    "reference_cost": 265507.71,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "order_limit",
+      "checks": [
+       {
+        "type": "line_max",
+        "items": [
+         [
+          6,
+          7,
+          1,
+          9,
+          0,
+          null
+         ],
+         [
+          6,
+          7,
+          1,
+          10,
+          0,
+          null
+         ],
+         [
+          6,
+          7,
+          2,
+          9,
+          0,
+          null
+         ],
+         [
+          6,
+          7,
+          2,
+          10,
+          0,
+          null
+         ],
+         [
+          6,
+          11,
+          1,
+          9,
+          0,
+          null
+         ],
+         [
+          6,
+          11,
+          1,
+          10,
+          0,
+          null
+         ],
+         [
+          6,
+          11,
+          2,
+          9,
+          0,
+          null
+         ],
+         [
+          6,
+          11,
+          2,
+          10,
+          0,
+          null
+         ],
+         [
+          6,
+          17,
+          1,
+          9,
+          0,
+          null
+         ],
+         [
+          6,
+          17,
+          1,
+          10,
+          0,
+          null
+         ],
+         [
+          6,
+          17,
+          2,
+          9,
+          0,
+          null
+         ],
+         [
+          6,
+          17,
+          2,
+          10,
+          0,
+          null
+         ],
+         [
+          6,
+          18,
+          1,
+          9,
+          0,
+          null
+         ],
+         [
+          6,
+          18,
+          1,
+          10,
+          0,
+          null
+         ],
+         [
+          6,
+          18,
+          2,
+          9,
+          0,
+          null
+         ],
+         [
+          6,
+          18,
+          2,
+          10,
+          0,
+          null
+         ],
+         [
+          6,
+          27,
+          1,
+          9,
+          0,
+          null
+         ],
+         [
+          6,
+          27,
+          1,
+          10,
+          0,
+          null
+         ],
+         [
+          6,
+          27,
+          2,
+          9,
+          0,
+          null
+         ],
+         [
+          6,
+          27,
+          2,
+          10,
+          0,
+          null
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}

@@ -1,0 +1,240 @@
+"""Tests for file ingest and the deterministic prechecks of the agent (no model calls)."""
+
+import base64
+import pathlib
+
+import pytest
+
+from app import agent, config, ingest, understand, verify
+from app.rules import engine, schema
+from tests_core import golden_rules, test_golden
+
+DOCUMENTS = pathlib.Path(__file__).resolve().parents[1] / "examples" / "documents"
+
+
+def _read(name: str) -> ingest.Document:
+    raw = (DOCUMENTS / name).read_bytes()
+    return ingest.read_file(name, base64.b64encode(raw).decode(), 1)
+
+
+def _text(document: ingest.Document) -> str:
+    return "\n".join(segment.text for segment in document.segments)
+
+
+def test_eml_is_decoded_and_keeps_the_binding_sentence() -> None:
+    text = _text(_read("brenkhof_thread.eml"))
+    assert "closed for maintenance from Monday 25 January to Sunday 7 February 2027" in text
+    assert "=20" not in text and "=\n" not in text
+
+
+def test_csv_rows_keep_their_status() -> None:
+    rows = [segment.text for segment in _read("minimum_stock_list.csv").segments]
+    assert any("Status=draft" in row and "Shampoo" in row for row in rows)
+    assert sum("Status=approved" in row for row in rows) == 3
+
+
+def test_pdf_and_txt_have_numbered_segments() -> None:
+    for name in ("purchasing_policy_2027.pdf", "operations_meeting_notes.txt"):
+        document = _read(name)
+        assert len(document.segments) > 1
+        assert document.segments[0].id == "F1.1"
+
+
+def test_quote_matching_ignores_case_and_spacing() -> None:
+    assert ingest.quote_found("closed  for maintenance", ["Our plant is Closed for\nmaintenance."])
+    assert not ingest.quote_found("closed for repairs", ["Our plant is closed for maintenance."])
+
+
+def _agent() -> agent.Agent:
+    return agent.Agent(config.load(), client=object())
+
+
+def _program(rules: dict[str, dict]) -> tuple[engine.Program, dict]:
+    stored = {rid: schema.StoredRule(id=rid, rule=schema.Rule.model_validate(rule)) for rid, rule in rules.items()}
+    program = engine.compile_rules(test_golden.DATA, [(rid, s.rule) for rid, s in stored.items()])
+    return program, stored
+
+
+def test_precheck_declines_stock_above_capacity() -> None:
+    program, names = _program({"R1": golden_rules.R["ex13_R0"]})
+    kind, text = _agent()._precheck(program, {"R1"}, names)
+    assert kind == "decline" and "Hamburg" in text
+
+
+def test_precheck_names_the_active_rule_when_floor_is_above_ceiling() -> None:
+    program, names = _program({"R1": golden_rules.R["ex12_R1"], "R2": golden_rules.R["ex12_R2_all"]})
+    kind, text = _agent()._precheck(program, {"R2"}, names)
+    assert kind == "question" and "R1" in text and "45" in text
+
+
+def test_precheck_passes_compatible_rules() -> None:
+    program, names = _program({"R1": golden_rules.R["ex12_R1"], "R2": golden_rules.R["ex12_R2"]})
+    assert _agent()._precheck(program, {"R2"}, names) is None
+
+
+def _stop_supplier(active_rule: dict) -> dict:
+    instance = _agent()
+    instance.active = [schema.StoredRule(id="R1", rule=schema.Rule.model_validate(active_rule))]
+    instance.next_id = 2
+    stop = {"kind": "order_limit", "suppliers": {"names": ["Wiszelka Partners"]}, "params": {"max_units": 0}}
+    reading = understand.Understanding.model_validate(
+        {
+            "outcome": "rules",
+            "reason": "",
+            "names": [],
+            "add": [{"description": "Wiszelka stops", "quote": "Wiszelka stops", "rule": stop}],
+            "remove_rule_ids": [],
+        }
+    )
+    return instance._handle_rules("Wiszelka Partners stops all deliveries.", [], [], reading)
+
+
+def test_a_data_gap_and_a_conflict_with_an_active_rule_are_named_together() -> None:
+    reply = _stop_supplier({"kind": "min_stock", "products": {"names": ["Peanut Butter 350 g"]}, "params": {"days": 25}})
+    assert reply["type"] == "question"
+    assert "R1" in reply["text"] and "195" in reply["text"]
+
+
+def test_a_data_gap_without_a_conflict_stays_a_data_gap() -> None:
+    reply = _stop_supplier({"kind": "min_stock", "products": {"names": ["Jasmine Rice 1 kg"]}, "params": {"days": 10}})
+    assert reply["type"] == "data_gap"
+    assert "195" in reply["text"] and "R1" not in reply["text"]
+
+
+def _country_reading(*matches: str | None) -> understand.Understanding:
+    add = [
+        {
+            "description": country,
+            "quote": country,
+            "rule": {
+                "kind": "min_stock",
+                "products": {"supplied_from_countries": [country], "country_match": match},
+                "params": {"days": 10},
+            },
+        }
+        for country, match in zip(("Germany", "Poland"), matches)
+    ]
+    return understand.Understanding.model_validate(
+        {"outcome": "rules", "reason": "", "names": [], "add": add, "remove_rule_ids": []}
+    )
+
+
+def test_an_answered_country_convention_covers_every_rule_of_the_request() -> None:
+    assert agent.Agent._answered_country_match(_country_reading("any", None)) == "any"
+
+
+@pytest.mark.parametrize("matches", [(None, None), ("any", "all")])
+def test_an_unsettled_or_mixed_country_convention_is_not_copied(matches: tuple) -> None:
+    assert agent.Agent._answered_country_match(_country_reading(*matches)) is None
+
+
+class _FakeLlm:
+    """Returns prepared answers per prompt name, in order, and records the inputs."""
+
+    def __init__(self, answers: dict[str, list]):
+        self.answers = {name: list(values) for name, values in answers.items()}
+        self.inputs: list[tuple[str, str]] = []
+
+    def structured(self, name, instructions, user_input, output):  # pylint: disable=unused-argument
+        self.inputs.append((name, user_input))
+        return self.answers[name].pop(0)
+
+
+MESSAGE = "Keep 30 days of safety stock for all drinks."
+
+
+def _reading(days: int) -> understand.Understanding:
+    rule = {"kind": "min_stock", "products": {"categories": ["Drinks"]}, "params": {"days": days}}
+    return understand.Understanding.model_validate(
+        {
+            "outcome": "rules",
+            "reason": "",
+            "names": [],
+            "add": [{"description": "Drinks: 30 days", "quote": "30 days of safety stock", "rule": rule}],
+            "remove_rule_ids": [],
+        }
+    )
+
+
+def _verdict(problem: bool) -> verify.Verification:
+    problems = [{"field": "values", "planner_says": "30 days", "entry_says": "45 days"}] if problem else []
+    return verify.Verification.model_validate({"entries": [{"entry": 1, "problems": problems}], "missing": []})
+
+
+def test_verify_match_keeps_the_reading() -> None:
+    fake = _FakeLlm({verify.PROMPT_VERSION: [_verdict(False)]})
+    reading, doubt = agent.Agent(config.load(), client=fake)._check_reading(_reading(30), MESSAGE, [], [])
+    assert doubt is None and reading.add[0].rule.params.days == 30
+    assert [name for name, _ in fake.inputs] == [verify.PROMPT_VERSION]
+
+
+def test_verify_mismatch_reads_again_with_feedback() -> None:
+    fake = _FakeLlm(
+        {
+            verify.PROMPT_VERSION: [_verdict(True), _verdict(False)],
+            understand.PROMPT_VERSION: [_reading(30)],
+        }
+    )
+    reading, doubt = agent.Agent(config.load(), client=fake)._check_reading(_reading(45), MESSAGE, [], [])
+    assert doubt is None and reading.add[0].rule.params.days == 30
+    second_input = fake.inputs[1][1]
+    assert "<review>" in second_input and "45 days" in second_input
+
+
+def test_verify_mismatch_twice_asks_with_both_readings() -> None:
+    fake = _FakeLlm(
+        {
+            verify.PROMPT_VERSION: [_verdict(True), _verdict(True)],
+            understand.PROMPT_VERSION: [_reading(45)],
+        }
+    )
+    _, doubt = agent.Agent(config.load(), client=fake)._check_reading(_reading(45), MESSAGE, [], [])
+    assert doubt is not None and "30 days" in doubt and "45 days" in doubt
+
+
+def test_verify_never_asks_again_when_the_planner_answers() -> None:
+    fake = _FakeLlm(
+        {
+            verify.PROMPT_VERSION: [_verdict(True), _verdict(True)],
+            understand.PROMPT_VERSION: [_reading(45)],
+        }
+    )
+    instance = agent.Agent(config.load(), client=fake)
+    instance.context = agent.OpenContext(history=[], documents=[], asked=1)
+    _, doubt = instance._check_reading(_reading(45), "Apply it as written.", [], [])
+    assert doubt is None
+
+
+def test_render_entry_shows_resolved_products_and_blocked_weeks() -> None:
+    rule = schema.Rule.model_validate(
+        {
+            "kind": "order_limit",
+            "suppliers": {"names": [test_golden.DATA["suppliers"][min(test_golden.DATA["suppliers"])]["name"]]},
+            "weeks": {"every_n_weeks": 2, "from_week": 1, "mode": "except"},
+            "params": {"max_units": 0},
+        }
+    )
+    text = verify.render_entry(test_golden.DATA, rule)
+    assert "orders blocked in weeks 2, 4" in text
+
+
+def test_render_entry_shows_the_weeks_of_a_price_change() -> None:
+    supplier = test_golden.DATA["suppliers"][min(test_golden.DATA["suppliers"])]["name"]
+    later = schema.Rule.model_validate(
+        {"kind": "price_change", "suppliers": {"names": [supplier]}, "weeks": {"from_week": 12},
+         "params": {"percent_change": 10}}
+    )
+    always = schema.Rule.model_validate(
+        {"kind": "price_change", "suppliers": {"names": [supplier]}, "params": {"percent_change": 10}}
+    )
+    assert "weeks 12, 13" in verify.render_entry(test_golden.DATA, later)
+    assert "all plan weeks" in verify.render_entry(test_golden.DATA, always)
+
+
+def test_render_entry_marks_a_data_gap_as_separate_from_the_reading() -> None:
+    rule = schema.Rule.model_validate(
+        {"kind": "order_limit", "suppliers": {"countries": ["Vietnam"]}, "params": {"max_units": 0}}
+    )
+    text = verify.render_entry(test_golden.DATA, rule)
+    assert "data problem" in text and "judge the selection as written" in text
+    assert '"countries":["Vietnam"]' in text

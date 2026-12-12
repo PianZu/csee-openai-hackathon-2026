@@ -1,17 +1,15 @@
-# The system of the final test: a LangGraph agent that learns rules, and a CP-SAT planner that applies them.
+# Agnes: the service for the final test. It listens on port 8000.
 FROM python:3.12-slim
 
 WORKDIR /app
 COPY requirements.txt requirements.txt
-COPY planner/requirements.txt planner/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
-# The final test sets DB_PATH and PORT, mounts the database folder and supplies OPENAI_API_KEY.
+# The final test sets these variables and mounts the database folder.
 ENV DB_PATH=/app/data/db.sqlite
 ENV PORT=8000
-# The OpenAI model of the agent. Change it here, never put a key into the image.
-ENV OPENAI_MODEL=gpt-6-luna
+ENV PYTHONUNBUFFERED=1
 EXPOSE 8000
 
-CMD ["python", "app/server.py"]
+CMD ["python", "-m", "app.main"]
