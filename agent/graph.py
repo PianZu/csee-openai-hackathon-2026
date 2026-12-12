@@ -140,7 +140,8 @@ RULE TYPES (params; null scope = all):
   closure), multiple (pallet/pack size), min_units; optional exception unless_below_unit/value: the limit is
   lifted when the product's stock at the start of the order week is below it. "Order from X only in weeks A"
   = max_units 0 with weeks {weeks: A, complement: true}. "Only every second week starting in week 1" = weeks
-  {every: 2, start_week: 1, complement: true}.
+  {every: 2, start_week: 1, complement: true}. A closure ("Do not order from X in weeks A", "X is closed in
+  weeks A") = max_units 0 with weeks {weeks: A}, complement null: complement is only for "only in" wording.
 - total_limit: total over all order lines in scope. measure quantity|spend|orders, op <=|>=, value.
   "A supplier can deliver at most N units" = quantity <= N with suppliers. Spend = quantity x price, excludes
   order costs. A rule that only ADDS A COST (surcharge, fee) = value 0, op <=, penalty_per_unit = the cost per
@@ -330,16 +331,17 @@ GRAPH = build_graph()
 
 
 def run(text: str, active_rules: list[dict], db_path: str, data, attachments: dict[str, bytes] | None = None,
-        history: list[dict] | None = None) -> tuple[dict, dict]:
+        history: list[dict] | None = None, callbacks: list | None = None) -> tuple[dict, dict]:
     """Returns the reply ({type, text}) and the changes {"remove": [rule ids], "add": [rules]}.
 
     For a proposal, the caller still checks conflicts and feasibility before it answers the planner.
+    callbacks: extra LangChain callbacks that only observe the run (the planner UI records its steps with one).
     """
     attachments = attachments or {}
     config: RunnableConfig = {
         "run_name": "agnes-interpreter",
         "configurable": {"db_path": db_path, "data": data, "attachments": attachments},
-        "callbacks": tracing.langchain_callbacks(),
+        "callbacks": tracing.langchain_callbacks() + list(callbacks or []),
         "metadata": {"model": MODEL},
         "recursion_limit": 3 * MAX_AGENT_STEPS + 10,
     }

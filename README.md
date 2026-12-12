@@ -12,6 +12,7 @@ Our entry for **"Can Your AI Manage a Supply Chain with All Its Rules?"** by Sph
 | `app/` | Agnes: the service, the rule model, the rule engine and the planning model |
 | `tests_core/` | Unit tests (`pytest tests_core`), hold-out cases and the core-selection record |
 | `INTERFACE.md` | The fixed interface of the final test: six HTTP calls, case format, scoring |
+| `app/web/`, `app/ui.py` | Planner UI at `/`, served by `app.main`. `app/ui.py` builds its read-only view `GET /ui/state` from the agent's state; the six calls do not depend on it. Includes the panel for the habits found in the planner log (bonus track A) |
 | `service_skeleton/` | Minimal service from the kit that speaks the interface (no AI yet) |
 | `planner/` | Planning program: basic plan with the CP-SAT solver |
 | `data/db.sqlite` | The dataset (30 products, 6 suppliers, 2 warehouses, 13 weeks) |

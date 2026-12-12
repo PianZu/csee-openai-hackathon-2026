@@ -72,6 +72,22 @@ class Agent:
         self._message_started = 0.0
         self.mining = self._load_mining()
         self.rejected_findings: set[str] = set()
+        # The planner UI (app/ui.py) may watch the steps of a call. It only records them and decides nothing.
+        self.trace = None
+
+    def _step(self, key: str, label: str, detail: str = "") -> None:
+        if self.trace is not None:
+            try:
+                self.trace.step(key, label, detail)
+            except Exception:  # noqa: BLE001 - the view must never break a call.
+                LOGGER.exception("The UI trace failed")
+
+    def _note(self, **result) -> None:
+        if self.trace is not None:
+            try:
+                self.trace.note(**result)
+            except Exception:  # noqa: BLE001 - the view must never break a call.
+                LOGGER.exception("The UI trace failed")
 
     # Start and reset ------------------------------------------------------------------
 
@@ -176,22 +192,36 @@ class Agent:
         started = time.perf_counter()
         self._message_started = started
         self.pending = None
+        self._step("read", "Read the message and its files", f"{len(files)} file(s)")
         documents, failed = ingest.read_files(files)
+        self._note(
+            documents=[
+                {"name": d.name, "segments": len(d.segments), "characters": sum(len(s.text) for s in d.segments)}
+                for d in documents
+            ],
+            failed=failed,
+            earlier_documents=len(self.context.documents) if self.context else 0,
+            history_turns=len(self.context.history) if self.context else 0,
+        )
         if failed:
             return self._reply("question", f"I cannot read the file(s) {', '.join(failed)}. Please send them again.")
         context = self.context
         history = list(context.history) if context else []
         all_documents = (context.documents if context else []) + documents
+        self._step("understand", "Turned the message into rule entries", self.settings.model)
         try:
             reading = understand.understand(
                 self.client, self.data, self._active_for_model(), history, text, all_documents
             )
         except llm.LlmError as error:
             LOGGER.error("Understand failed: %s", error)
+            self._note(error=str(error))
             return self._reply(
                 "question", "I could not read the rule because the language model did not answer. Please send it again."
             )
         LOGGER.info("Understanding: %s", reading.model_dump_json())
+        if self.trace is not None:
+            self._note(model=self.settings.model, **_reading_view(reading))
         doubt = None
         if reading.outcome == "rules" and (reading.add or reading.remove_rule_ids) and self.settings.verify:
             reading, doubt = self._check_reading(reading, text, history, all_documents)
@@ -329,6 +359,7 @@ class Agent:
         """
         sources = self._sources(text, history, documents)
         active = self._active_for_model()
+        self._step("verify", "Checked the reading against your words", self.settings.model)
 
         def review(candidate: understand.Understanding) -> tuple[list[str], list[str]]:
             missing_quotes = [p.quote for p in candidate.add if not ingest.quote_found(p.quote, sources)]
@@ -342,6 +373,7 @@ class Agent:
             return verdict.findings(), missing_quotes
 
         findings, missing_quotes = review(reading)
+        self._note(findings=findings, missing_quotes=missing_quotes)
         if not findings and not missing_quotes:
             return reading, None
         LOGGER.info("Verify findings: %s; quotes not found: %s", findings, missing_quotes)
@@ -356,6 +388,8 @@ class Agent:
             LOGGER.info("Second reading: %s", second.model_dump_json())
             reading = second
             findings, missing_quotes = review(second)
+            if self.trace is not None:
+                self._note(second=_reading_view(second), second_findings=findings, second_missing_quotes=missing_quotes)
             if missing_quotes:
                 LOGGER.warning("Quotes still not found verbatim: %s", missing_quotes)
         answering = self.context is not None and self.context.asked > 0
@@ -438,10 +472,12 @@ class Agent:
         new_ids = {stored.id for stored in added}
         names = {stored.id: stored for stored in rules}
 
+        self._step("match", "Matched the rule to the data", "Names to ids, values checked; no model")
         try:
             program = engine.compile_rules(self.data, [(stored.id, stored.rule) for stored in rules], self.findings)
         except engine.CompileError as error:
             issues = error.reason.issues if isinstance(error.reason, resolve.ResolveError) else []
+            self._note(error=str(error.reason), issues=[issue.message for issue in issues])
             if issues:
                 return self._issues_reply(issues, message, history, documents, None)
             owner = "the new rule" if error.rule_id in new_ids else f"the active rule {error.rule_id}"
@@ -458,6 +494,14 @@ class Agent:
         for rule_id in sorted(new_ids):
             for issue in program.issues(rule_id):
                 (notes if issue.code == "note" else blocking).append(issue)
+        if self.trace is not None:
+            self._note(
+                rules=[stored.id for stored in rules],
+                new=sorted(new_ids),
+                scopes={rule_id: program.compiled[rule_id].scope for rule_id in sorted(new_ids)},
+                notes=[issue.message for issue in notes],
+                issues=[{"code": issue.code, "text": issue.message} for issue in blocking],
+            )
         if blocking:
             conflict = None
             if kept and any(issue.code in DATA_CODES for issue in blocking):
@@ -467,13 +511,17 @@ class Agent:
                 return reply
         notes = list(dict.fromkeys(issue.message for issue in notes))
 
+        self._step("conflicts", "Checked conflicts and capacity", "Numbers, no solve")
         conflict = self._precheck(program, new_ids, names)
+        self._note(checked=[stored.id for stored in rules], conflict=conflict[1] if conflict else None,
+                   kind=conflict[0] if conflict else None)
         if conflict is not None:
             kind, text = conflict
             if kind == "decline":
                 return self._remember(kind, text, message, history, documents)
             return self._ask(kind, text, message, history, documents, frozenset({("precheck", text)}))
 
+        self._step("solve", "Solved the whole plan", f"CP-SAT with {len(rules)} rule(s)")
         outcome = engine.solve(
             program,
             self._settings(),
@@ -481,6 +529,17 @@ class Agent:
             refine_gap=self.settings.refine_gap,
             refine_budget=self._refine_budget(),
             approved=self.orders,
+        )
+        self._note(
+            status=outcome.result.status,
+            ok=outcome.ok,
+            seconds=outcome.result.seconds,
+            objective=outcome.result.objective,
+            bound=outcome.result.bound,
+            cost=outcome.check["cost"] if outcome.check else None,
+            order_lines=len(outcome.result.orders),
+            rules=[stored.id for stored in rules],
+            budget=self.settings.solver_time,
         )
         if outcome.ok:
             return self._propose(rules, added, removed, notes, outcome, program)
@@ -493,7 +552,9 @@ class Agent:
                 history,
                 documents,
             )
+        self._step("diagnose", "Looked for the rules that cannot hold together", "Short solves without one rule each")
         kind, text = self._diagnose(rules, new_ids, names, outcome.result.status)
+        self._note(kind=kind, text=text)
         if kind == "decline":
             return self._remember(kind, text, message, history, documents)
         return self._ask(kind, text, message, history, documents, frozenset({("solve", text)}))
@@ -742,3 +803,17 @@ class Agent:
         lines += [f"Note: {note}" for note in notes]
         lines += explain.cost_change(self.check, outcome.check)
         return self._reply("proposal", "\n".join(lines))
+
+
+def _reading_view(reading: understand.Understanding) -> dict:
+    """What the model read, for the planner UI."""
+    return {
+        "outcome": reading.outcome,
+        "reason": reading.reason,
+        "rules": [
+            {"description": p.description, "quote": p.quote, "kind": p.rule.kind,
+             "rule": p.rule.model_dump(mode="json", exclude_defaults=True)}
+            for p in reading.add
+        ],
+        "remove": list(reading.remove_rule_ids),
+    }
