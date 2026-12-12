@@ -133,3 +133,18 @@ def test_a_cheaper_approved_plan_that_obeys_all_rules_is_kept() -> None:
     settings = plan_model.SolverSettings(4, 5.0, first_solution=True)
     outcome = engine.solve(program, settings, rough.result.orders, approved=good.result.orders)
     assert outcome.ok and abs(outcome.check["cost"] - good.check["cost"]) < 1e-6
+
+
+def test_no_lost_sales_applies_from_the_first_possible_arrival_and_can_be_planned() -> None:
+    rule = {"kind": "lost_sales_max", "products": {"names": ["Hand Soap 300 ml", "Dish Soap 500 ml"]}, "params": {"value": 0}}
+    program = test_golden.compile_turn({"R1": rule})
+    checks = program.compiled["R1"].checks
+    assert sorted(check["products"][0] for check in checks) == [22, 25]
+    for check in checks:
+        assert min(check["weeks"]) == dataset.first_arrival_week(test_golden.DATA, check["products"][0])
+    assert engine.solve(program, plan_model.SolverSettings(4, 5.0)).ok
+
+
+def test_a_positive_lost_sales_limit_stays_one_total() -> None:
+    checks = _checks({"kind": "lost_sales_max", "products": {"categories": ["Drinks"]}, "params": {"value": 50}})
+    assert len(checks) == 1 and checks[0]["value"] == 50 and checks[0]["weeks"] is None

@@ -319,11 +319,23 @@ def compile_line_multiple(rule: schema.Rule, resolver: resolve.Resolver) -> Comp
 
 def compile_lost_sales_max(rule: schema.Rule, resolver: resolve.Resolver) -> Compiled:
     compiled = Compiled()
+    data = resolver.data
     filters = _filters(rule, resolver, compiled)
     value = rule.params.value if rule.params.value is not None else (rule.params.units or 0)
     base = {key: filters[key] for key in ("products", "warehouses", "weeks")}
     for group in _split_each(base, rule.params.each, resolver):
-        compiled.checks.append({"type": "lost_sales_max", **group, "value": value})
+        if value > 0:
+            compiled.checks.append({"type": "lost_sales_max", **group, "value": value})
+            continue
+        # No lost sales at all: like safety stock, from the first week in which a new order can arrive.
+        # The sum of non-negative lost sales is zero only if each product's part is zero, so the split is exact.
+        for product_id in group["products"] or sorted(data["products"]):
+            first = dataset.first_arrival_week(data, product_id)
+            weeks = [week for week in group["weeks"] or data["weeks"] if first is not None and week >= first]
+            if weeks:
+                compiled.checks.append(
+                    {"type": "lost_sales_max", **group, "products": [product_id], "weeks": weeks, "value": 0}
+                )
     return compiled
 
 
