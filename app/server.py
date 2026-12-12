@@ -29,6 +29,8 @@ ORIGINAL_DB_PATH = DB_PATH.with_suffix(".original.sqlite")
 PORT = int(os.environ.get("PORT", "8000"))
 # Solver budget in deterministic time: same rules + same data -> same plan.
 SOLVE_TIME = float(os.environ.get("SOLVE_TIME", "60"))
+# Budget of a solve with rules that starts from the basic plan and repairs it (see engine.solve).
+RULE_SOLVE_TIME = float(os.environ.get("RULE_SOLVE_TIME", "30"))
 
 
 class State:
@@ -64,10 +66,12 @@ class State:
 
 def solve(data, rules: list[dict], budget: float | None = None, hint: list[dict] | None = None) -> dict:
     # More rules make the search harder; the budget is still deterministic, so plans stay reproducible.
-    budget = budget or (1.5 * SOLVE_TIME if len(rules) >= 5 else SOLVE_TIME)
+    # A hinted solve repairs the hint, which needs a much smaller budget than a search from scratch.
+    base = RULE_SOLVE_TIME if hint is not None else SOLVE_TIME
+    budget = budget or (1.5 * base if len(rules) >= 5 else base)
     with tracing.observe("cp-sat-solve", input={"rule_ids": [r["id"] for r in rules], "deterministic_time": budget,
                                                 "hint": hint is not None}) as span:
-        result = engine.solve(data, rules, budget, hint)
+        result = engine.solve(data, rules, budget, hint, repair_hint=hint is not None)
         span.update(output={k: v for k, v in result.items() if k != "orders"} | {"order_lines": len(result.get("orders", []))},
                     level="DEFAULT" if result["status"] == "feasible" else "WARNING")
     return result
@@ -133,8 +137,9 @@ def check_proposal(state: State, text: str, changes: dict) -> dict:
         return _conflict_reply(state, findings[0].rule_ids, new_ids, findings[0].text)
 
     # 2. Solve the whole candidate rule set.
-    # Start from the current plan: a new rule usually changes only part of it.
-    result = solve(state.data, candidate, hint=state.plan["orders"])
+    # Start from the basic plan and repair it. Not from the current plan: then the plan would depend on the
+    # order in which the rules arrived, and the same rules must always give the same plan.
+    result = solve(state.data, candidate, hint=state.basic[0]["orders"])
     if result["status"] != "feasible":
         alone = solve(state.data, new_rules, SOLVE_TIME / 2) if new_rules else {"status": "feasible"}
         reason = "the solver proved that no plan exists" if result["status"] == "infeasible" else \
