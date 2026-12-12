@@ -71,3 +71,13 @@ def test_forcing_a_lane_with_a_wrong_price_reports_bad_value() -> None:
     issues = program.issues("R1")
     assert [issue.code for issue in issues] == ["bad_value"]
     assert "Castorella Alimentos" in issues[0].message and "195" in issues[0].message
+
+
+def test_a_cheaper_approved_plan_that_obeys_all_rules_is_kept() -> None:
+    good = engine.solve(test_golden.compile_turn({}), plan_model.SolverSettings(4, 5.0))
+    rough = engine.solve(test_golden.compile_turn({}), plan_model.SolverSettings(4, 5.0, first_solution=True))
+    assert good.check["cost"] < rough.check["cost"]
+    program = test_golden.compile_turn({"R1": {"kind": "total_cost_max", "params": {"value": 10_000_000}}})
+    settings = plan_model.SolverSettings(4, 5.0, first_solution=True)
+    outcome = engine.solve(program, settings, rough.result.orders, approved=good.result.orders)
+    assert outcome.ok and abs(outcome.check["cost"] - good.check["cost"]) < 1e-6

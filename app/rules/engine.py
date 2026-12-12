@@ -110,21 +110,25 @@ def solve(
     hint: list[dict] | None = None,
     refine_gap: float | None = None,
     refine_budget: float = 0.0,
+    approved: list[dict] | None = None,
 ) -> PlanOutcome:
     """Solve the program and check the plan with the final test's checker.
 
-    With refine_gap set, a plan whose objective is more than refine_gap (relative) above the
-    solver's bound gets a second, longer solve from the same hint (REFINE_FACTOR times the
-    deterministic time). Experiments showed this beats a second solve hinted with the first plan.
-    Both solves are deterministic, so the result stays reproducible; the cheaper plan is kept.
-    refine_budget caps the wall-clock seconds the second solve may use.
+    The first solve is hinted with ``hint`` (the agent passes the basic plan). With refine_gap set,
+    a plan whose objective is more than refine_gap (relative) above the solver's bound gets a second,
+    longer solve (REFINE_FACTOR times the deterministic time, capped at refine_budget wall-clock
+    seconds). The second solve is hinted with ``approved`` (the plan that is live now) when given,
+    else with ``hint``: on the late turns of a long case the live plan is closer to the optimum.
 
-    If the hint already obeys every rule and is at least as cheap as the solved plan, the hint is
-    returned. A rule that does not bind then leaves the plan unchanged instead of producing a
-    slightly different plan through solver noise. The agent's hint is the basic plan, which depends
-    only on the data, so this keeps the result reproducible.
+    ``hint`` and ``approved`` are also candidates on their own: a plan that already obeys every rule
+    (and no rule adds a cost the checker does not see) is kept when it is not costlier. A rule that
+    does not bind then leaves the plan unchanged, and removing a rule can keep the live plan.
+    The cheapest checked plan wins; ties go to the basic-plan hint, then the solved plan.
+    All inputs depend only on the data and the approved rules, so the result stays reproducible.
     """
-    hint_outcome = _hint_outcome(program, hint)
+    candidates = [_hint_outcome(program, hint)]
+    if approved is not None and approved != hint:
+        candidates.append(_hint_outcome(program, approved))
     result = plan_model.PlanModel(program.data, program.parts()).solve(settings, hint)
     if result.has_plan and refine_gap is not None and _relative_gap(result) > refine_gap:
         budget = min(settings.max_seconds, refine_budget)
@@ -132,19 +136,29 @@ def solve(
             second_settings = dataclasses.replace(
                 settings, deterministic_time=settings.deterministic_time * REFINE_FACTOR, max_seconds=budget
             )
-            second = plan_model.PlanModel(program.data, program.parts()).solve(second_settings, hint)
+            refine_hint = approved if approved is not None else hint
+            second = plan_model.PlanModel(program.data, program.parts()).solve(second_settings, refine_hint)
             if second.has_plan and second.objective < result.objective:
                 second.seconds = round(result.seconds + second.seconds, 1)
                 result = second
-    if not result.has_plan:
-        return hint_outcome or PlanOutcome(result, None)
-    check = dataset.checker.check_plan(
-        program.base_data, result.orders, program.checker_rules(), program.data_changes or None
-    )
-    if hint_outcome is not None and hint_outcome.check["cost"] <= check["cost"] + 1e-6:
-        hint_outcome.result.seconds = result.seconds
-        return hint_outcome
-    return PlanOutcome(result, check)
+    solved = None
+    if result.has_plan:
+        check = dataset.checker.check_plan(
+            program.base_data, result.orders, program.checker_rules(), program.data_changes or None
+        )
+        solved = PlanOutcome(result, check)
+    ordered = [candidates[0], solved, *candidates[1:]]
+    available = [outcome for outcome in ordered if outcome is not None and outcome.check is not None]
+    if not available:
+        return PlanOutcome(result, None)
+    valid = [outcome for outcome in available if outcome.ok] or available
+    best = valid[0]
+    for outcome in valid[1:]:
+        if outcome.check["cost"] < best.check["cost"] - 1e-6:
+            best = outcome
+    if best is not solved:
+        best.result.seconds = result.seconds
+    return best
 
 
 def _hint_outcome(program: Program, hint: list[dict] | None) -> PlanOutcome | None:

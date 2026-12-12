@@ -6,6 +6,7 @@ produce checks (and data changes or extra costs). No code is specific to one rul
 """
 
 import dataclasses
+import logging
 import math
 import time
 from collections import defaultdict
@@ -14,6 +15,8 @@ from fractions import Fraction
 from ortools.sat.python import cp_model
 
 from app import dataset
+
+LOGGER = logging.getLogger(__name__)
 
 MONEY_SCALE = 1000
 REMAINING_STOCK_VALUE = 0.8
@@ -362,6 +365,15 @@ class PlanModel:
         status = solver.solve(self.model)
         seconds = round(time.perf_counter() - started, 1)
         name = solver.status_name(status)
+        stopped_early = solver.deterministic_time < 0.95 * settings.deterministic_time
+        if name in ("FEASIBLE", "UNKNOWN") and not settings.first_solution and stopped_early:
+            LOGGER.warning(
+                "Solve stopped by the wall-clock limit (%.0f s) after deterministic time %.1f of %.1f: "
+                "this result may depend on the machine speed.",
+                settings.max_seconds,
+                solver.deterministic_time,
+                settings.deterministic_time,
+            )
         if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
             return SolveResult(name, [], None, None, seconds)
         orders = [
