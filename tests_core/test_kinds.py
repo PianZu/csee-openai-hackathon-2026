@@ -75,6 +75,28 @@ def test_forcing_a_lane_with_a_wrong_price_reports_bad_value() -> None:
     assert "Castorella Alimentos" in issues[0].message and "195" in issues[0].message
 
 
+def test_a_corrected_price_in_the_same_request_clears_the_wrong_price() -> None:
+    findings = data_audit.audit_path(str(test_golden.ROOT / "data" / "db.sqlite"))
+    price = schema.Rule.model_validate(
+        {
+            "kind": "price_change",
+            "products": {"names": ["Surface Cleaner 750 ml"]},
+            "suppliers": {"names": ["Castorella Alimentos"]},
+            "params": {"price": 1.95},
+        }
+    )
+    block = schema.Rule.model_validate(
+        {
+            "kind": "order_limit",
+            "products": {"names": ["Surface Cleaner 750 ml"]},
+            "suppliers": {"exclude_names": ["Castorella Alimentos"]},
+            "params": {"max_units": 0},
+        }
+    )
+    program = engine.compile_rules(test_golden.DATA, [("R1", price), ("R2", block)], findings)
+    assert program.issues("R1") == [] and program.issues("R2") == []
+
+
 @pytest.mark.parametrize(("weeks", "reported"), [({"from_week": 3}, True), ({"weeks": [3, 4]}, False)])
 def test_a_block_until_the_end_reports_a_remaining_lane_without_lead_time(weeks: dict, reported: bool) -> None:
     rule = schema.Rule.model_validate(

@@ -213,6 +213,8 @@ def _report_unreachable_products(blocked: list[tuple], resolver: resolve.Resolve
         for supplier_id, _ in remaining:
             supplier = data["suppliers"][supplier_id]["name"]
             finding = bad_prices.get(f"{supplier_id}/{product_id}")
+            if finding is not None and data["lanes"][supplier_id, product_id]["price"] != finding.value:
+                finding = None
             if data["lanes"][supplier_id, product_id]["lead_time_weeks"] is None:
                 problems.append(("missing_value", supplier, f"the lead time of {supplier} is missing in the data"))
             elif finding is not None:
