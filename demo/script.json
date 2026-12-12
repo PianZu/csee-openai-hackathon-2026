@@ -1,0 +1,89 @@
+{
+  "_about": "Narration and cut of the demo videos. Each scene is one voice clip; its visual is a slide of demo/deck (slide:N) or a part of the app recording between two markers (app:from>to). make.py fits each visual to the length of its voice clip.",
+  "scenes": {
+    "cover": "This is Agnes, Spherecast's AI supply chain planner. We taught it to learn business rules from plain words, and to show its work.",
+    "problem": "Every purchase plan follows rules nobody wrote into the system. Thirty days of stock for drinks. A plant closed for two weeks. A warehouse at forty percent. They live in emails, PDFs, and people's heads.",
+    "risk": "An AI can read them. But a plan that quietly breaks a rule is worse than no plan. So Agnes has to be correct, and prove it.",
+    "how": "You say a rule once. The model turns it into data, built from general parts. Plain code matches it to the database and checks it. A solver finds the cheapest plan that obeys every rule. Nothing goes live until you approve.",
+    "home": "This is the planner's view: just a chat. We attach our purchasing policy and ask Agnes to apply its stock rules.",
+    "live": "Every step pops up live: loading the catalog, reading the PDF, writing the rule, matching it to the data, checking conflicts, solving the plan.",
+    "proposal": "One new rule: twenty-eight days of stock for pantry products, about eleven thousand euros more. The live plan is unchanged.",
+    "read": "Every step opens. Here is exactly the text the model read, and next to it the original PDF, so the planner can check the source.",
+    "solve": "The pantry category became six products. The data checks show what is missing in the database. And the solver shows the new cost and the stock, week by week.",
+    "approve": "One click, and exactly this plan goes live.",
+    "gap": "A harder rule: forty-five days for products from Thailand. One supplier has no country in the data. Agnes does not guess. It asks.",
+    "answer": "We answer: Mekoralis is in Vietnam, TH means Thailand, one supplier there is enough. Only then does Agnes propose: two data corrections and two stock rules.",
+    "decline": "And a rule that cannot hold, ninety days no warehouse can store, Agnes declines, and says why.",
+    "trust": "Rules are data, never generated code. The same rules give the same plan. Agnes asks instead of guessing. And nothing goes live without the planner.",
+    "results": "On all seventeen example cases, across all five levels, the service scores ninety-nine point nine percent, under the limits of the final test.",
+    "close": "Agnes. Rules in plain words. Plans you can check."
+  },
+  "videos": {
+    "v1-agnes-pitch": [
+      [
+        "cover",
+        "slide:1"
+      ],
+      [
+        "problem",
+        "slide:2"
+      ],
+      [
+        "risk",
+        "slide:3"
+      ],
+      [
+        "how",
+        "slide:4"
+      ],
+      [
+        "home",
+        "app:home>sent_pdf"
+      ],
+      [
+        "live",
+        "app:sent_pdf>pdf_done"
+      ],
+      [
+        "proposal",
+        "app:pdf_done>modal"
+      ],
+      [
+        "read",
+        "app:modal>read_done"
+      ],
+      [
+        "solve",
+        "app:read_done>solve_done"
+      ],
+      [
+        "approve",
+        "app:solve_done>approved"
+      ],
+      [
+        "gap",
+        "app:approved>gap_done"
+      ],
+      [
+        "answer",
+        "app:gap_done>answer_done"
+      ],
+      [
+        "decline",
+        "app:answer_done>decline_done"
+      ],
+      [
+        "trust",
+        "slide:5"
+      ],
+      [
+        "results",
+        "slide:6"
+      ],
+      [
+        "close",
+        "slide:7"
+      ]
+    ]
+  }
+}

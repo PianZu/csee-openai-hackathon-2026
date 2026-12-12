@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agnes · Purchase planning</title>
+<link rel="stylesheet" href="/web2/app.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem("agnes-theme") || "light";</script>
+</head>
+<body class="v2">
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="orb sm" aria-hidden="true"></span><span class="brand-name">Agnes</span><span class="brand-sub">Purchase planning</span></div>
+    <div class="top-right">
+      <button class="chip" id="rules-btn" type="button" title="The rules Agnes keeps, stored as data">Remembered · <b id="rules-label">Nothing yet</b></button>
+      <span class="chip" title="The plan that GET /plan returns"><span class="dot dot--ok"></span><span class="hide-sm">Live plan</span> <b class="num" id="live-cost">…</b></span>
+      <button class="btn btn--quiet icon-btn" id="theme" type="button" aria-label="Switch light and dark">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>
+      </button>
+      <button class="btn btn--quiet" id="reset" type="button">New session</button>
+    </div>
+  </header>
+
+  <main class="chat" id="chat">
+    <div class="thread" id="thread" aria-live="polite"></div>
+  </main>
+
+  <footer class="dock">
+    <form class="composer" id="composer">
+      <div class="composer-files" id="pending-files"></div>
+      <label class="sr-only" for="text">Message to Agnes</label>
+      <textarea id="text" rows="1" placeholder="Teach Agnes a rule…"></textarea>
+      <div class="composer-row">
+        <input type="file" id="file-input" multiple hidden>
+        <button type="button" class="btn btn--quiet icon-btn" id="attach" title="Attach files" aria-label="Attach files">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m13.5 7.5-5.4 5.4a3.3 3.3 0 0 1-4.7-4.7l5.6-5.6a2.2 2.2 0 0 1 3.1 3.1l-5.5 5.5a1.1 1.1 0 0 1-1.6-1.6l5-5"/></svg>
+        </button>
+        <div class="menu">
+          <button type="button" class="btn btn--quiet" id="samples-btn" aria-haspopup="true" aria-expanded="false">Documents</button>
+          <div class="menu-list" id="samples" role="menu" hidden></div>
+        </div>
+        <span class="grow"></span>
+        <button type="submit" class="send" id="send" aria-label="Send">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>
+        </button>
+      </div>
+    </form>
+    <div class="tries" id="tries"></div>
+    <p class="dock-note">Nothing goes live before you approve.</p>
+  </footer>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-scrim" data-close></div>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <div class="modal-head">
+      <div class="modal-titles"><h2 id="m-title"></h2><p id="m-sub"></p></div>
+      <button class="btn btn--quiet icon-btn" type="button" data-close aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+    </div>
+    <div class="modal-body" id="m-body"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"><span class="dot"></span><span id="toast-text"></span></div>
+<script src="/web2/app.js"></script>
+</body>
+</html>

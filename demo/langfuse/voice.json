@@ -1,0 +1,10 @@
+{
+ "_": "Video 4 (Langfuse challenge), second story. Every number is from the local Langfuse: experiments 'agnes main 12 Dec' (0.87 avg case points, 2 failed turns: ex-07, ex-08) and 'closure prompt fix' (0.99), the ex-08 trace of run 1, and demo/langfuse/closure_ab.py (60 closure runs per prompt: 3 inverted before, 0 after).",
+ "c1": "Agnes plans purchases for a wholesaler, from rules planners give her in plain words.",
+ "c2": "The customer's one hard requirement: never pass off a wrong plan as right.",
+ "g": "But an agent that rewrites plans on its own is a black box. So Langfuse traces every step: what Agnes read, where each rule came from, what she decided, and what it cost.",
+ "e": "All seventeen test cases run as a Langfuse dataset, scored by the official checker. Two plans came back wrong.",
+ "k": "Her answer said weeks four and five. Anyone would have approved. Only the trace shows where the rule flipped: complement, true. Saved: every week except four and five.",
+ "x": "One prompt line fixed it. Flipped closures in sixty runs: three, then zero. Average score: point eight seven, then point nine nine.",
+ "end": "Trust you can check. Every rule, traced to its source."
+}

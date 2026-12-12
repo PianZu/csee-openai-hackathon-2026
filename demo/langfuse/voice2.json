@@ -1,0 +1,10 @@
+{
+ "_": "Second cut of the Langfuse video (record2.py, make2.py): why, how Langfuse helps, where it helped, what it secures.",
+ "c1": "Agnes changes purchase plans on her own. One wrong rule can block a supplier for months, or buy the wrong stock.",
+ "s": "One flipped rule of ours would have blocked Brenkhof in eleven of thirteen weeks, not two.",
+ "n": "And customers only trust an agent they can see into.",
+ "g": "Langfuse shows how Agnes thinks: the email she read, the line behind each rule, dates mapped to weeks, the solver, and each call's input, output and cost.",
+ "k": "That's how we found a mistake Agnes missed. Her answer said weeks four and five; the saved rule said the opposite. The trace showed the exact step: complement, true. One prompt line fixed it.",
+ "e": "Now every change runs all seventeen cases as a Langfuse dataset, scored by the official checker. Flipped closures in sixty runs: three, then zero. Score: point eight seven, then point nine nine.",
+ "end": "A transparent agent. Trust you can check."
+}

@@ -10,7 +10,7 @@ Our entry for **"Can Your AI Manage a Supply Chain with All Its Rules?"** by Sph
 |---|---|
 | `Dockerfile` | Starts the system on port 8000. The final test builds and runs it. |
 | `INTERFACE.md` | The fixed interface of the final test: six HTTP calls, case format, scoring |
-| `app/server.py` | Production service: the six calls of the interface and the planner chat (`app/chat.html`) |
+| `app/server.py` | Production service: the six calls of the interface, the planner UI (`app/web/`, read-only view in `app/insights.py`) and the plain chat (`app/chat.html` at `/chat`) |
 | `agent/` | LangGraph agent: interpretation, attachment parsing (`.txt`, `.eml`, `.csv`, `.pdf`), tools, tracing |
 | `rules/` | Rule engine: general rule types, scopes, data-quality checks, conflict checks, solving ([`docs/RULES.md`](docs/RULES.md)) |
 | `evals/` | Golden-rule tests without the model, and the example cases as a Langfuse dataset and experiment |
@@ -79,7 +79,7 @@ docker build -t team .
 docker run -p 8000:8000 --cpus=4 --memory=6g -e OPENAI_API_KEY=$OPENAI_API_KEY team
 ```
 
-Open **http://localhost:8000/** for the planner chat. When running with Docker Compose, use **http://localhost:8080/** by default. The chat shares the same planning session as the API, so avoid running the eval against the demo instance.
+Open **http://localhost:8000/** for the planner UI: the conversation, each step Agnes takes, the proposal with its impact (cost by part, lost sales, stock by week, units per product), the checks before proposing, and every rule as the data it is stored as. The plain chat is at `/chat`. When running with Docker Compose, use **http://localhost:8080/** by default. The chat shares the same planning session as the API, so avoid running the eval against the demo instance.
 
 The system reads the OpenAI key only from `OPENAI_API_KEY`. Never commit a key.
 

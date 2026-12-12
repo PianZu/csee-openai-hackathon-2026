@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!-- A typed text card of the main demo (video 4) in the look of the v2 story cards, on the app's green aura.
+     demo/v4/make.py loads it, calls setCard() once per card and render(t) once per frame, and screenshots it. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Geist"; font-weight: 100 900; src: url(../../app/web/fonts/geist-normal-latin.woff2) format("woff2"); }
+  @font-face { font-family: "Geist"; font-weight: 100 900; src: url(../../app/web/fonts/geist-normal-latin-ext.woff2) format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #fbfbf8; }
+  #under { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #story { position: fixed; inset: 0; background: #fbfbf8; display: grid; place-items: center; overflow: hidden; }
+  .aura { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .aura i { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .75; }
+  .aura i:nth-child(1) { width: 52vw; height: 52vw; left: -14vw; top: -22vw; background: #bfe6c3; }
+  .aura i:nth-child(2) { width: 40vw; height: 40vw; right: -10vw; top: 18vh; background: #e7f1c9; }
+  .aura i:nth-child(3) { width: 46vw; height: 46vw; left: 28vw; bottom: -30vw; background: #cfe9de; }
+  #story p { position: relative; margin: 0 8vw; font: 600 44px/1.18 Geist, system-ui, sans-serif; letter-spacing: -.03em; color: #141416;
+    text-align: center; text-wrap: balance; }
+  #story .ch { opacity: 0; }
+  #story small { display: block; margin-top: 18px; font: 450 19px/1.4 Geist, system-ui, sans-serif; letter-spacing: -.005em; color: #6f6f78; opacity: 0; }
+  #story .orb { display: block; margin: 0 auto 30px; width: 84px; height: 84px; border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, #f1fff0 0 6%, #8ee59a 22%, #2fae55 52%, #11733a 82%, #0b5129 100%);
+    box-shadow: 0 18px 36px -12px rgba(17,115,58,.55), inset 0 -8px 16px rgba(0,0,0,.18); }
+  #story .muted { color: #a3a3aa; }
+</style>
+</head>
+<body>
+<img id="under" alt="">
+<div id="story"><div class="aura"><i></i><i></i><i></i></div><p id="text"></p></div>
+<script>
+  const clamp = x => Math.max(0, Math.min(1, x));
+  let C = null;  // the current card: its letters with their start times, and how it fades
+  // spec: {html, sub, start, speed, length, fadeIn, fadeOut, textOut, subAt, under}
+  window.setCard = async spec => {
+    const p = document.getElementById('text');
+    p.innerHTML = '';
+    const holder = document.createElement('div');
+    holder.innerHTML = spec.html;
+    const letters = [];
+    const walk = (node, into) => {
+      for (const n of [...node.childNodes]) {
+        if (n.nodeType === 3) for (const ch of n.textContent) {
+          const s = document.createElement('span'); s.className = 'ch'; s.textContent = ch; into.append(s); letters.push(s);
+        } else { const copy = n.cloneNode(false); into.append(copy); walk(n, copy); }
+      }
+    };
+    walk(holder, p);
+    let t = spec.start;
+    const times = letters.map(s => { const at = t; t += s.textContent === ' ' ? spec.speed * .6 : spec.speed; return at; });
+    let small = null;
+    if (spec.sub) { small = document.createElement('small'); small.innerHTML = spec.sub; p.append(small); }
+    C = { ...spec, letters, times, typed: t, small, orb: p.querySelector('.orb') };
+    const img = document.getElementById('under');
+    img.style.visibility = spec.under ? 'visible' : 'hidden';
+    if (spec.under) { img.src = spec.under; await img.decode(); }
+    await document.fonts.ready;
+    // letters that make a sound, with their time
+    return { typed: t, keys: letters.map((s, k) => [times[k], s.textContent.trim() ? 1 : 0]).filter(x => x[1]).map(x => x[0]) };
+  };
+  window.render = t => {
+    const L = C.length;
+    let story = 1;
+    if (C.fadeIn) story = Math.min(story, clamp(t / C.fadeIn));
+    if (C.fadeOut) story = Math.min(story, clamp((L - t) / C.fadeOut));
+    document.getElementById('story').style.opacity = story;
+    const out = C.textOut ? clamp((L - t) / C.textOut) : 1;
+    C.letters.forEach((s, k) => { s.style.opacity = Math.min(out, clamp((t - C.times[k]) / .18)); });
+    if (C.small) C.small.style.opacity = Math.min(out, clamp((t - (C.subAt ?? C.typed + .1)) / .5));
+    if (C.orb) {
+      const o = clamp((t - .05) / .45);
+      C.orb.style.opacity = Math.min(out, o);
+      C.orb.style.transform = `translateY(${(1 - o) * 10}px) scale(${.9 + .1 * o})`;
+    }
+  };
+</script>
+</body>
+</html>

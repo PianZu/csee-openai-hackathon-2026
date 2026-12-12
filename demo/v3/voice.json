@@ -1,0 +1,23 @@
+{
+  "_": "Spoken text of the hook pitch (video 3), one entry per sentence or thought. h = hook, p = problem, n = name, d = demo, t = trust, r = result, b = back to the start, e = end. Write numbers as words where the voice could misread them.",
+  "h1": "Monday, January fourth. Seven a.m. At Quellfeld Handel, the purchase plan for the next thirteen weeks is ready.",
+  "h2": "It is cheap. It is on time. And it breaks the company's own policy.",
+  "h3": "Since New Year, the purchasing policy says: twenty-eight days of stock for every pantry product. It's in a PDF. The plan never read it. So it orders seven thousand four hundred bags of jasmine rice, where the policy needs eleven and a half thousand.",
+  "p1": "This happens everywhere. Thirty days for drinks. A supplier closed for two weeks. A warehouse at forty percent. Every planner knows these rules. The planning system doesn't.",
+  "p2": "An AI can read them. But a plan that quietly breaks a rule is worse than no plan at all. It has to be right, and prove it.",
+  "n1": "So we built Agnes. Say a rule once, in plain words. Agnes turns it into data, checks it against the database, and solves the whole plan again. And nothing goes live until you approve.",
+  "d1": "Here's Agnes. We attach the new policy and ask it to apply the stock rules.",
+  "d2": "Every step pops up live. It reads the PDF, writes the rule as data, matches it to the database, and solves the whole plan.",
+  "d3": "One rule: twenty-eight days of stock for six pantry products. About eleven thousand euros more. And the live plan hasn't changed yet.",
+  "d4": "Every step opens. This is exactly what the model read, right next to the original page.",
+  "d5": "The solver checked all thirteen weeks. Here's the stock, before and after.",
+  "d6": "One click, and it's live.",
+  "d7": "Now a harder one: forty-five days for products from Thailand. One supplier has no country in the data. Agnes doesn't guess. It asks.",
+  "d8": "We answer once. Only then does it propose: two data fixes, and two stock rules.",
+  "d9": "And a rule no warehouse can hold? Agnes says no, and tells you why.",
+  "t1": "Rules are data, never generated code. Same rules, same plan. And when the data is unclear, Agnes asks.",
+  "r1": "On all seventeen test cases, across all five levels, Agnes scores ninety-nine point nine percent.",
+  "b1": "Monday, January fourth. Seven a.m. The plan is ready.",
+  "b2": "And this time, it keeps every rule.",
+  "e1": "Agnes. Say it once. It's in the plan."
+}

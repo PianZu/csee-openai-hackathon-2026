@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agnes · Hook pitch</title>
+<!--
+  Slides of the hook pitch (video 3), timed by the narrator. demo/v3/record.py injects the voice manifest
+  (length and word times of every sentence) and calls Pitch.run(from, to); the app demo sits between slide 6 and 7.
+  - data-say="h1 h2": these sentences of voice.json are spoken one after another, then the next slide comes.
+  - data-cue="h1": the element appears when sentence h1 starts; with data-word="Monday" at that word,
+    with data-at="1.5" seconds after the sentence starts. data-rv: appears with the slide.
+  - data-count="99.9": counts up when it appears. ?slide=3 shows slide 3 finished, for design work.
+  Style after the template's pitch (decks/hollis-pitch): dark, one thought per slide, the orb green as the one accent.
+-->
+<style>
+@font-face { font-family: "Geist"; font-weight: 100 900; src: url(../../app/web/fonts/geist-normal-latin.woff2) format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-weight: 100 900; src: url(../../app/web/fonts/geist-mono-normal-latin.woff2) format("woff2"); }
+:root { --dark: #0b0b0c; --light: #f3f2ec; --ink: #f5f5f7; --grey: #8b8b90; --line: #2a2a2d; --green: #3ccb6a; --red: #ff5a4f;
+  --ink-light: #18191a; --grey-light: #75766f; --ease: cubic-bezier(.16, 1, .3, 1); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--dark); overflow: hidden; color: var(--ink); font-family: "Geist", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; transition: background-color .8s ease; cursor: none; }
+body.on-light { background: var(--light); }
+.deck { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.slide { position: absolute; inset: 0; overflow: hidden; background: var(--dark); opacity: 0; visibility: hidden;
+  transition: opacity .8s ease, visibility 0s linear .8s; }
+.slide.light { background: var(--light); color: var(--ink-light); --grey: var(--grey-light); --line: #dad8cf; }
+.slide.active { opacity: 1; visibility: visible; transition: opacity .8s ease; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+.h-xxl { font-size: 210px; line-height: .95; font-weight: 600; letter-spacing: -.055em; }
+.h-xl { font-size: 136px; line-height: 1.02; font-weight: 600; letter-spacing: -.045em; }
+.h-l { font-size: 96px; line-height: 1.05; font-weight: 600; letter-spacing: -.04em; }
+.lede { font-size: 46px; line-height: 1.3; font-weight: 500; letter-spacing: -.02em; }
+.label { font-size: 30px; font-weight: 500; color: var(--grey); letter-spacing: -.01em; }
+.grey { color: var(--grey); } .green { color: var(--green); } .red { color: var(--red); }
+.num { font-variant-numeric: tabular-nums; }
+.center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+[data-rv], [data-cue] { opacity: 0; transform: translateY(34px); filter: blur(14px); }
+.on [data-rv], [data-cue].in { opacity: 1; transform: none; filter: blur(0);
+  transition: opacity 1s var(--ease), transform 1.2s var(--ease), filter 1s var(--ease); }
+.orb { width: 150px; height: 150px; border-radius: 50%; margin-bottom: 56px;
+  background: radial-gradient(circle at 34% 28%, #f1fff0 0 6%, #8ee59a 22%, #2fae55 52%, #11733a 82%, #0b5129 100%);
+  box-shadow: 0 40px 80px -24px rgba(17, 115, 58, .6), inset 0 -14px 28px rgba(0, 0, 0, .2); }
+
+/* 1 hook */
+.s-hook .lede { margin-top: 64px; }
+/* 2 the turn */
+.s-turn .stack { position: absolute; left: 180px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.s-turn .h-xl.red { margin-top: 40px; }
+/* 3 the PDF it never read */
+.s-pdf .txt { position: absolute; left: 160px; top: 150px; width: 980px; }
+.s-pdf .h-l { margin-top: 26px; }
+.s-pdf .lede { margin-top: 18px; }
+.s-pdf .page { position: absolute; right: 170px; top: 110px; width: 520px; height: 690px; border-radius: 18px; overflow: hidden; background: #fff;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 60px 140px -40px rgba(0,0,0,.9); }
+.s-pdf .page img { width: 100%; display: block; }
+.s-pdf .page[data-cue] { transform: translateY(80px) rotate(5deg) scale(.94); }
+.s-pdf .page.in { transform: rotate(2.5deg); transition-duration: 1s, 1.6s, 1s; }
+.s-pdf .unread { position: absolute; right: 150px; top: 760px; padding: 14px 24px; border-radius: 999px; background: var(--red); color: #fff;
+  font-size: 30px; font-weight: 600; letter-spacing: -.01em; }
+.s-pdf .bars { position: absolute; left: 160px; right: 860px; bottom: 140px; display: grid; gap: 34px; }
+.s-pdf .bar span { display: block; font-size: 30px; color: var(--grey); font-weight: 500; margin-bottom: 12px; }
+.s-pdf .track { height: 86px; position: relative; }
+.s-pdf .fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); border-radius: 18px; background: #2a2a2e; transform: scaleX(0); transform-origin: left; }
+.s-pdf .fill.need { background: var(--green); }
+.s-pdf .track b { position: absolute; left: 28px; top: 50%; translate: 0 -50%; font-size: 44px; font-weight: 600; letter-spacing: -.02em; opacity: 0; }
+.s-pdf .fill.need + b { color: #06240f; }
+.s-pdf .in .fill { transform: scaleX(1); transition: transform 1.4s var(--ease) .1s; }
+.s-pdf .in .track b { opacity: 1; transition: opacity .6s ease .8s; }
+/* 4 everywhere */
+.s-five .head { position: absolute; left: 160px; top: 150px; }
+.s-five .tiles { position: absolute; left: 160px; right: 160px; bottom: 170px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.s-five .tiles > div { height: 330px; border-radius: 28px; background: #161618; box-shadow: inset 0 0 0 1px var(--line); padding: 38px;
+  display: flex; flex-direction: column; justify-content: space-between; }
+.s-five .tiles span { font-size: 32px; color: var(--grey); font-weight: 500; }
+.s-five .tiles b { font-size: 62px; line-height: 1.05; font-weight: 600; letter-spacing: -.035em; }
+/* 5 the risk */
+.s-risk .stack { position: absolute; left: 180px; right: 180px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+.s-risk .lede { margin-top: 50px; }
+/* 6 the name */
+.s-name .h-xxl { margin-bottom: 44px; }
+.s-name .lede + .lede { margin-top: 8px; }
+/* 7 trust */
+.s-trust .stack { position: absolute; left: 180px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 30px; }
+/* 8 result */
+.s-result .huge { font-size: 330px; line-height: 1; font-weight: 600; letter-spacing: -.06em; }
+.s-result .lede { margin-top: 30px; }
+/* 9 back */
+.s-back .lede { margin-top: 44px; }
+.s-back .h-l { margin-top: 110px; }
+/* 10 end */
+.s-end .lede { margin-top: 40px; }
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+  <!-- 1 Hook: one morning, one plan -->
+  <section class="slide s-hook" data-say="h1" data-lead="700">
+    <div class="center">
+      <h1 class="h-xl" data-cue="h1">Monday, 4 January.</h1>
+      <h1 class="h-xl grey" data-cue="h1" data-word="7">7:00 a.m.</h1>
+      <p class="lede" data-cue="h1" data-word="purchase">The purchase plan for the next 13 weeks is ready.</p>
+    </div>
+  </section>
+
+  <!-- 2 The turn -->
+  <section class="slide s-turn" data-say="h2">
+    <div class="stack">
+      <h1 class="h-xl" data-cue="h2" data-word="cheap">Cheap.</h1>
+      <h1 class="h-xl" data-cue="h2" data-word="time">On time.</h1>
+      <h1 class="h-xl red" data-cue="h2" data-word="breaks">It breaks the policy.</h1>
+    </div>
+  </section>
+
+  <!-- 3 The PDF it never read -->
+  <section class="slide s-pdf" data-say="h3">
+    <div class="txt">
+      <p class="label" data-cue="h3" data-word="purchasing">Purchasing policy 2027</p>
+      <h2 class="h-l" data-cue="h3" data-word="28">28 days of stock</h2>
+      <p class="lede grey" data-cue="h3" data-word="every">for every pantry product.</p>
+    </div>
+    <div class="page" data-cue="h3" data-word="PDF"><img src="img/purchasing_policy_2027.pdf.png" alt="Page 1 of the purchasing policy"></div>
+    <div class="unread" data-cue="h3" data-word="never">Never read by the plan</div>
+    <div class="bars">
+      <div class="bar" data-cue="h3" data-word="7,400"><span>Jasmine rice the plan orders</span><div class="track"><div class="fill" style="--w:64.5%"></div><b class="num">7,414</b></div></div>
+      <div class="bar" data-cue="h3" data-word="11,500"><span>What the policy needs</span><div class="track"><div class="fill need" style="--w:100%"></div><b class="num">11,502</b></div></div>
+    </div>
+  </section>
+
+  <!-- 4 Not a one-off -->
+  <section class="slide s-five" data-say="p1">
+    <h2 class="h-l head" data-cue="p1" data-word="planner">Every planner knows these rules.<br><span class="grey" data-cue="p1" data-word="system">The planning system doesn't.</span></h2>
+    <div class="tiles">
+      <div data-cue="p1" data-word="thirty"><span>Drinks</span><b>30 days<br>of stock</b></div>
+      <div data-cue="p1" data-word="supplier"><span>A supplier</span><b>closed for<br>two weeks</b></div>
+      <div data-cue="p1" data-word="warehouse"><span>A warehouse</span><b>at 40 %<br>capacity</b></div>
+    </div>
+  </section>
+
+  <!-- 5 The risk -->
+  <section class="slide s-risk" data-say="p2">
+    <div class="stack">
+      <h2 class="h-l grey" data-cue="p2">An AI can read them.</h2>
+      <h2 class="h-l" data-cue="p2" data-word="quietly">A plan that quietly breaks a rule<br>is worse than no plan.</h2>
+      <p class="lede green" data-cue="p2" data-word="right">It has to be right. And prove it.</p>
+    </div>
+  </section>
+
+  <!-- 6 The name: it gets light -->
+  <section class="slide light s-name" data-say="n1" data-hold="400">
+    <div class="center">
+      <div class="orb" data-cue="n1" data-word="Agnes"></div>
+      <h1 class="h-xxl" data-cue="n1" data-word="Agnes">Agnes</h1>
+      <p class="lede grey" data-cue="n1" data-word="Say">Say a rule once, in plain words.</p>
+      <p class="lede" data-cue="n1" data-word="nothing">Nothing goes live until you approve.</p>
+    </div>
+  </section>
+
+  <!-- the app demo goes here -->
+
+  <!-- 7 Why you can trust it -->
+  <section class="slide s-trust" data-say="t1">
+    <div class="stack">
+      <h2 class="h-l" data-cue="t1">Rules are data. Never code.</h2>
+      <h2 class="h-l" data-cue="t1" data-word="Same">Same rules, same plan.</h2>
+      <h2 class="h-l grey" data-cue="t1" data-word="unclear">Data unclear? It asks.</h2>
+    </div>
+  </section>
+
+  <!-- 8 The result -->
+  <section class="slide light s-result" data-say="r1">
+    <div class="center">
+      <div class="huge num" data-cue="r1" data-word="ninety" data-count="99.9" data-suf=" %">0 %</div>
+      <p class="lede grey" data-cue="r1" data-word="seventeen">17 test cases · all five levels</p>
+    </div>
+  </section>
+
+  <!-- 9 Back to the start -->
+  <section class="slide s-back" data-say="b1 b2" data-hold="900">
+    <div class="center">
+      <h1 class="h-xl" data-cue="b1">Monday, 4 January.</h1>
+      <p class="lede grey" data-cue="b1" data-word="7">7:00 a.m. The plan is ready.</p>
+      <h2 class="h-l green" data-cue="b2">This time, it keeps every rule.</h2>
+    </div>
+  </section>
+
+  <!-- 10 End -->
+  <section class="slide s-end" data-say="e1" data-hold="2600">
+    <div class="center">
+      <div class="orb" data-cue="e1"></div>
+      <h1 class="h-xxl" data-cue="e1">Agnes</h1>
+      <p class="lede grey" data-cue="e1" data-word="Say">Say it once. It's in the plan.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const deck = document.getElementById("deck");
+const slides = [...deck.querySelectorAll(":scope > .slide")];
+const GAP = 340;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const norm = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+function fit() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); deck.style.transform = `scale(${k}) translate(-50%, -50%)`; }
+addEventListener("resize", fit); fit();
+
+function go(i) {
+  if (slides.some((s) => s.classList.contains("active"))) window.__ev?.push([Date.now() / 1000, "whoosh"]);
+  slides.forEach((s, n) => s.classList.toggle("active", n === i));
+  requestAnimationFrame(() => slides[i].classList.add("on"));
+  document.body.classList.toggle("on-light", slides[i].classList.contains("light"));
+}
+function countUp(el) {
+  const to = Number(el.dataset.count), suf = el.dataset.suf || "", t0 = performance.now(), ms = 1700, dec = String(to).includes(".") ? 1 : 0;
+  const step = (now) => { const p = Math.min(1, (now - t0) / ms), e = 1 - (1 - p) ** 4; el.textContent = (to * e).toFixed(dec) + suf; if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function show(el) { el.classList.add("in"); if (el.dataset.count) countUp(el); }
+
+window.Pitch = {
+  // Play slides a..b (1-based) in the narrator's time; returns when each sentence started (ms from the call).
+  async run(a, b) {
+    const M = window.MANIFEST, said = [], t0 = performance.now();
+    for (let i = a - 1; i < b; i++) {
+      const s = slides[i];
+      go(i);
+      await sleep(Number(s.dataset.lead || 600));
+      for (const id of s.dataset.say.split(" ")) {
+        said.push({ id, t: performance.now() - t0 });
+        s.querySelectorAll(`[data-cue~="${id}"]`).forEach((el) => {
+          const w = el.dataset.word ? M[id].words.find((x) => norm(x.w).startsWith(norm(el.dataset.word)))?.s : undefined;
+          if (el.dataset.word && w === undefined) console.warn("word not found", id, el.dataset.word);
+          setTimeout(() => show(el), Math.max(0, (w ?? Number(el.dataset.at || 0)) * 1000 - 120));
+        });
+        await sleep(M[id].dur * 1000 + GAP);
+      }
+      await sleep(Number(s.dataset.hold || 500));
+    }
+    return { said, total: performance.now() - t0 };
+  },
+  dark: (n) => !slides[n - 1].classList.contains("light"),
+};
+// ?slide=3 shows slide 3 finished
+const only = new URLSearchParams(location.search).get("slide");
+if (only) { go(Number(only) - 1); slides[Number(only) - 1].querySelectorAll("[data-cue]").forEach(show); }
+</script>
+</body>
+</html>

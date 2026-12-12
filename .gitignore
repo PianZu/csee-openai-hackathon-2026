@@ -28,3 +28,5 @@ report.json
 .DS_Store
 Thumbs.db
 __MACOSX/
+demo/build/
+demo/out/

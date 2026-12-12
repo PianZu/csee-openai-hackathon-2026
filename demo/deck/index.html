@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agnes · Pitch</title>
+<!--
+  Pitch slides for the demo videos, in the calm keynote style of hackathon_template/decks/hollis-pitch:
+  one thought per slide, Geist, soft reveals. Keys: arrows, space, click. #3 opens slide 3.
+  ?rec: no slide is shown until the recorder calls Deck.go(n), so every slide is recorded from its first frame.
+-->
+<style>
+@font-face { font-family: "Geist"; font-weight: 100 900; font-display: block; src: url(../../app/web/fonts/geist-normal-latin.woff2) format("woff2"); }
+:root {
+  --light: #f5f5f7; --dark: #000;
+  --ink: #1d1d1f; --grey: #86868b; --line: #d2d2d7;
+  --green: #1b8a4c; --blue: #2f5bea;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--light); overflow: hidden; font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; transition: background-color .6s ease; }
+body.on-dark { background: var(--dark); }
+
+.deck { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.slide { position: absolute; inset: 0; overflow: hidden; background: var(--light); color: var(--ink);
+  opacity: 0; visibility: hidden; transition: opacity .55s ease, visibility 0s linear .55s; }
+.slide.dark { background: var(--dark); color: #f5f5f7; --line: #2c2c2e; --green: #45c27e; --blue: #6f8fff; }
+.slide.active { opacity: 1; visibility: visible; transition: opacity .55s ease; }
+
+h1, h2, p { margin: 0; }
+.h-xl { font-size: 132px; line-height: 1.02; font-weight: 600; letter-spacing: -.045em; }
+.h-l  { font-size: 96px;  line-height: 1.04; font-weight: 600; letter-spacing: -.04em; }
+.grey { color: var(--grey); }
+.lede { font-size: 40px; line-height: 1.3; font-weight: 500; letter-spacing: -.02em; }
+.huge { font-size: 340px; line-height: .9; font-weight: 600; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+.l { display: block; }
+.note { position: absolute; left: 120px; bottom: 64px; font-size: 22px; color: var(--grey); }
+.center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+
+[data-rv] { opacity: 0; transform: translateY(34px); filter: blur(12px); }
+.on [data-rv] { opacity: 1; transform: none; filter: blur(0);
+  transition: opacity 1s var(--ease), transform 1.2s var(--ease), filter 1s var(--ease);
+  transition-delay: calc(var(--i, 0) * 140ms + 150ms); }
+
+.mark { display: inline-flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 600; letter-spacing: -.02em; }
+.logo { width: 46px; height: 46px; border-radius: 13px; background: var(--ink); color: var(--light); display: grid; place-items: center;
+  font-size: 26px; font-weight: 650; letter-spacing: -.02em; }
+.dark .logo { background: #f5f5f7; color: #000; }
+
+/* product frame with a still of the app */
+.frame { position: absolute; border-radius: 30px; overflow: hidden; background: #fff;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 50px 120px -40px rgba(0,0,0,.45); }
+.frame img { display: block; width: 150%; margin-left: -25%; height: auto; }
+.s-cover .frame img { margin-top: -8px; }
+.frame[data-rv] { transform: translateY(120px) scale(.96); filter: none; }
+.on .frame[data-rv] { transform: none; transition-duration: 1s, 1.6s, 0s; }
+
+/* 1 cover */
+.s-cover .top { position: absolute; left: 0; right: 0; top: 120px; text-align: center; }
+.s-cover h1 { margin-top: 46px; }
+.s-cover .lede { margin-top: 28px; }
+.s-cover .frame { left: 360px; top: 590px; width: 1200px; height: 675px; }
+
+/* 2 problem: three rules and where they live */
+.s-problem h2 { position: absolute; left: 160px; top: 160px; }
+.quotes { position: absolute; left: 160px; right: 160px; top: 600px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+.quotes div { padding: 0 48px; border-left: 1px solid var(--line); }
+.quotes div:first-child { padding-left: 0; border-left: 0; }
+.quotes b { display: block; font-size: 44px; line-height: 1.2; font-weight: 600; letter-spacing: -.025em; }
+.quotes span { display: block; margin-top: 22px; font-size: 28px; color: var(--grey); }
+
+/* 4 how: five steps */
+.s-how h2 { position: absolute; left: 160px; top: 160px; }
+.flow { position: absolute; left: 160px; right: 160px; top: 560px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 28px; }
+.flow > div { position: relative; padding-top: 52px; }
+.flow > div::before { content: ""; position: absolute; left: 0; right: -28px; top: 11px; height: 3px; background: var(--line); }
+.flow > div:last-child::before { right: 0; }
+.flow i { position: absolute; left: 0; top: 0; width: 25px; height: 25px; border-radius: 50%; background: var(--dark); box-shadow: inset 0 0 0 3px #f5f5f7; }
+.flow > div:last-child i { background: var(--green); box-shadow: none; }
+.flow b { display: block; font-size: 40px; font-weight: 600; letter-spacing: -.025em; line-height: 1.15; }
+.flow span { display: block; margin-top: 14px; font-size: 26px; line-height: 1.35; color: var(--grey); }
+
+/* 5 trust: four promises */
+.s-trust h2 { position: absolute; left: 160px; top: 160px; }
+.promises { position: absolute; left: 160px; right: 160px; top: 470px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 70px 120px; }
+.promises > div { display: grid; grid-template-columns: 56px 1fr; gap: 26px; align-items: start; }
+.promises svg { width: 56px; height: 56px; color: var(--green); }
+.promises b { display: block; font-size: 46px; font-weight: 600; letter-spacing: -.03em; line-height: 1.15; }
+.promises span { display: block; margin-top: 12px; font-size: 28px; line-height: 1.35; color: var(--grey); }
+
+/* 6 results */
+.s-results .center { justify-content: flex-start; padding-top: 150px; }
+.s-results .lede { margin-top: 30px; font-size: 52px; }
+.facts { position: absolute; left: 260px; right: 260px; bottom: 150px; display: grid; grid-template-columns: repeat(3, 1fr); }
+.facts div { padding: 0 40px; border-left: 1px solid var(--line); }
+.facts div:first-child { border-left: 0; }
+.facts b { display: block; font-size: 72px; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.facts span { display: block; margin-top: 6px; font-size: 28px; color: var(--grey); }
+
+/* 7 close */
+.s-close .lede { margin-top: 30px; font-size: 52px; }
+.s-close .foot { position: absolute; left: 0; right: 0; bottom: 90px; text-align: center; font-size: 28px; color: var(--grey); }
+.s-close .foot .mark { color: var(--ink); margin-bottom: 18px; }
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+  <section class="slide s-cover" data-label="Cover">
+    <div class="top">
+      <div class="mark" data-rv><span class="logo">A</span>Agnes</div>
+      <h1 class="h-xl" data-rv>Agnes learns your rules.</h1>
+      <p class="lede grey" data-rv>Tell the AI supply chain planner a rule in plain words. It plans with it, and shows its work.</p>
+    </div>
+    <div class="frame" data-rv><img src="shots/live.png" alt="Agnes working, its steps live in the chat"></div>
+  </section>
+
+  <section class="slide dark s-problem" data-label="Problem">
+    <h2 class="h-l"><span class="l" data-rv>Every plan follows rules</span><span class="l grey" data-rv>nobody wrote into the system.</span></h2>
+    <div class="quotes">
+      <div data-rv><b>“Keep 30 days of stock for all drinks.”</b><span>said in a meeting</span></div>
+      <div data-rv><b>“Our plant is closed from 25 January to 7 February.”</b><span>buried in an email thread</span></div>
+      <div data-rv><b>“Hamburg runs at 40 % in weeks 7 to 10.”</b><span>somewhere in a PDF</span></div>
+    </div>
+  </section>
+
+  <section class="slide s-risk" data-label="Risk">
+    <div class="center">
+      <h2 class="h-l"><span class="l" data-rv>A plan that quietly breaks a rule</span><span class="l grey" data-rv>is worse than no plan.</span></h2>
+    </div>
+  </section>
+
+  <section class="slide dark s-how" data-label="How">
+    <h2 class="h-l"><span class="l" data-rv>Say it once.</span><span class="l grey" data-rv>Agnes turns it into data.</span></h2>
+    <div class="flow">
+      <div data-rv><i></i><b>You say it</b><span>A sentence, an email, a PDF or a table.</span></div>
+      <div data-rv><i></i><b>It becomes data</b><span>Built from general parts. No generated code.</span></div>
+      <div data-rv><i></i><b>Code checks it</b><span>Names become ids. Missing values and conflicts surface.</span></div>
+      <div data-rv><i></i><b>The solver plans</b><span>The cheapest plan that obeys every rule.</span></div>
+      <div data-rv><i></i><b>You approve</b><span>Until then, the live plan does not change.</span></div>
+    </div>
+  </section>
+
+  <section class="slide s-trust" data-label="Trust">
+    <h2 class="h-l" data-rv>Why you can trust it.</h2>
+    <div class="promises">
+      <div data-rv><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.3 3 3 6-6.6"/></svg><div><b>Rules are data, never code.</b><span>Each rule is a stored entry you can read.</span></div></div>
+      <div data-rv><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.3 3 3 6-6.6"/></svg><div><b>Same rules, same plan.</b><span>A deterministic solver with a fixed budget.</span></div></div>
+      <div data-rv><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.3 3 3 6-6.6"/></svg><div><b>It asks instead of guessing.</b><span>Unclear rules, conflicts and missing data come back as questions.</span></div></div>
+      <div data-rv><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.3 3 3 6-6.6"/></svg><div><b>Nothing goes live without you.</b><span>Every step is open to check before you approve.</span></div></div>
+    </div>
+  </section>
+
+  <section class="slide dark s-results" data-label="Results">
+    <div class="center">
+      <div class="huge" data-rv><span data-count="99.9" data-dec="1">99.9</span>%</div>
+      <p class="lede" data-rv>on all 17 example cases, from simple rules to missing data.</p>
+    </div>
+    <div class="facts">
+      <div data-rv><b>32 of 33</b><span>turns at full points</span></div>
+      <div data-rv><b>5 of 5</b><span>difficulty levels</span></div>
+      <div data-rv><b>4 CPUs</b><span>6 GB, as in the final test</span></div>
+    </div>
+    <p class="note" data-rv>Score 0.9994, production service in Docker, no solver cache</p>
+  </section>
+
+  <section class="slide s-close" data-label="Close">
+    <div class="center">
+      <h1 class="h-xl" data-rv>Rules in plain words.</h1>
+      <p class="lede grey" data-rv>Plans you can check.</p>
+    </div>
+    <div class="foot" data-rv><div class="mark"><span class="logo">A</span>Agnes</div><div>Spherecast challenge · CSEE × OpenAI Hackathon, Munich 2026</div></div>
+  </section>
+
+</main>
+<script>
+(() => {
+  const deck = document.getElementById('deck');
+  const slides = [...deck.querySelectorAll('.slide')];
+  const rec = new URLSearchParams(location.search).has('rec');
+  let cur = -1;
+  slides.forEach(s => s.querySelectorAll('[data-rv]').forEach((el, i) => el.style.setProperty('--i', i)));
+  function fit() {
+    const v = document.documentElement, k = Math.min(v.clientWidth / 1920, v.clientHeight / 1080);
+    deck.style.transform = `scale(${k}) translate(-50%, -50%)`;
+  }
+  addEventListener('resize', fit); fit();
+  const fmt = (v, dec) => v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  function countUp(el) {
+    const to = parseFloat(el.dataset.count), dec = +(el.dataset.dec || 0);
+    const t0 = performance.now() + 400, dur = 1800;
+    const tick = t => {
+      const p = Math.min(1, Math.max(0, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 4);
+      el.textContent = fmt(to * e, dec);
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  function go(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    if (i === cur) return;
+    if (slides[cur]) slides[cur].classList.remove('active', 'on');
+    const next = slides[i];
+    next.classList.add('active');
+    void next.offsetWidth;
+    requestAnimationFrame(() => next.classList.add('on'));
+    next.querySelectorAll('[data-count]').forEach(countUp);
+    document.body.classList.toggle('on-dark', next.classList.contains('dark'));
+    cur = i;
+    if (!rec) history.replaceState(null, '', '#' + (i + 1));
+  }
+  window.Deck = { go: n => go(n - 1), dark: n => slides[n - 1].classList.contains('dark') };
+  addEventListener('keydown', e => {
+    if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) go(cur + 1);
+    if (['ArrowLeft', 'Backspace', 'PageUp'].includes(e.key)) go(cur - 1);
+  });
+  addEventListener('click', e => go(cur + (e.clientX < innerWidth * .3 ? -1 : 1)));
+  if (!rec) go((parseInt(location.hash.slice(1)) || 1) - 1);
+})();
+</script>
+</body>
+</html>
