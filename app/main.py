@@ -69,7 +69,7 @@ class MessageIn(pydantic.BaseModel):
 
 
 class RunIn(pydantic.BaseModel):
-    run_id: int
+    run_id: int | None = None
 
 
 class ProposeIn(pydantic.BaseModel):

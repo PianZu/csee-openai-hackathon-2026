@@ -74,8 +74,9 @@ def test_a_stale_run_id_changes_nothing(proposed) -> None:
     client, run_id = proposed
     plan, rules = client.get("/plan").json(), client.get("/rules").json()
     for path in ("/ui/approve", "/ui/discard"):
-        response = client.post(path, json={"run_id": run_id + 1})
-        assert response.status_code == 409 and response.json() == STALE
+        for body in ({"run_id": run_id + 1}, {"run_id": None}, {}):
+            response = client.post(path, json=body)
+            assert response.status_code == 409 and response.json() == STALE
     assert client.get("/plan").json() == plan and client.get("/rules").json() == rules
     assert client.get("/ui/state").json()["pending"]["run_id"] == run_id
 
