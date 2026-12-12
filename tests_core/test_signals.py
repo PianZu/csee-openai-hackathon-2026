@@ -1,7 +1,7 @@
 """Bonus track B, step 1: reading the outside world and checking the model's judgement (no model calls)."""
 
 from app import config, dataset
-from app.signals import assess, sources
+from app.signals import assess, inquiries, sources
 
 SETTINGS = config.load()
 DATA = dataset.load(str(SETTINGS.db_path))
@@ -132,8 +132,6 @@ def test_the_assessor_sends_catalog_candidates_and_news() -> None:
 
 # Step 2: inquiry drafts --------------------------------------------------------------------------
 
-from app.signals import inquiries  # noqa: E402  pylint: disable=wrong-import-position
-
 
 def _coconut(**changes) -> assess.Assessment:
     return assess.check(COCONUT, _reading(**changes), assess.Matches(), DATA)
@@ -164,7 +162,7 @@ def test_drafts_carry_the_facts_and_are_never_sent() -> None:
         {"SupplierId": 1, "ProductId": 13, "WarehouseId": 1, "OrderWeek": 1, "Quantity": 9999},
     ]
     drafts = inquiries.drafts(_coconut(), DATA, orders)
-    assert [draft.supplier for draft in drafts][0] == "Lotavana Foods"
+    assert drafts[0].supplier == "Lotavana Foods"
     assert all(draft.status == "draft" for draft in drafts)
     lotavana = drafts[0]
     assert "about 1,500 units" in lotavana.text  # only the affected products, not Jasmine Rice

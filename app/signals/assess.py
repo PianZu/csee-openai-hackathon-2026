@@ -240,7 +240,6 @@ def check(news: News, reading: Reading, matches: Matches, data: dict) -> Assessm
         notes.append(f"'{name}' is not in our data and was left out.")
     relevance = reading.relevance
     start: datetime.date = data["planning_start"]
-    end = start + datetime.timedelta(days=7 * len(data["weeks"]) - 1)
     from_date, to_date = _date(reading.from_date), _date(reading.to_date)
     if (reading.from_date and from_date is None) or (reading.to_date and to_date is None):
         notes.append("A date of the model was not a valid date and was ignored.")

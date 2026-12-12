@@ -113,6 +113,56 @@ def create_app(settings: config.Settings | None = None, start: bool = True) -> f
             except KeyError as error:
                 raise fastapi.HTTPException(404, f"No finding {finding_id}.") from error
 
+    # Bonus track B: from an outside signal to a rule. Reading news and replies changes nothing;
+    # a candidate from a reply becomes active only through POST /approve.
+
+    @app.get("/signals/news")
+    def signal_news() -> dict:
+        with state.lock:
+            return state.signal_news()
+
+    @app.post("/signals/news/{news_id}/assess")
+    def assess_news(news_id: str) -> dict:
+        with state.lock:
+            try:
+                return state.assess_news(news_id)
+            except KeyError as error:
+                raise fastapi.HTTPException(404, f"No news item {news_id}.") from error
+
+    @app.get("/signals/replies")
+    def signal_replies() -> dict:
+        with state.lock:
+            return state.supplier_replies()
+
+    @app.post("/signals/replies/{reply_id}/read")
+    def read_reply(reply_id: str) -> dict:
+        with state.lock:
+            try:
+                return state.read_reply(reply_id)
+            except KeyError as error:
+                raise fastapi.HTTPException(404, f"No supplier reply {reply_id}.") from error
+
+    @app.post("/signals/candidates/{candidate_id}/propose")
+    def propose_candidate(candidate_id: str) -> dict:
+        ready()
+        with state.lock:
+            try:
+                return state.propose_candidate(candidate_id)
+            except KeyError as error:
+                raise fastapi.HTTPException(404, f"No candidate {candidate_id}. Read its reply first.") from error
+            except Exception:  # noqa: BLE001 - always answer with a valid reply.
+                LOGGER.exception("Proposing a candidate failed")
+                state.pending = None
+                return {"type": "decline", "text": "An internal error stopped me from proposing this rule. No rule was changed."}
+
+    @app.post("/signals/candidates/{candidate_id}/reject")
+    def reject_candidate(candidate_id: str) -> dict:
+        with state.lock:
+            try:
+                return state.reject_candidate(candidate_id)
+            except KeyError as error:
+                raise fastapi.HTTPException(404, f"No candidate {candidate_id}. Read its reply first.") from error
+
     return app
 
 

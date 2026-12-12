@@ -14,6 +14,8 @@ from app import config, data_audit, dataset, explain, ingest, llm, understand, v
 from app.mining import discover as mining
 from app.planning import model as plan_model
 from app.rules import engine, kinds, resolve, schema
+from app.signals import assess as news_assess
+from app.signals import inquiries
 from app.signals import replies as supplier_replies
 from app.signals import sources as signal_sources
 
@@ -75,6 +77,8 @@ class Agent:
         self._message_started = 0.0
         self.mining = self._load_mining()
         self.rejected_findings: set[str] = set()
+        self.news = self._load_news()
+        self.assessments: dict[str, news_assess.Assessment] = {}
         self.replies = self._load_replies()
         self.reply_results: dict[str, supplier_replies.ReplyResult] = {}
         self.rejected_candidates: set[str] = set()
@@ -120,6 +124,14 @@ class Agent:
             return None
         LOGGER.info("Planner log: %d findings, %d one-offs", len(result.discoveries), len(result.one_offs))
         return result
+
+    def _load_news(self) -> dict[str, signal_sources.News]:
+        """Read the news items once. Without the folder, the news are simply off."""
+        try:
+            return {news.id: news for news in signal_sources.load_news()}
+        except Exception:  # noqa: BLE001 - the bonus track must never stop the service.
+            LOGGER.exception("The news items could not be read")
+            return {}
 
     def _load_replies(self) -> dict[str, signal_sources.Reply]:
         """Read the prepared supplier replies once. Without the folder, the replies are simply off."""
@@ -328,6 +340,41 @@ class Agent:
             self.pending = None
         self.rejected_findings.add(finding_id)
         return {"type": "rejected", "text": f"I will not propose '{found.title}' again. No rule was changed."}
+
+    # News and inquiry drafts (bonus track B) ---------------------------------------------------
+    # Reading news changes nothing: no rule, no plan, no proposal. Drafts are never sent.
+
+    def _news_view(self, news_id: str) -> dict:
+        news = self.news[news_id]
+        view = {"id": news.id, "title": news.title, "source": news.source, "text": news.text, "assessed": False}
+        found = self.assessments.get(news_id)
+        if found is not None:
+            view.update(
+                assessed=True,
+                assessment=found.model_dump(mode="json", exclude={"id", "title", "source"}),
+                drafts=[draft.model_dump(mode="json") for draft in inquiries.drafts(found, self.data, self.orders)],
+            )
+        return view
+
+    def signal_news(self) -> dict:
+        order = {"affects_plan": 0, "watch": 1, "not_relevant": 2}
+        ids = sorted(
+            self.news,
+            key=lambda news_id: (order[self.assessments[news_id].relevance] if news_id in self.assessments else 3, news_id),
+        )
+        return {"news": [self._news_view(news_id) for news_id in ids]}
+
+    def assess_news(self, news_id: str) -> dict:
+        """Judge one news item (one model call, cached) and draft the inquiries it calls for."""
+        news = self.news[news_id]
+        if news_id not in self.assessments:
+            customers = signal_sources.load_retailers(self.settings.db_path)
+            try:
+                self.assessments[news_id] = news_assess.Assessor(self.client, self.data, customers).assess(news)
+            except llm.LlmError as error:
+                LOGGER.error("Assessing the news %s failed: %s", news_id, error)
+                return {"type": "question", "text": "I could not read the news item because the language model did not answer. Please try again."}
+        return self._news_view(news_id)
 
     # Supplier replies (bonus track B) ---------------------------------------------------------
     # Like a finding: a candidate from a reply is never active by itself. propose_candidate runs
