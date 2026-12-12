@@ -75,6 +75,23 @@ def test_forcing_a_lane_with_a_wrong_price_reports_bad_value() -> None:
     assert "Castorella Alimentos" in issues[0].message and "195" in issues[0].message
 
 
+@pytest.mark.parametrize(("weeks", "reported"), [({"from_week": 3}, True), ({"weeks": [3, 4]}, False)])
+def test_a_block_until_the_end_reports_a_remaining_lane_without_lead_time(weeks: dict, reported: bool) -> None:
+    rule = schema.Rule.model_validate(
+        {
+            "kind": "order_limit",
+            "products": {"names": ["Body Lotion 250 ml"]},
+            "suppliers": {"names": ["Brenkhof Produktion"]},
+            "weeks": weeks,
+            "params": {"max_units": 0},
+        }
+    )
+    issues = engine.compile_rules(test_golden.DATA, [("R1", rule)]).issues("R1")
+    assert [issue.code for issue in issues] == (["missing_value"] if reported else [])
+    if reported:
+        assert "Wiszelka Partners" in issues[0].message and "lead time" in issues[0].message
+
+
 def test_a_country_that_matches_only_through_a_missing_country_reports_the_gap() -> None:
     rule = schema.Rule.model_validate(
         {"kind": "order_limit", "suppliers": {"countries": ["Vietnam"]}, "weeks": {"to_week": 4}, "params": {"max_units": 0}}

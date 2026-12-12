@@ -191,7 +191,7 @@ def compile_order_limit(rule: schema.Rule, resolver: resolve.Resolver) -> Compil
             for week in weeks:
                 if dataset.line_exists(data, supplier_id, product_id, week):
                     items.append([supplier_id, product_id, warehouse_id, week, maximum, threshold])
-    if maximum == 0 and set(weeks) == set(data["weeks"]):
+    if maximum == 0 and weeks and set(range(min(weeks), max(data["weeks"]) + 1)) <= set(weeks):
         _report_unreachable_products(lanes, resolver, compiled)
     compiled.checks.append({"type": "line_max", "items": items})
     compiled.scope = {"suppliers": suppliers, "products": products, "warehouses": warehouses, "weeks": weeks}
@@ -199,7 +199,7 @@ def compile_order_limit(rule: schema.Rule, resolver: resolve.Resolver) -> Compil
 
 
 def _report_unreachable_products(blocked: list[tuple], resolver: resolve.Resolver, compiled: Compiled) -> None:
-    """Report products whose only remaining suppliers lack a lead time or have a wrong price after a full block."""
+    """Report products whose only remaining suppliers lack a lead time or have a wrong price for the rest of the plan."""
     data = resolver.data
     blocked_set = set(blocked)
     bad_prices = {
