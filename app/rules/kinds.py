@@ -226,13 +226,54 @@ def _filters(rule: schema.Rule, resolver: resolve.Resolver, compiled: Compiled) 
     return filters
 
 
+def _split_each(filters: dict, each: list[str], resolver: resolve.Resolver) -> list[dict]:
+    """Split checker filters into one filter set per group (per week, month, supplier, ...).
+
+    Supplier and product groups keep only values with a supply lane inside the other filters, so a
+    ">=" limit never gets a group that cannot order anything.
+    """
+    data = resolver.data
+    groups = [dict(filters)]
+    for dimension in dict.fromkeys(each):
+        split = []
+        for group in groups:
+            if dimension in ("week", "month"):
+                if "weeks" not in group:
+                    raise RuleValueError(f"This kind of rule cannot hold separately per {dimension}.")
+                buckets: dict = {}
+                for week in group["weeks"] if group["weeks"] is not None else data["weeks"]:
+                    key = week if dimension == "week" else resolver.month_of(week)
+                    buckets.setdefault(key, []).append(week)
+                split += [{**group, "weeks": weeks} for _, weeks in sorted(buckets.items())]
+                continue
+            key = dimension + "s"
+            if key not in group:
+                raise RuleValueError(f"This kind of rule cannot hold separately per {dimension}.")
+            values = group[key] if group[key] is not None else sorted(data[key])
+            if dimension == "supplier":
+                values = [
+                    value for value in values
+                    if any(sid == value and (group.get("products") is None or pid in group["products"])
+                           for sid, pid in data["lanes"])
+                ]
+            elif dimension == "product" and group.get("suppliers") is not None:
+                values = [value for value in values if any(
+                    pid == value and sid in group["suppliers"] for sid, pid in data["lanes"])]
+            split += [{**group, key: [value]} for value in values]
+        groups = split
+    if not groups:
+        raise RuleValueError("The rule covers no order lines after splitting it into groups.")
+    return groups
+
+
 def compile_sum_limit(rule: schema.Rule, resolver: resolve.Resolver) -> Compiled:
     _require(rule, "measure", "value")
     compiled = Compiled()
-    check = {"type": "sum", "measure": rule.params.measure}
-    check.update(_filters(rule, resolver, compiled))
-    check.update({"op": rule.params.op or "<=", "value": rule.params.value, "penalty": rule.params.penalty})
-    compiled.checks.append(check)
+    filters = _filters(rule, resolver, compiled)
+    for group in _split_each(filters, rule.params.each, resolver):
+        check = {"type": "sum", "measure": rule.params.measure, **group}
+        check.update({"op": rule.params.op or "<=", "value": rule.params.value, "penalty": rule.params.penalty})
+        compiled.checks.append(check)
     return compiled
 
 
@@ -258,14 +299,9 @@ def compile_lost_sales_max(rule: schema.Rule, resolver: resolve.Resolver) -> Com
     compiled = Compiled()
     filters = _filters(rule, resolver, compiled)
     value = rule.params.value if rule.params.value is not None else (rule.params.units or 0)
-    check = {
-        "type": "lost_sales_max",
-        "products": filters["products"],
-        "warehouses": filters["warehouses"],
-        "weeks": filters["weeks"],
-        "value": value,
-    }
-    compiled.checks.append(check)
+    base = {key: filters[key] for key in ("products", "warehouses", "weeks")}
+    for group in _split_each(base, rule.params.each, resolver):
+        compiled.checks.append({"type": "lost_sales_max", **group, "value": value})
     return compiled
 
 
@@ -508,7 +544,7 @@ KINDS: dict[str, Kind] = {
             "sum_limit",
             "A limit on the total quantity, spend (euros) or number of orders of the selected order lines, "
             "optionally soft with a penalty per unit above the limit.",
-            "measure, op, value, penalty",
+            "measure, op, value, penalty, each (per week/month/supplier/product/warehouse)",
             compile_sum_limit,
         ),
         Kind(
@@ -521,7 +557,7 @@ KINDS: dict[str, Kind] = {
         Kind(
             "lost_sales_max",
             "At most N units of demand may be lost (0 = never run out) for the selected products/warehouses/weeks.",
-            "value",
+            "value, each (per week/month/product/warehouse)",
             compile_lost_sales_max,
         ),
         Kind(

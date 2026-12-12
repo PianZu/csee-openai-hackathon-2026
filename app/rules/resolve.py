@@ -308,6 +308,11 @@ class Resolver:
         day = datetime.date.fromisoformat(iso_date)
         return (day - self.data["planning_start"]).days // 7 + 1
 
+    def month_of(self, week: int) -> str:
+        """Return the month (YYYY-MM) of a plan week: a week belongs to the month of its Monday."""
+        monday = self.data["planning_start"] + datetime.timedelta(days=7 * (week - 1))
+        return f"{monday.year:04d}-{monday.month:02d}"
+
     def weeks(self, spec: schema.WeekSpec) -> list[int]:
         """Return the plan weeks of a week specification."""
         all_weeks = list(self.data["weeks"])

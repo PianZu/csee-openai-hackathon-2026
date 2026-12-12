@@ -26,10 +26,18 @@ def _signed(value: float) -> str:
 
 def rule_text(rule_id: str, rule: schema.Rule, description: str) -> str:
     """One line that names a rule and its values."""
-    values = {key: value for key, value in rule.params.model_dump().items() if value is not None}
-    value_text = ", ".join(f"{key} {value:g}" if isinstance(value, float) else f"{key} {value}" for key, value in values.items())
+    values = {key: value for key, value in rule.params.model_dump().items() if value not in (None, [])}
+    value_text = ", ".join(_value_text(key, value) for key, value in values.items())
     text = f"{rule_id}: {description or rule.description}"
     return f"{text} ({rule.kind}{'; ' + value_text if value_text else ''})"
+
+
+def _value_text(key: str, value: object) -> str:
+    if isinstance(value, float):
+        return f"{key} {value:g}"
+    if isinstance(value, list):
+        return f"per {' and '.join(map(str, value))}" if key == "each" else f"{key} {', '.join(map(str, value))}"
+    return f"{key} {value}"
 
 
 def _line_key(order: dict) -> tuple[int, int, int, int]:

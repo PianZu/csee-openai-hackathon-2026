@@ -1,0 +1,55 @@
+{
+  "_comment": "Reworded first turns of the example cases. Each variant keeps the meaning, so it must give the same outcome and the same checks as the original case.",
+  "ex-01": [
+    "All our beverages need a safety stock of 30 days.",
+    "pls make sure drinks always have a month of cover - 30 days safety stock"
+  ],
+  "ex-02": [
+    "No orders to Wiszelka Partners during weeks 4-6, they are relocating their production site.",
+    "Wiszelka is moving factories. Block all their orders for weeks four, five and six."
+  ],
+  "ex-03": [
+    "Every warehouse should end each week with no less than 500 units of Olive Oil 500 ml.",
+    "Minimum end-of-week stock for Olive Oil 500 ml: 500 units per warehouse, always."
+  ],
+  "ex-04": [
+    "Brenkhof Produktion orders are only allowed in odd weeks (1, 3, 5, ...). Exception: a product whose stock is below 10 days may be ordered any week.",
+    "We order from Brenkhof Produktion every other week beginning with week 1. If a product has under 10 days of stock, we can order it anyway."
+  ],
+  "ex-05": [
+    "In Munich, snacks need 15 days of safety stock; in Hamburg they need 25 days.",
+    "Safety stock for the snacks category: Hamburg 25 days, Munich 15 days."
+  ],
+  "ex-06": [
+    "Cap total purchase spend for weeks 1-4 at EUR 90,000, not counting drinks.",
+    "The budget for the first four weeks is 90000 euros for all purchases except beverages."
+  ],
+  "ex-07": [
+    "Castorella Alimentos must not get any orders in weeks 2, 3 and 4.",
+    "Pause ordering from Castorella Alimentos from week 2 through week 4."
+  ],
+  "ex-11": [
+    "Products we source from Thailand need 45 days of safety stock. Everything else needs 20 days.",
+    "Safety stock: 45 days for Thai-sourced products, 20 days for the rest."
+  ],
+  "ex-12": [
+    "Snacks should carry 45 days of safety stock.",
+    "Set the safety stock of every snack product to 45 days."
+  ],
+  "ex-13": [
+    "Every single product must have 90 days of safety stock.",
+    "Hold a safety stock of 90 days across the whole range."
+  ],
+  "ex-14": [
+    "Lotavana Foods can deliver at most 3,000 units of coconut products in total this quarter because of a bad coconut harvest. Source the remaining volume from other suppliers, even if they cost more.",
+    "Bad coconut harvest: we only get 3000 coconut product units from Lotavana Foods this quarter. Get the rest from other suppliers, price doesn't matter."
+  ],
+  "ex-15": [
+    "The Hamburg warehouse is being renovated from week 7 to week 10, so only 40 percent of its capacity can be used in those weeks.",
+    "Hamburg capacity drops to 40% during weeks 7-10 because of renovation work."
+  ],
+  "ex-16": [
+    "Jasmine Rice 1 kg and Red Curry Paste 200 g need 20 days of safety stock.",
+    "Set safety stock to 20 days for these two: Red Curry Paste 200 g, Jasmine Rice 1 kg."
+  ]
+}

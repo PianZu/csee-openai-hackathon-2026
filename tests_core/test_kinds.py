@@ -1,0 +1,57 @@
+"""Tests for rule parts that the example cases do not use (no model calls, no long solves)."""
+
+from app import dataset
+from app.planning import model as plan_model
+from app.rules import engine
+from tests_core import test_golden
+
+
+def _checks(rule: dict) -> list[dict]:
+    return test_golden.compile_turn({"R1": rule}).compiled["R1"].checks
+
+
+def test_sum_limit_per_month_follows_the_month_of_each_monday() -> None:
+    checks = _checks(
+        {
+            "kind": "sum_limit",
+            "suppliers": {"names": ["Mekoralis Trading"]},
+            "params": {"measure": "quantity", "op": "<=", "value": 5000, "each": ["month"]},
+        }
+    )
+    assert [check["weeks"] for check in checks] == [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12, 13]]
+    assert all(check["value"] == 5000 and check["suppliers"] == [3] for check in checks)
+
+
+def test_sum_limit_per_week_and_warehouse_gives_one_check_per_pair() -> None:
+    checks = _checks(
+        {
+            "kind": "sum_limit",
+            "suppliers": {"names": ["Brenkhof Produktion"]},
+            "weeks": {"from_week": 2, "to_week": 4},
+            "params": {"measure": "orders", "op": "<=", "value": 1, "each": ["week", "warehouse"]},
+        }
+    )
+    assert sorted((check["weeks"][0], check["warehouses"][0]) for check in checks) == [
+        (week, warehouse) for week in (2, 3, 4) for warehouse in (1, 2)
+    ]
+
+
+def test_per_supplier_groups_skip_suppliers_without_a_lane_for_the_products() -> None:
+    checks = _checks(
+        {
+            "kind": "sum_limit",
+            "products": {"names": ["Coconut Water 500 ml"]},
+            "params": {"measure": "quantity", "op": ">=", "value": 100, "each": ["supplier"]},
+        }
+    )
+    lane_suppliers = sorted(sid for sid, pid in test_golden.DATA["lanes"] if pid == 7)
+    assert [check["suppliers"] for check in checks] == [[sid] for sid in lane_suppliers]
+
+
+def test_a_rule_that_does_not_bind_keeps_the_hinted_plan() -> None:
+    basic = engine.solve(test_golden.compile_turn({}), plan_model.SolverSettings(4, 1.0))
+    program = test_golden.compile_turn({"R1": {"kind": "total_cost_max", "params": {"value": 10_000_000}}})
+    outcome = engine.solve(program, plan_model.SolverSettings(4, 1.0), basic.result.orders)
+    assert outcome.ok
+    assert outcome.check["cost"] <= basic.check["cost"] + 1e-6
+    assert dataset.checker.check_plan(test_golden.DATA, outcome.result.orders, [])["valid"]

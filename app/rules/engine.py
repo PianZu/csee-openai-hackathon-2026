@@ -118,7 +118,13 @@ def solve(
     deterministic time). Experiments showed this beats a second solve hinted with the first plan.
     Both solves are deterministic, so the result stays reproducible; the cheaper plan is kept.
     refine_budget caps the wall-clock seconds the second solve may use.
+
+    If the hint already obeys every rule and is at least as cheap as the solved plan, the hint is
+    returned. A rule that does not bind then leaves the plan unchanged instead of producing a
+    slightly different plan through solver noise. The agent's hint is the basic plan, which depends
+    only on the data, so this keeps the result reproducible.
     """
+    hint_outcome = _hint_outcome(program, hint)
     result = plan_model.PlanModel(program.data, program.parts()).solve(settings, hint)
     if result.has_plan and refine_gap is not None and _relative_gap(result) > refine_gap:
         budget = min(settings.max_seconds, refine_budget)
@@ -131,11 +137,26 @@ def solve(
                 second.seconds = round(result.seconds + second.seconds, 1)
                 result = second
     if not result.has_plan:
-        return PlanOutcome(result, None)
+        return hint_outcome or PlanOutcome(result, None)
     check = dataset.checker.check_plan(
         program.base_data, result.orders, program.checker_rules(), program.data_changes or None
     )
+    if hint_outcome is not None and hint_outcome.check["cost"] <= check["cost"] + 1e-6:
+        hint_outcome.result.seconds = result.seconds
+        return hint_outcome
     return PlanOutcome(result, check)
+
+
+def _hint_outcome(program: Program, hint: list[dict] | None) -> PlanOutcome | None:
+    """Return the hint as a plan when it obeys all rules and no rule adds a cost the checker does not see."""
+    if not hint or any(compiled.extra_costs for compiled in program.compiled.values()):
+        return None
+    check = dataset.checker.check_plan(
+        program.base_data, hint, program.checker_rules(), program.data_changes or None
+    )
+    if not (check["valid"] and check["all_rules_obeyed"]):
+        return None
+    return PlanOutcome(plan_model.SolveResult("FEASIBLE", list(hint), check["cost"], None, 0.0), check)
 
 
 def _relative_gap(result: plan_model.SolveResult) -> float:

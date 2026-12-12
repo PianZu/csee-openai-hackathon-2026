@@ -14,7 +14,7 @@ import pydantic
 from app import ingest, llm
 from app.rules import kinds, schema
 
-PROMPT_VERSION = "understand-v2"
+PROMPT_VERSION = "understand-v4"
 
 
 class ProposedRule(pydantic.BaseModel):
@@ -92,7 +92,13 @@ be copied word for word from the message or the file.
 - params: the values; leave unused fields null. Days of stock are days of forecast demand; convert weeks to
   days (4 weeks = 28 days). "Safety stock" / "at least N days" -> min_stock with days, at "end".
   "Never more than N days/units of stock" -> max_stock_on_arrival. Percentages: percent_of 40 for "only 40 %
-  available", percent_change -25 for "25 % less". A limit on units per supplier or per period -> sum_limit.
+  available", percent_change -25 for "25 % less". A limit on units, spend or orders -> sum_limit; when the
+  limit holds per week, per month, per supplier, per product or per warehouse, list these in `each`
+  ("at most 3 orders per week" -> each ["week"]; "5,000 units per month" -> each ["month"]). A week belongs
+  to the month of its Monday (see calendar); never decline a rule because a week spans two months.
+- Add only what the planner states. "Buy the rest elsewhere" or "even at a higher price" only allows other
+  suppliers; the planner already gets the cheapest plan, so this needs no entry of its own. Use
+  lost_sales_max only when the planner explicitly limits lost sales or says a product must never run out.
 - unless: an exception for low stock ("except for products with less than 10 days of stock" ->
   stock_days_below 10).
 
@@ -126,11 +132,12 @@ def _catalog(data: dict) -> str:
     lines.append("Warehouses: " + ", ".join(warehouse["name"] for warehouse in data["warehouses"].values()))
     lines.append("Categories: " + ", ".join(sorted({product["category"] for product in data["products"].values()})))
     start: datetime.date = data["planning_start"]
-    calendar = [
-        f"week {week}: {start + datetime.timedelta(days=7 * (week - 1))} to "
-        f"{start + datetime.timedelta(days=7 * (week - 1) + 6)}"
-        for week in data["weeks"]
-    ]
+    calendar = []
+    for week in data["weeks"]:
+        monday = start + datetime.timedelta(days=7 * (week - 1))
+        calendar.append(
+            f"week {week}: {monday} to {monday + datetime.timedelta(days=6)} (month: {monday:%B %Y})"
+        )
     lines.append("Plan calendar (orders are placed in these weeks):\n" + "\n".join(calendar))
     return "\n".join(lines)
 

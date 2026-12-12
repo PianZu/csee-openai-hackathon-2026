@@ -115,6 +115,11 @@ class Params(_Strict):
     op: Literal["<=", ">="] | None = None
     value: float | None = None
     penalty: float | None = pydantic.Field(None, description="Cost per unit above a soft limit; null = hard limit.")
+    each: list[Literal["week", "month", "supplier", "product", "warehouse"]] = pydantic.Field(
+        default_factory=list,
+        description="The limit holds separately for each week / month / supplier / product / warehouse "
+        "(one limit per group). Empty = one limit for all selected lines together.",
+    )
     multiple: int | None = None
     amount: float | None = pydantic.Field(None, description="Extra cost in euros.")
     per: Literal["order", "line", "unit"] | None = None
