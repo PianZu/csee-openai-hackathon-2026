@@ -1,0 +1,98 @@
+{
+ "id": "ho-03",
+ "level": 1,
+ "title": "Unit minimum in one warehouse",
+ "core": false,
+ "turns": [
+  {
+   "say": "Hamburg should never have fewer than 1,000 units of Dish Soap 500 ml at the end of a week.",
+   "files": [],
+   "expect": [
+    "proposal"
+   ],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": [
+     "R1"
+    ],
+    "reference_cost": 265510.85,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "min_stock",
+      "checks": [
+       {
+        "type": "end_stock_min",
+        "items": [
+         [
+          25,
+          1,
+          4,
+          1000
+         ],
+         [
+          25,
+          1,
+          5,
+          1000
+         ],
+         [
+          25,
+          1,
+          6,
+          1000
+         ],
+         [
+          25,
+          1,
+          7,
+          1000
+         ],
+         [
+          25,
+          1,
+          8,
+          1000
+         ],
+         [
+          25,
+          1,
+          9,
+          1000
+         ],
+         [
+          25,
+          1,
+          10,
+          1000
+         ],
+         [
+          25,
+          1,
+          11,
+          1000
+         ],
+         [
+          25,
+          1,
+          12,
+          1000
+         ],
+         [
+          25,
+          1,
+          13,
+          1000
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}

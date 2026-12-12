@@ -1,0 +1,52 @@
+{
+ "id": "ho-04",
+ "level": 2,
+ "title": "Case size from a week on",
+ "core": false,
+ "turns": [
+  {
+   "say": "From week 6 on, Laundry Detergent 1 l can only be ordered in cases of 50 units.",
+   "files": [],
+   "expect": [
+    "proposal"
+   ],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": [
+     "R1"
+    ],
+    "reference_cost": 265823.6,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "line_multiple",
+      "checks": [
+       {
+        "type": "multiple",
+        "suppliers": null,
+        "products": [
+         26
+        ],
+        "warehouses": null,
+        "weeks": [
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13
+        ],
+        "multiple": 50
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}

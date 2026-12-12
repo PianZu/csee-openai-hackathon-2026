@@ -1,0 +1,123 @@
+{
+ "id": "ho-06",
+ "level": 2,
+ "title": "Weekly spend cap for one supplier",
+ "core": false,
+ "turns": [
+  {
+   "say": "From week 3 to week 8, our weekly spending with Brenkhof Produktion must stay at or below 25,000 euros.",
+   "files": [],
+   "expect": [
+    "proposal"
+   ],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": [
+     "R1"
+    ],
+    "reference_cost": 265550.39,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "sum_limit",
+      "checks": [
+       {
+        "type": "sum",
+        "measure": "spend",
+        "suppliers": [
+         2
+        ],
+        "products": null,
+        "warehouses": null,
+        "weeks": [
+         3
+        ],
+        "op": "<=",
+        "value": 25000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "spend",
+        "suppliers": [
+         2
+        ],
+        "products": null,
+        "warehouses": null,
+        "weeks": [
+         4
+        ],
+        "op": "<=",
+        "value": 25000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "spend",
+        "suppliers": [
+         2
+        ],
+        "products": null,
+        "warehouses": null,
+        "weeks": [
+         5
+        ],
+        "op": "<=",
+        "value": 25000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "spend",
+        "suppliers": [
+         2
+        ],
+        "products": null,
+        "warehouses": null,
+        "weeks": [
+         6
+        ],
+        "op": "<=",
+        "value": 25000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "spend",
+        "suppliers": [
+         2
+        ],
+        "products": null,
+        "warehouses": null,
+        "weeks": [
+         7
+        ],
+        "op": "<=",
+        "value": 25000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "spend",
+        "suppliers": [
+         2
+        ],
+        "products": null,
+        "warehouses": null,
+        "weeks": [
+         8
+        ],
+        "op": "<=",
+        "value": 25000.0,
+        "penalty": null
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}
