@@ -11,6 +11,7 @@ import threading
 import time
 
 from app import config, data_audit, dataset, explain, ingest, llm, understand, verify
+from app.mining import discover as mining
 from app.planning import model as plan_model
 from app.rules import engine, kinds, resolve, schema
 
@@ -23,6 +24,8 @@ MAX_QUESTIONS = 2
 CALL_BUDGET_SECONDS = 230.0
 DIAGNOSE_TIME = 12.0
 DIAGNOSE_BUDGET_SECONDS = 150.0
+# StoredRule.source of a rule that came from a finding in the planner log (bonus track A).
+LOG_SOURCE = "planner log: "
 
 
 @dataclasses.dataclass
@@ -67,6 +70,8 @@ class Agent:
         self.pending: Pending | None = None
         self.context: OpenContext | None = None
         self._message_started = 0.0
+        self.mining = self._load_mining()
+        self.rejected_findings: set[str] = set()
 
     # Start and reset ------------------------------------------------------------------
 
@@ -94,6 +99,20 @@ class Agent:
         self.check = self.basic_check
         self.pending = None
         self.context = None
+        self.rejected_findings = set()
+
+    def _load_mining(self) -> mining.MiningResult | None:
+        """Read the planner log once. Without a log, the finder is simply off."""
+        path = self.settings.planner_log
+        if path is None or not path.exists():
+            return None
+        try:
+            result = mining.discover_file(path, self.data)
+        except Exception:  # noqa: BLE001 - the bonus track must never stop the service.
+            LOGGER.exception("The planner log could not be read; the finder is off")
+            return None
+        LOGGER.info("Planner log: %d findings, %d one-offs", len(result.discoveries), len(result.one_offs))
+        return result
 
     # Calls -------------------------------------------------------------------------------
 
@@ -196,6 +215,105 @@ class Agent:
         LOGGER.info("Reply %s after %.1f s", reply["type"], time.perf_counter() - started)
         return reply
 
+    # Findings from the planner log (bonus track A) ------------------------------------------
+    # A finding is never active by itself: propose_finding makes it an ordinary proposal, and
+    # only POST /approve activates it, exactly like a rule from a message.
+
+    def _finding(self, finding_id: str) -> mining.Discovery:
+        for found in self.mining.discoveries if self.mining else []:
+            if found.id == finding_id:
+                return found
+        raise KeyError(finding_id)
+
+    def _finding_status(self, finding_id: str) -> str:
+        source = LOG_SOURCE + finding_id
+        if any(stored.source == source for stored in self.active):
+            return "active"
+        if self.pending is not None and any(stored.source == source for stored in self.pending.added):
+            return "proposed"
+        if finding_id in self.rejected_findings:
+            return "rejected"
+        return "new"
+
+    def discoveries(self) -> dict:
+        if self.mining is None:
+            return {"available": False, "discoveries": [], "one_offs": []}
+        return {
+            "available": True,
+            "rows": self.mining.rows,
+            "changed_or_rejected": self.mining.changed_or_rejected,
+            "explained": self.mining.explained,
+            "discoveries": [
+                {**found.model_dump(mode="json", exclude_none=True), "status": self._finding_status(found.id)}
+                for found in self.mining.discoveries
+            ],
+            "one_offs": [one_off.model_dump(mode="json") for one_off in self.mining.one_offs],
+        }
+
+    def propose_finding(self, finding_id: str, weeks: list[int] | None = None) -> dict:
+        """Run a finding through the normal pipeline. With ``weeks`` the planner settles the open question."""
+        found = self._finding(finding_id)
+        status = self._finding_status(finding_id)
+        if status == "active":
+            rule_id = next(s.id for s in self.active if s.source == LOG_SOURCE + finding_id)
+            return self._reply("decline", f"This finding is already active as rule {rule_id}. Nothing changed.")
+        rule = found.rule
+        if weeks and found.pattern != "pause":
+            return self._reply("question", "Only the weeks of a break can be set. Please propose this finding without weeks.")
+        if weeks:
+            plan_weeks = set(self.data["weeks"])
+            chosen = sorted(set(weeks))
+            if not set(chosen) <= plan_weeks:
+                outside = ", ".join(str(week) for week in chosen if week not in plan_weeks)
+                return self._reply("question", f"Week(s) {outside} are not in the plan (weeks 1 to 13). Which weeks do you mean?")
+            when = f"week {chosen[0]}" if len(chosen) == 1 else "weeks " + ", ".join(map(str, chosen))
+            rule = rule.model_copy(
+                update={
+                    "weeks": schema.WeekSpec(weeks=chosen),
+                    "description": (
+                        f"Place no orders with {', '.join(rule.suppliers.names)} in {when} "
+                        "(break seen in the planner log, weeks set by the planner)."
+                    ),
+                }
+            )
+        elif not found.affects_plan:
+            return self._reply(
+                "decline",
+                f"I found this habit in the planner log: {found.title}. {found.note} "
+                "I keep it in the list of findings, but I do not add a rule that changes nothing.",
+            )
+        # From here on this works like a new message: an open proposal or question is replaced.
+        self.pending = None
+        self.context = None
+        self.rejected_findings.discard(finding_id)
+        reading = understand.Understanding(
+            outcome="rules",
+            reason="",
+            names=[],
+            add=[understand.ProposedRule(description=rule.description, quote=found.evidence.summary, rule=rule)],
+            remove_rule_ids=[],
+        )
+        message = f"Proposal from the planner log: {found.title}. {rule.description}"
+        reply = self._handle_rules(message, [], [], reading, source=LOG_SOURCE + finding_id)
+        lines = [f"I found this habit in the planner log: {found.title}.", f"Evidence: {found.evidence.summary}"]
+        if found.question and not weeks:
+            lines.append(f"Open question: {found.question}")
+        reply["text"] = "\n".join(lines + [reply["text"]])
+        reply["finding"] = finding_id
+        return reply
+
+    def reject_finding(self, finding_id: str) -> dict:
+        found = self._finding(finding_id)
+        if self._finding_status(finding_id) == "active":
+            rule_id = next(s.id for s in self.active if s.source == LOG_SOURCE + finding_id)
+            return self._reply(
+                "decline", f"This finding is already active as rule {rule_id}. Ask me to remove rule {rule_id} instead."
+            )
+        if self.pending is not None and any(s.source == LOG_SOURCE + finding_id for s in self.pending.added):
+            self.pending = None
+        self.rejected_findings.add(finding_id)
+        return {"type": "rejected", "text": f"I will not propose '{found.title}' again. No rule was changed."}
+
     # Steps -------------------------------------------------------------------------------
 
     def _sources(self, text: str, history: list[dict], documents: list) -> list[str]:
@@ -280,7 +398,12 @@ class Agent:
         return reply
 
     def _handle_rules(
-        self, message: str, history: list[dict], documents: list, reading: understand.Understanding
+        self,
+        message: str,
+        history: list[dict],
+        documents: list,
+        reading: understand.Understanding,
+        source: str | None = None,
     ) -> dict:
         active_ids = {stored.id for stored in self.active}
         unknown = [rule_id for rule_id in reading.remove_rule_ids if rule_id not in active_ids]
@@ -307,7 +430,7 @@ class Agent:
                     id=f"R{self.next_id + index}",
                     rule=rule,
                     source_quote=proposed.quote,
-                    source="file" if documents else "message",
+                    source=source or ("file" if documents else "message"),
                     approved_turn=0,
                 )
             )

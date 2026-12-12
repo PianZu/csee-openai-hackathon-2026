@@ -26,6 +26,10 @@ class MessageIn(pydantic.BaseModel):
     files: list[FileIn] = pydantic.Field(default_factory=list)
 
 
+class ProposeIn(pydantic.BaseModel):
+    weeks: list[int] | None = pydantic.Field(None, description="Plan weeks of a break, when the planner settles them.")
+
+
 def create_app(settings: config.Settings | None = None, start: bool = True) -> fastapi.FastAPI:
     """Build the app; with ``start`` the basic plan is solved in the background."""
     settings = settings or config.load()
@@ -79,6 +83,35 @@ def create_app(settings: config.Settings | None = None, start: bool = True) -> f
     def rules() -> dict:
         with state.lock:
             return state.rules()
+
+    # Bonus track A: rules found in the planner log. Not part of the six interface calls; a
+    # finding becomes active only through POST /approve.
+
+    @app.get("/discoveries")
+    def discoveries() -> dict:
+        with state.lock:
+            return state.discoveries()
+
+    @app.post("/discoveries/{finding_id}/propose")
+    def propose_discovery(finding_id: str, body: ProposeIn | None = None) -> dict:
+        ready()
+        with state.lock:
+            try:
+                return state.propose_finding(finding_id, body.weeks if body else None)
+            except KeyError as error:
+                raise fastapi.HTTPException(404, f"No finding {finding_id}.") from error
+            except Exception:  # noqa: BLE001 - always answer with a valid reply.
+                LOGGER.exception("Proposing a finding failed")
+                state.pending = None
+                return {"type": "decline", "text": "An internal error stopped me from proposing this finding. No rule was changed."}
+
+    @app.post("/discoveries/{finding_id}/reject")
+    def reject_discovery(finding_id: str) -> dict:
+        with state.lock:
+            try:
+                return state.reject_finding(finding_id)
+            except KeyError as error:
+                raise fastapi.HTTPException(404, f"No finding {finding_id}.") from error
 
     return app
 

@@ -55,13 +55,22 @@ the reason. Findings on the real log:
 One-offs that stay one-offs: "truck was full", "enough stock", "retailer promotion", "asked by sales", "stock count
 was wrong", "product on hold" and 15 changes without a comment.
 
-**Next steps:**
+**Step 2, done: findings inside Agnes.** Three calls next to the six interface calls (the final test never
+calls them):
 
-1. Endpoints next to the six interface calls (the final test never calls them): `GET /discoveries` lists the
-   findings with evidence; `POST /discoveries/{id}/propose` runs the rule entry through the normal pipeline
-   (checks, solve, self-check) and returns an ordinary proposal; `POST /discoveries/{id}/reject` hides it.
-2. The planner approves with the usual `POST /approve`. A finding never becomes active on its own.
-3. A panel in the chat page: findings, evidence, the open question, buttons "Propose" and "Reject".
+- `GET /discoveries`: the findings with evidence, open question and status (`new`, `proposed`, `active`,
+  `rejected`), plus the one-offs.
+- `POST /discoveries/{id}/propose`: runs the rule entry through the normal pipeline (checks, solve, self-check) and
+  returns an ordinary proposal that starts with the evidence. Body `{"weeks": [7, 8]}` settles the weeks of a
+  break. A finding outside the plan is declined with the reason and stays listed.
+- `POST /discoveries/{id}/reject`: marks it rejected; a pending proposal from it is dropped.
+
+A finding becomes active only through the usual `POST /approve`; the stored rule has the source
+`planner log: <id>`. `/reset` clears active findings and rejections. `PLANNER_LOG` sets the log path (`""` turns the
+finder off). Tests: `tests_core/test_mining_agent.py`.
+
+**Next:** a panel in the chat page: findings, evidence, the open question (week picker for a break), buttons
+"Propose" and "Reject".
 
 ## 4. Demo story and presentation
 

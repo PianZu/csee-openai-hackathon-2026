@@ -35,6 +35,7 @@ class Settings:
     refine_gap: float
     refine_budget: float
     verify: bool
+    planner_log: Path | None = None
 
 
 def load() -> Settings:
@@ -56,4 +57,13 @@ def load() -> Settings:
         refine_gap=float(os.environ.get("REFINE_GAP", "0.01")),
         refine_budget=float(os.environ.get("REFINE_BUDGET", "150")),
         verify=os.environ.get("AGNES_VERIFY", "1") != "0",
+        planner_log=_planner_log(),
     )
+
+
+def _planner_log() -> Path | None:
+    """The planner log for bonus track A; PLANNER_LOG="" turns the finder off."""
+    value = os.environ.get("PLANNER_LOG")
+    if value is None:
+        return ROOT / "bonus" / "a_planner_changes" / "suggestion_log.csv"
+    return Path(value) if value else None
