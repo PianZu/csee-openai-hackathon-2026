@@ -263,3 +263,28 @@ def test_precheck_declines_a_warehouse_floor_before_the_first_arrival(weeks: dic
         assert kind == "decline" and "lead time" in text and "week 1" in text and f"{fixed:,}" in text
     else:
         assert result is None
+
+
+def _single_lane_product() -> tuple[str, str, int]:
+    """A product with one supplier and the longest lead time: (product, supplier, lead time)."""
+    data = test_golden.DATA
+    lanes = [(key, lane) for key, lane in data["lanes"].items() if lane["lead_time_weeks"] is not None]
+    single = [
+        (lane["lead_time_weeks"], key) for key, lane in lanes if sum(other[1] == key[1] for other, _ in lanes) == 1
+    ]
+    lead, (supplier_id, product_id) = max(single)
+    return data["products"][product_id]["name"], data["suppliers"][supplier_id]["name"], lead
+
+
+@pytest.mark.parametrize(("stop_weeks", "asked"), [({"from_week": 1, "to_week": 4}, True), ({"weeks": [6]}, False)])
+def test_precheck_names_the_product_whose_floor_an_order_stop_makes_unreachable(stop_weeks: dict, asked: bool) -> None:
+    product, supplier, _ = _single_lane_product()
+    floor = {"kind": "min_stock", "products": {"names": [product]}, "warehouses": ["Munich"], "params": {"days": 60}}
+    stop = {"kind": "order_limit", "suppliers": {"names": [supplier]}, "weeks": stop_weeks, "params": {"max_units": 0}}
+    program, names = _program({"R1": floor, "R2": stop})
+    result = _agent()._precheck(program, {"R2"}, names)
+    if asked:
+        kind, text = result
+        assert kind == "question" and product in text and "Munich" in text and "R1" in text
+    else:
+        assert result is None

@@ -687,6 +687,76 @@ class Agent:
                     f"above the maximum stock when an order arrives ({ceiling_units:,} units), so no order can arrive "
                     "and the minimum cannot be kept. Which rule should apply to these products?"
                 )
+        blocked = self._floor_blocked_by_order_stops(program, end_floor, start_floor, new_ids)
+        if blocked is not None:
+            rule_ids, product, warehouse, first, short = blocked
+            old = [r for r in rule_ids if r not in new_ids]
+            rules_text = "; ".join(explain.rule_text(r, names[r].rule, names[r].rule.description) for r in old or rule_ids)
+            lead = "The new rule conflicts with the active rule(s)" if old else "These rules contradict each other:"
+            weeks_text = ", ".join(f"week {week}: {stock:,} units" for week, stock, _ in short)
+            minimum = max(units for _, _, units in short)
+            arrival = f"before week {first}" if first is not None else "within the plan"
+            return "question", (
+                f"{lead} {rules_text}. With the order stop, no new order of {product} can arrive in {warehouse} "
+                f"{arrival}. Until then its stock falls below the minimum of {minimum:,} units ({weeks_text}). "
+                f"Should I keep the minimum for {product} in {warehouse} only from the first possible arrival on, "
+                "replace one of the rules, or change the new one?"
+            )
+        return None
+
+    @staticmethod
+    def _floor_blocked_by_order_stops(
+        program: engine.Program, end_floor: dict, start_floor: dict, new_ids: set[str]
+    ) -> tuple | None:
+        """Return a stock floor that order stops make unreachable: no order can arrive in time, stock is too low.
+
+        Only stops without an exception count. A floor that fails even without the stops is not reported here.
+        """
+        data = program.data
+        stops: dict[tuple, str] = {}
+        for rule_id in program.order:
+            for check in program.compiled[rule_id].checks:
+                if check["type"] != "line_max":
+                    continue
+                for supplier_id, product_id, warehouse_id, week, maximum, unless_below in check["items"]:
+                    if maximum == 0 and unless_below is None:
+                        stops.setdefault((supplier_id, product_id, warehouse_id, week), rule_id)
+        if not stops:
+            return None
+        baseline = None
+        for product_id, product in sorted(data["products"].items()):
+            for warehouse_id, warehouse in sorted(data["warehouses"].items()):
+                arrivals = []
+                for (supplier_id, lane_product), lane in sorted(data["lanes"].items()):
+                    if lane_product != product_id or lane["lead_time_weeks"] is None:
+                        continue
+                    arrivals += [
+                        (week + lane["lead_time_weeks"], stops.get((supplier_id, product_id, warehouse_id, week)))
+                        for week in data["weeks"]
+                        if dataset.line_exists(data, supplier_id, product_id, week)
+                    ]
+                free = min((arrival for arrival, _ in arrivals), default=None)
+                stopped = min((arrival for arrival, rule_id in arrivals if rule_id is None), default=None)
+                stop_rules = {
+                    rule_id for arrival, rule_id in arrivals if rule_id and (stopped is None or arrival < stopped)
+                }
+                if free is None or (stopped is not None and stopped <= free):
+                    continue
+                if baseline is None:
+                    baseline = dataset.checker.simulate(data, {})
+                short, floor_rules = [], set()
+                for week in data["weeks"]:
+                    if week < free or (stopped is not None and week >= stopped):
+                        continue
+                    key = (product_id, warehouse_id, week)
+                    for floors, stock in ((end_floor, baseline["end_stock"]), (start_floor, baseline["start_stock"])):
+                        if key in floors and stock[key] < floors[key][0]:
+                            short.append((week, stock[key], floors[key][0]))
+                            floor_rules.add(floors[key][1])
+                            break
+                involved = floor_rules | stop_rules
+                if short and involved & new_ids:
+                    return sorted(involved), product["name"], warehouse["name"], stopped, short
         return None
 
     @staticmethod
