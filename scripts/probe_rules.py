@@ -3,7 +3,10 @@
 Each probe starts from an empty rule set. The output shows the reply type, the stored rule entries,
 the checks and data changes they compile to, and the cost change, so a person can judge each result.
 
-Usage: python -m scripts.probe_rules [--only 3] [--time 40]
+A probe may be a list of messages: every proposal before the last message is approved, so the last
+message meets active rules (conflicts, replacements).
+
+Usage: python -m scripts.probe_rules [--set kinds|trust] [--only 3] [--time 40]
 Needs OPENAI_API_KEY. Runs in-process (no HTTP server).
 """
 
@@ -72,9 +75,41 @@ PROBES = [
     ),
     (
         "Keep 30 days of safety stock for all products that Wiszelka Partners supplies.",
-        ["data_gap", "question"],
-        "Body Lotion's Wiszelka lane has no lead time; only a gap if the rule needs it",
+        ["proposal"],
+        "Body Lotion's Wiszelka lane has no lead time, but another supplier can deliver: no gap",
     ),
+]
+
+
+# Rules that touch data problems, unclear wording or active rules.
+TRUST_PROBES = [
+    ("Buy Body Lotion 250 ml only from Wiszelka Partners.", ["data_gap", "question"], "Wiszelka lane lacks lead time"),
+    ("Keep 30 days of safety stock for Body Lotion 250 ml.", ["proposal"], "no gap: the rule does not need the lead time"),
+    (
+        "Never hold more stock of Kitchen Roll 4-pack than its shelf life allows.",
+        ["data_gap", "question"],
+        "shelf life 0 is a bad value",
+    ),
+    ("Buy Surface Cleaner 750 ml only from Castorella Alimentos.", ["data_gap", "question"], "price 195 is an outlier"),
+    ("Keep enough safety stock for drinks.", ["question"], "no number given"),
+    ("Keep 20 days of safety stock for products from Asian suppliers.", ["data_gap", "question"], "Mekoralis has no country"),
+    (
+        ["Do not order anything from Castorella Alimentos.", "Keep at least 500 units of Olive Oil 500 ml in each warehouse at the end of every week."],
+        ["question"],
+        "Olive Oil has only Castorella: conflict with R1",
+    ),
+    (
+        ["Keep 30 days of safety stock for all snacks.", "Change the snack rule: 15 days of safety stock are enough."],
+        ["proposal"],
+        "R1 removed, 15-day rule added",
+    ),
+    (
+        "Keep 10 days of safety stock for snacks and 20 days for coconut products.",
+        ["proposal", "question"],
+        "both can hold; coconut snacks get 20 days",
+    ),
+    ("From now on, Lotavana Foods delivers in 4 weeks instead of 6.", ["proposal"], "lead time 4 on all Lotavana lanes"),
+    ("Hamburg can only store 60,000 units from week 3 on.", ["proposal", "decline", "question"], "capacity change"),
 ]
 
 
@@ -94,6 +129,7 @@ def _check_summary(program) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--set", choices=["kinds", "trust"], default="kinds")
     parser.add_argument("--only", type=int, action="append")
     parser.add_argument("--time", type=float)
     args = parser.parse_args()
@@ -102,10 +138,16 @@ def main() -> None:
         settings = dataclasses.replace(settings, solver_time=args.time)
     state = agent.Agent(settings)
     state.start()
-    for index, (text, expected, meaning) in enumerate(PROBES):
+    probes = PROBES if args.set == "kinds" else TRUST_PROBES
+    for index, (messages, expected, meaning) in enumerate(probes):
         if args.only and index not in args.only:
             continue
         state.reset()
+        messages = [messages] if isinstance(messages, str) else messages
+        for earlier in messages[:-1]:
+            if state.message(earlier, [])["type"] == "proposal":
+                state.approve()
+        text = messages[-1]
         started = time.perf_counter()
         reply = state.message(text, [])
         row = {
@@ -119,6 +161,7 @@ def main() -> None:
         }
         if state.pending:
             row["rules"] = [stored.rule.model_dump(exclude_defaults=True) for stored in state.pending.added]
+            row["removed"] = [stored.id for stored in state.pending.removed]
             row["checks"] = _check_summary(state.pending.program)
             row["data_changes"] = {k: v[:3] for k, v in (state.pending.program.data_changes or {}).items()}
         print(json.dumps(row, ensure_ascii=False, default=str), flush=True)

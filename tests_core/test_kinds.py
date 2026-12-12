@@ -1,8 +1,8 @@
 """Tests for rule parts that the example cases do not use (no model calls, no long solves)."""
 
-from app import dataset
+from app import data_audit, dataset
 from app.planning import model as plan_model
-from app.rules import engine
+from app.rules import engine, schema
 from tests_core import test_golden
 
 
@@ -55,3 +55,19 @@ def test_a_rule_that_does_not_bind_keeps_the_hinted_plan() -> None:
     assert outcome.ok
     assert outcome.check["cost"] <= basic.check["cost"] + 1e-6
     assert dataset.checker.check_plan(test_golden.DATA, outcome.result.orders, [])["valid"]
+
+
+def test_forcing_a_lane_with_a_wrong_price_reports_bad_value() -> None:
+    findings = data_audit.audit_path(str(test_golden.ROOT / "data" / "db.sqlite"))
+    rule = schema.Rule.model_validate(
+        {
+            "kind": "order_limit",
+            "products": {"names": ["Surface Cleaner 750 ml"]},
+            "suppliers": {"exclude_names": ["Castorella Alimentos"]},
+            "params": {"max_units": 0},
+        }
+    )
+    program = engine.compile_rules(test_golden.DATA, [("R1", rule)], findings)
+    issues = program.issues("R1")
+    assert [issue.code for issue in issues] == ["bad_value"]
+    assert "Castorella Alimentos" in issues[0].message and "195" in issues[0].message

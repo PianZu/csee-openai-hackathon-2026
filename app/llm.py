@@ -77,7 +77,15 @@ class Llm:
                         text={"format": {"type": "json_schema", "name": name, "schema": schema, "strict": True}},
                     )
                     parsed = output.model_validate_json(response.output_text)
-                    LOGGER.info("LLM %s with %s took %.1f s", name, model, time.perf_counter() - started)
+                    usage = response.usage
+                    LOGGER.info(
+                        "LLM %s with %s took %.1f s, tokens in %s out %s",
+                        name,
+                        model,
+                        time.perf_counter() - started,
+                        usage.input_tokens if usage else "?",
+                        usage.output_tokens if usage else "?",
+                    )
                     with self._lock:
                         self._cache.execute(
                             "INSERT OR REPLACE INTO llm_cache (key, value) VALUES (?, ?)",

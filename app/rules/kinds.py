@@ -194,21 +194,36 @@ def compile_order_limit(rule: schema.Rule, resolver: resolve.Resolver) -> Compil
 
 
 def _report_unreachable_products(blocked: list[tuple], resolver: resolve.Resolver, compiled: Compiled) -> None:
-    """Report products whose only remaining suppliers lack a lead time after a full block."""
+    """Report products whose only remaining suppliers lack a lead time or have a wrong price after a full block."""
     data = resolver.data
     blocked_set = set(blocked)
+    bad_prices = {
+        finding.entity_id: finding
+        for finding in resolver.audit_findings
+        if finding.entity == "lane" and finding.field == "Price"
+    }
     for product_id in sorted({product_id for _, product_id in blocked}):
         remaining = [key for key in data["lanes"] if key[1] == product_id and key not in blocked_set]
-        missing = [key for key in remaining if data["lanes"][key]["lead_time_weeks"] is None]
-        if missing and len(missing) == len(remaining):
-            names = [data["suppliers"][supplier_id]["name"] for supplier_id, _ in missing]
+        problems = []
+        for supplier_id, _ in remaining:
+            supplier = data["suppliers"][supplier_id]["name"]
+            finding = bad_prices.get(f"{supplier_id}/{product_id}")
+            if data["lanes"][supplier_id, product_id]["lead_time_weeks"] is None:
+                problems.append(("missing_value", supplier, f"the lead time of {supplier} is missing in the data"))
+            elif finding is not None:
+                problems.append(
+                    ("bad_value", supplier, f"the price of {supplier} ({finding.value:g} euros) looks wrong: {finding.hint}")
+                )
+        if remaining and len(problems) == len(remaining):
             product = data["products"][product_id]["name"]
+            names = [supplier for _, supplier, _ in problems]
+            code = "missing_value" if any(code == "missing_value" for code, _, _ in problems) else "bad_value"
             compiled.issues.append(
                 resolve.Issue(
-                    "missing_value",
-                    f"{product} could then only come from {', '.join(names)}, but the lead time of that "
-                    "supplier is missing in the data.",
-                    (product, *names, "lead time"),
+                    code,
+                    f"{product} could then only come from {', '.join(names)}, but "
+                    + "; ".join(text for _, _, text in problems) + ".",
+                    (product, *names, "price" if code == "bad_value" else "lead time"),
                 )
             )
 
