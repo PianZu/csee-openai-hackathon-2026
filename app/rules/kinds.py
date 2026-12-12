@@ -197,9 +197,32 @@ def compile_order_limit(rule: schema.Rule, resolver: resolve.Resolver) -> Compil
                     items.append([supplier_id, product_id, warehouse_id, week, maximum, threshold])
     if maximum == 0 and weeks and set(range(min(weeks), max(data["weeks"]) + 1)) <= set(weeks):
         _report_unreachable_products(lanes, resolver, compiled)
+        if rule.suppliers.exclude_names:
+            _report_products_without_allowed_supplier(rule, lanes, resolver, compiled)
     compiled.checks.append({"type": "line_max", "items": items})
     compiled.scope = {"suppliers": suppliers, "products": products, "warehouses": warehouses, "weeks": weeks}
     return compiled
+
+
+def _report_products_without_allowed_supplier(
+    rule: schema.Rule, blocked: list[tuple], resolver: resolve.Resolver, compiled: Compiled
+) -> None:
+    """Report products that none of the suppliers a rule keeps can deliver, so they could not be bought at all."""
+    data = resolver.data
+    blocked_set = set(blocked)
+    allowed = ", ".join(rule.suppliers.exclude_names)
+    for product_id in sorted({product_id for _, product_id in blocked}):
+        if any(key[1] == product_id and key not in blocked_set for key in data["lanes"]):
+            continue
+        product = data["products"][product_id]["name"]
+        compiled.issues.append(
+            resolve.Issue(
+                "no_supply",
+                f"{allowed} does not supply {product} in the data, so with this rule {product} "
+                "could not be bought at all.",
+                (product, *rule.suppliers.exclude_names),
+            )
+        )
 
 
 def _report_unreachable_products(blocked: list[tuple], resolver: resolve.Resolver, compiled: Compiled) -> None:

@@ -161,3 +161,20 @@ def test_max_stock_from_a_share_of_the_shelf_life() -> None:
     warehouse_id = full[1]
     assert full[3] == dataset.units_for_days_max(data, product_id, warehouse_id, product["shelf_life_days"])
     assert tenth[3] == dataset.units_for_days_max(data, product_id, warehouse_id, product["shelf_life_days"] / 10)
+
+
+def _issue_codes(rule: dict) -> list[str]:
+    return [issue.code for issue in test_golden.compile_turn({"R1": rule}).compiled["R1"].issues]
+
+
+def test_only_from_a_supplier_without_a_lane_reports_that_the_product_has_no_supply() -> None:
+    data = test_golden.DATA
+    product_id = min(data["products"])
+    product = data["products"][product_id]["name"]
+    sellers = {sid for sid, pid in data["lanes"] if pid == product_id}
+    seller = data["suppliers"][min(sellers)]["name"]
+    other = data["suppliers"][min(set(data["suppliers"]) - sellers)]["name"]
+    rule = {"kind": "order_limit", "products": {"names": [product]}, "params": {"max_units": 0}}
+    assert "no_supply" in _issue_codes({**rule, "suppliers": {"exclude_names": [other]}})
+    assert "no_supply" not in _issue_codes({**rule, "suppliers": {"exclude_names": [seller]}})
+    assert "no_supply" not in _issue_codes(rule)
