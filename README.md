@@ -56,6 +56,16 @@ docker run -p 8000:8000 --cpus=4 --memory=6g -e OPENAI_API_KEY=$OPENAI_API_KEY t
 
 The system reads the OpenAI key only from `OPENAI_API_KEY`. Never commit a key.
 
+Before a push to main, check the judge build without a key (about 4 minutes, needs Docker):
+
+```bash
+scripts/check_judge_build.sh
+```
+
+It builds the root `Dockerfile`, checks the image (imports, data files, no secret files), runs it with a copy of
+the database and the limits of the final test, loads the planner UI, and runs one Track A finding through
+propose → unchanged → approve → reset.
+
 ## Documentation
 
 - [`docs/spherecast/SUMMARY.md`](docs/spherecast/SUMMARY.md): what we have to build, rules, scoring. Start here.
