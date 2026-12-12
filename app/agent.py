@@ -317,6 +317,12 @@ class Agent:
         if status == "active":
             rule_id = next(s.id for s in self.active if s.source == LOG_SOURCE + finding_id)
             return self._reply("decline", f"This finding is already active as rule {rule_id}. Nothing changed.")
+        if found.evidence.stopped:
+            return self._reply(
+                "decline",
+                f"I found this habit in the planner log: {found.title}. But it was {mining.stopped_reason(found.evidence)}, "
+                "so I do not propose it as an active rule. If it still applies, tell me in the chat.",
+            )
         rule = found.rule
         if weeks and found.pattern != "pause":
             return self._reply("question", "Only the weeks of a break can be set. Please propose this finding without weeks.")

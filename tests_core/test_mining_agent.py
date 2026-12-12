@@ -116,3 +116,12 @@ def test_without_weeks_the_proposal_carries_the_open_question(started: agent.Age
     assert reply["type"] == "proposal"
     assert "Open question" in reply["text"] and "weeks 5 to 9" in reply["text"]
     assert started.pending.added[0].rule.weeks.weeks == [7]
+
+
+def test_a_stopped_habit_is_declined_with_the_reason(fresh: agent.Agent) -> None:
+    found = next(found for found in fresh.mining.discoveries if found.id == MEKORALIS)
+    found.evidence = found.evidence.model_copy(update={"last_seen": "2025-06-02", "stopped": True})
+    reply = fresh.propose_finding(MEKORALIS)
+    assert reply["type"] == "decline" and "last seen 2025-06-02; not applied since" in reply["text"]
+    assert fresh.pending is None and _status(fresh)[MEKORALIS] == "new"
+    assert fresh.discoveries()["discoveries"][0]["evidence"]["stopped"] is True
