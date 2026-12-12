@@ -332,7 +332,10 @@ class Agent:
             for issue in program.issues(rule_id):
                 (notes if issue.code == "note" else blocking).append(issue)
         if blocking:
-            reply = self._issues_reply(blocking, message, history, documents, notes)
+            conflict = None
+            if kept and any(issue.code in DATA_CODES for issue in blocking):
+                conflict = self._conflict_with_active(program, rules, new_ids, names)
+            reply = self._issues_reply(blocking, message, history, documents, notes, conflict)
             if reply is not None:
                 return reply
         notes = list(dict.fromkeys(issue.message for issue in notes))
@@ -375,8 +378,12 @@ class Agent:
         history: list[dict],
         documents: list,
         notes: list | None,
+        conflict: str | None = None,
     ) -> dict | None:
-        """Turn blocking issues into a question or data gap; None when the planner already settled them."""
+        """Turn blocking issues into a question or data gap; None when the planner already settled them.
+
+        conflict: a conflict with the active rules found at the same time; the reply names both problems.
+        """
         signature = frozenset((issue.code, issue.names) for issue in issues)
         context = self.context
         repeated = context is not None and (context.signature == signature or context.asked >= MAX_QUESTIONS)
@@ -395,6 +402,9 @@ class Agent:
                 history,
                 documents,
             )
+        if conflict is not None:
+            text = f"{conflict} Also, the rule depends on data that is missing or wrong: {' '.join(messages)}"
+            return self._ask("question", text, message, history, documents, signature)
         kind = "data_gap" if any(issue.code in DATA_CODES for issue in issues) else "question"
         lead = "The rule depends on data that is missing or wrong:" if kind == "data_gap" else "Before I apply the rule:"
         tail = ""
@@ -521,6 +531,18 @@ class Agent:
         return None
 
     # Infeasibility diagnosis -----------------------------------------------------------------
+
+    def _conflict_with_active(
+        self, program: engine.Program, rules: list[schema.StoredRule], new_ids: set[str], names: dict
+    ) -> str | None:
+        """Text of a conflict between the new rules and the active rules, or None (checked despite data issues)."""
+        conflict = self._precheck(program, new_ids, names)
+        if conflict is not None:
+            return conflict[1] if conflict[0] == "question" else None
+        if self._feasible(rules) != "INFEASIBLE":
+            return None
+        kind, text = self._diagnose(rules, new_ids, names, "INFEASIBLE")
+        return text if kind == "question" else None
 
     def _feasible(self, rules: list[schema.StoredRule]) -> str:
         program = engine.compile_rules(self.data, [(stored.id, stored.rule) for stored in rules], self.findings)

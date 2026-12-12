@@ -70,6 +70,35 @@ def test_precheck_passes_compatible_rules() -> None:
     assert _agent()._precheck(program, {"R2"}, names) is None
 
 
+def _stop_supplier(active_rule: dict) -> dict:
+    instance = _agent()
+    instance.active = [schema.StoredRule(id="R1", rule=schema.Rule.model_validate(active_rule))]
+    instance.next_id = 2
+    stop = {"kind": "order_limit", "suppliers": {"names": ["Wiszelka Partners"]}, "params": {"max_units": 0}}
+    reading = understand.Understanding.model_validate(
+        {
+            "outcome": "rules",
+            "reason": "",
+            "names": [],
+            "add": [{"description": "Wiszelka stops", "quote": "Wiszelka stops", "rule": stop}],
+            "remove_rule_ids": [],
+        }
+    )
+    return instance._handle_rules("Wiszelka Partners stops all deliveries.", [], [], reading)
+
+
+def test_a_data_gap_and_a_conflict_with_an_active_rule_are_named_together() -> None:
+    reply = _stop_supplier({"kind": "min_stock", "products": {"names": ["Peanut Butter 350 g"]}, "params": {"days": 25}})
+    assert reply["type"] == "question"
+    assert "R1" in reply["text"] and "195" in reply["text"]
+
+
+def test_a_data_gap_without_a_conflict_stays_a_data_gap() -> None:
+    reply = _stop_supplier({"kind": "min_stock", "products": {"names": ["Jasmine Rice 1 kg"]}, "params": {"days": 10}})
+    assert reply["type"] == "data_gap"
+    assert "195" in reply["text"] and "R1" not in reply["text"]
+
+
 class _FakeLlm:
     """Returns prepared answers per prompt name, in order, and records the inputs."""
 
