@@ -1,11 +1,11 @@
-# Bonus track B: calls for the frontend
+# Bonus track B: API calls
 
-Handoff for the chat page. Agnes reads six news items, says which are a risk for the purchase plan and why, drafts
+Reference for the Track B API. Agnes reads six news items, says which are a risk for the purchase plan and why, drafts
 inquiries to the suppliers who could help, reads the suppliers' prepared replies and proposes each constraint in
-them as its own rule. The material is in `bonus/b_external_signal/`. The backend is on branch
-`feat/track-b-external-signal` (based on `main` with Agnes 2.0). Background: [`DEMO.md`](DEMO.md) section 4.
+them as its own rule. The material is in `bonus/b_external_signal/`. The code is in
+`app/signals/`. Background: [`DEMO.md`](DEMO.md) section 4.
 
-**The two rules for the UI:**
+**The two rules for any client:**
 
 1. Reading news and replies changes nothing: no rule, no plan, no open proposal. Drafts are **never sent**; there is
    no send call and the data has no e-mail addresses.
@@ -204,7 +204,27 @@ The constraints in the six replies (real model; cost when proposed alone, laptop
 Docker run it orders all of them in week 1, so a price rise from February hits no order. The other offers matter once
 Lotavana's 3,000 limit is active (see the demo tips).
 
+## Isolation from the core and Track A
+
+Track B is a backend-only extension. There is no Track B panel in the planner UI; use the calls above. The final
+test never calls `/signals`. Track A (planner log) is the main bonus track.
+
+- **What cannot change before approval.** Assess, read and reject do not change the active rules, the live plan or
+  `GET /plan`. Propose creates one pending proposal through the same `_handle_rules` pipeline as a chat message
+  (`app/agent.py:469`). Only `POST /approve` activates it. Like a chat message, a propose replaces an open proposal, also one from
+  Track A.
+- **Error handling.** If the model does not answer, assess and read reply with `{"type": "question", ...}` and
+  store nothing. An internal error in propose gives a `decline` with "No rule was changed" and drops the pending
+  proposal (`app/main.py:270-291`). Unknown ids give HTTP 404.
+- **Lock trade-off.** Every `/signals` call holds the agent lock, including the model calls in assess and read
+  (5 to 60 s). A judge call that arrives meanwhile waits. We accept this: the judge does not call `/signals`, and one
+  lock keeps the agent state consistent.
+- **Tests.** `tests_core/test_signals.py`, `tests_core/test_signals_replies.py`, `tests_core/test_signals_api.py`
+  and `{{TRACK_B_ISOLATION_TESTS}}`. See also [TRUST.md](TRUST.md#7-track-b-outside-signals-are-isolated).
+
 ## Suggested panel
+
+Not built. This is a sketch for a possible future panel.
 
 1. **News**: one row per item with the badge and the title. "Assess all" calls assess for each item in turn (show a
    spinner per row). Open an item: `reason`, the highlighted `quote`, `notes`, hit and may-help suppliers.
