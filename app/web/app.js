@@ -45,14 +45,20 @@ const TRIES = [
   { kind: "Impossible rule", say: "Keep 90 days of safety stock for every product." },
 ];
 
+// The rule kinds of app/rules/schema.py.
 const TYPE_NAMES = {
-  stock_bound: "Stock limit", line_limit: "Order line limit", total_limit: "Total limit", order_minimum: "Order minimum",
-  stock_value_limit: "Stock value limit", lost_sales_limit: "Lost sales limit", data_change: "Data change",
+  min_stock: "Minimum stock", max_stock_on_arrival: "Maximum stock", order_limit: "Order limit", sum_limit: "Total limit",
+  order_size_min: "Order minimum", line_multiple: "Order multiple", lost_sales_max: "Lost sales limit",
+  stock_value_max: "Stock value limit", total_cost_max: "Cost limit", extra_cost: "Extra cost", lane_add: "New supplier lane",
+  price_change: "Price change", lead_time_change: "Lead time change", moq_change: "Minimum order change",
+  demand_change: "Demand change", capacity_change: "Capacity change", data_fact: "Data correction",
 };
+// The cost parts of the final test's checker (tests/checker.py).
 const PART_NAMES = {
-  purchase: "Purchases", ordering: "Order costs", storage: "Storage", lost_sales: "Lost sales",
-  remaining_stock: "Value of stock left at the end", rule_penalties: "Rule penalties",
+  purchase: "Purchases", order: "Order costs", storage: "Storage", shortage: "Lost sales",
+  remaining_stock_value: "Value of stock left at the end", penalties: "Rule penalties",
 };
+const LOG_SOURCE = "planner log: ";
 const KIND = {
   proposal: { label: "Proposal", pill: "pill--accent" },
   question: { label: "Question", pill: "pill--warn" },
@@ -60,6 +66,7 @@ const KIND = {
   decline: { label: "Declined", pill: "pill--err" },
   approved: { label: "Approved", pill: "pill--ok" },
   discarded: { label: "Not applied", pill: "" },
+  rejected: { label: "Rejected", pill: "" },
 };
 
 const I = (p) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -78,6 +85,8 @@ const ICON = {
   cpu: I('<rect x="4" y="4" width="8" height="8" rx="1.5"/><path d="M6 1.5v2.5M10 1.5v2.5M6 12v2.5M10 12v2.5M1.5 6H4M1.5 10H4M12 6h2.5M12 10h2.5"/>'),
   info: I('<circle cx="8" cy="8" r="6"/><path d="M8 7.2v3.6M8 5.2h.01"/>'),
   steps: I('<circle cx="4" cy="4" r="1.5"/><circle cx="4" cy="12" r="1.5"/><path d="M4 5.5v5M7.5 4h6M7.5 12h6M7.5 8h4"/>'),
+  check: I('<path d="M3 3.5h10v9H3z"/><path d="m5.5 8 1.8 1.8L10.5 6.5"/>'),
+  log: I('<path d="M2.5 13.5h11"/><path d="M4 11V8M7 11V5M10 11V7M13 11V3.5"/>'),
 };
 
 let S = null;          // last /ui/state
@@ -118,20 +127,33 @@ function outcomeOf(id) {
   if (S.pending?.run_id == id) return "proposal";
   return S.approved_runs.includes(+id) ? "approved" : "discarded";
 }
-function fileIn(source) {
-  // A rule's source names the file, sometimes with a section: "policy.pdf, section 4.2".
-  const m = [...S.log].reverse().find((e) => e.role === "planner" && (e.files || []).some((f) => source.includes(f)));
-  return m ? { run: m.run, name: m.files.find((f) => source.includes(f)) } : null;
+// The run whose proposal brought a rule in, so its files and its record can be opened from the rule.
+function runOfRule(id) {
+  const hit = Object.entries(S.proposals).find(([, p]) => p.new.some((r) => r.id === id));
+  return hit ? S.runs[hit[0]] : null;
 }
+function sourceText(r) {
+  if (r.source?.startsWith(LOG_SOURCE)) return "From the planner log";
+  if (r.source === "file") return "From an attached file";
+  return "From a message";
+}
+const habitOf = (id) => (S.discoveries?.discoveries || []).find((d) => d.id === id);
 function allRules() {
   return [...S.live.rules, ...Object.values(S.proposals).flatMap((p) => [...p.new, ...p.removed])];
 }
 
 // ---------------------------------------------------------------- render
 function render() {
-  $("#live-cost").textContent = eur(S.live.summary.cost);
+  $("#live-cost").textContent = S.ready ? eur(S.live.summary.cost) : "Starting…";
   const n = S.live.rules.length;
   $("#rules-label").textContent = n ? plural(n, "rule") : "No rules yet";
+  const d = S.discoveries;
+  $("#habits-btn").hidden = !d?.available;
+  if (d?.available) {
+    const open = d.discoveries.filter((x) => x.status === "new" && x.affects_plan).length;
+    $("#habits-label").textContent = `${plural(d.discoveries.length, "habit")} in the log`;
+    $("#habits-btn").classList.toggle("has-new", open > 0);
+  }
   document.body.classList.toggle("home", !S.log.length && !sending && !S.busy);
   renderThread();
   if (modal) renderModal();
@@ -256,7 +278,7 @@ function threadItems() {
     if (m.role === "planner" && m.type) {
       items.push({ key: "e" + i, html: `<div class="event"><span class="dot" style="--c:${m.type === "approved" ? "var(--ok)" : "var(--ink-3)"}"></span>${esc(m.text)}${m.type === "approved" ? " · now live" : " · the live plan did not change"}</div>` });
     } else if (m.role === "planner") {
-      items.push({ key: "p" + m.run, alias: "sending", html: youMsg(m.text, m.files, m.run) });
+      items.push({ key: "p" + m.run, alias: "sending", html: youMsg(m.text, m.files, m.run, m.kind === "finding") });
     } else {
       // Same key as the working record of this run: the record turns into the answer instead of being replaced.
       items.push({ key: "a" + m.run, alias: "a-sending", html: agnesMsg(m) });
@@ -264,7 +286,7 @@ function threadItems() {
   }
   const run = S.busy ? S.run : null;
   if (sending && !run) {
-    items.push({ key: "sending", html: youMsg(sending.text, sending.files.map((f) => f.name)) });
+    items.push({ key: "sending", html: youMsg(sending.text, sending.files.map((f) => f.name), null, sending.habit) });
     items.push({ key: "a-sending", html: workingMsg(null) });
   } else if (run && !replyOf(run.id)) {
     items.push({ key: "a" + run.id, alias: "a-sending", html: workingMsg(run) });
@@ -281,7 +303,8 @@ function hello() {
 }
 
 function triesHtml() {
-  return TRIES.map((t, i) => `<button class="try" type="button" data-try="${i}">${t.files ? ICON.doc : ""}${esc(t.kind)}</button>`).join("");
+  return TRIES.map((t, i) => `<button class="try" type="button" data-try="${i}">${t.files ? ICON.doc : ""}${esc(t.kind)}</button>`).join("")
+    + `<button class="try" type="button" data-open-habits>${ICON.log}Habits from the planner log</button>`;
 }
 
 function fileChip(name, run, removable) {
@@ -289,9 +312,10 @@ function fileChip(name, run, removable) {
   return `<span class="file-chip" ${attrs} ${run ? 'role="button" tabindex="0"' : ""}>${ICON.doc}${esc(name)}${removable != null ? `<button type="button" class="x" data-rm="${removable}" aria-label="Remove ${esc(name)}">×</button>` : ""}</span>`;
 }
 
-function youMsg(text, names, run) {
+function youMsg(text, names, run, habit) {
   const f = (names || []).map((n) => fileChip(n, run)).join("");
-  return `<div class="msg msg--you">${f ? `<div class="files">${f}</div>` : ""}${text ? `<div class="bubble">${esc(text)}</div>` : ""}</div>`;
+  const from = habit ? `<div class="from-log">${ICON.log}From the planner log</div>` : "";
+  return `<div class="msg msg--you">${from}${f ? `<div class="files">${f}</div>` : ""}${text ? `<div class="bubble">${esc(text)}</div>` : ""}</div>`;
 }
 
 const clock = (t) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -323,7 +347,9 @@ function agnesMsg(m) {
     const c = p.compare;
     const pct = c.cost_before ? (c.cost_delta / c.cost_before) * 100 : 0;
     const rules = [...p.new, ...p.removed];
-    const text = m.text.split("\n\n")[0].replace(/^I understood: /, "");
+    // The rules and the cost have their own lines on the card; the text keeps the rest (evidence, notes, questions).
+    const shown = m.text.split("\n").filter((l) => l.trim() && !/^(I understood the following|New rule R|Remove rule R|Total cost:|Cost parts:|Lost sales:)/.test(l));
+    const text = shown.join("\n") || "I understood the following. Approve to activate it.";
     const long = text.length > 170;
     const more = openTexts.has(String(m.run));
     body = `<div class="answer" data-k="text"><p class="agnes-text${long && !more ? " clamp" : ""}">${esc(text)}</p>${long ? `<button class="more" type="button" data-more="${m.run}">${more ? "Show less" : "Show more"}</button>` : ""}</div>
@@ -337,7 +363,7 @@ function agnesMsg(m) {
   const info = {
     question: "Agnes asks instead of guessing. The live plan did not change.",
     data_gap: "Agnes reports what the data lacks. The live plan did not change.",
-    decline: "No plan can keep this rule. The live plan did not change.",
+    decline: "Agnes did not add this rule. The live plan did not change.",
   }[outcome] || "";
   const actions = outcome === "proposal" ? `<div class="rec-actions" data-k="actions"><button class="btn btn--primary" type="button" data-action="approve">Approve and go live</button><button class="btn" type="button" data-action="discard">Discard</button><span class="hold">Live plan stays at ${eur(S.live.summary.cost)} until you approve</span></div>` : "";
   return `<article class="rec rec--${outcome}">
@@ -358,7 +384,8 @@ function agnesMsg(m) {
 function workingMsg(run) {
   const steps = run ? runSteps(run, null) : [];
   const done = steps.filter((s) => !s.final).length;
-  const rows = steps.length ? steps : [{ key: "x", icon: ICON.think, state: "now", name: "Reading your message", res: "Sending it to Agnes" }];
+  const first = sending?.habit ? { icon: ICON.log, name: "Taking the habit from the planner log" } : { icon: ICON.think, name: "Reading your message" };
+  const rows = steps.length ? steps : [{ key: "x", ...first, state: "now", res: S.ready ? "Sending it to Agnes" : "Agnes is still solving the basic plan" }];
   return `<article class="rec rec--working">
     <header class="rec-head" data-k="head"><span class="spin" aria-hidden="true"></span><b class="shimmer">Agnes is working</b>
       <span class="rec-meta">${run ? `${plural(done, "step")} · ${secs(S.now - run.started)}` : ""}</span></header>
@@ -388,67 +415,54 @@ function proposalCard(p, outcome) {
 }
 
 // ---------------------------------------------------------------- the steps of one message
-// Each event the recorder saw (model calls, tools, matching to the data) and each check of the service is one step.
+// Each step the service went through is one row: reading the files, the model's reading and its check, matching to
+// the data, the conflict check and the solve. app/agent.py reports them while it works (app/ui.py records them).
 function runSteps(run, outcome) {
   const steps = [];
   if (!run) return steps;
   const dur = (e) => (e.ended ?? S.now) - e.started;
   const p = S.proposals[run.id];
-  (run.events || []).forEach((e, n) => {
-    const live = !e.ended;
-    const key = "e" + n;
-    if (e.kind === "context") {
-      steps.push({ key, icon: ICON.db, state: "done", name: "Loaded the planning data", res: `${S.workspace.products} products, ${S.workspace.suppliers} suppliers, ${plural(S.live.rules.length, "rule")}`,
-        time: 0, detail: () => dContext(e) });
-    } else if (e.kind === "llm") {
-      const submit = (e.tool_calls || []).find((c) => c.name === "SubmitAnswer");
-      const tools = (e.tool_calls || []).filter((c) => c.name !== "SubmitAnswer");
-      let name = "Thinking", res = "Working…";
-      if (!live && e.error) { name = "Model call failed"; res = e.error; }
-      else if (!live && submit) {
-        const a = submit.args || {};
-        const k = (a.changes || []).reduce((sum, c) => sum + (c.rules || []).length, 0);
-        name = "Wrote its answer"; res = `${KIND[a.type]?.label || a.type}${k ? ` · ${k} rule ${k === 1 ? "entry" : "entries"}` : ""}`;
-      } else if (!live) { name = "Decided what to look up"; res = tools.map((c) => c.name).join(", "); }
-      steps.push({ key, icon: submit ? ICON.write : ICON.think, state: live ? "now" : e.error ? "stop" : "done", name, res, time: dur(e), detail: () => dLlm(e) });
-    } else if (e.kind === "tool") {
-      const out = e.output || "";
-      if (e.name === "read_attachment") {
-        steps.push({ key, icon: ICON.doc, state: live ? "now" : e.error ? "stop" : "done", name: `Read ${e.args?.name || "the attachment"}`,
-          res: live ? "Reading…" : `${int(out.length)} characters as plain text`, time: dur(e), detail: () => dRead(e, run) });
-      } else if (e.name === "weeks_for_dates") {
-        const m = out.match(/Weeks? ([\d, ]+) overlap/);
-        steps.push({ key, icon: ICON.cal, state: live ? "now" : "done", name: "Turned dates into planning weeks",
-          res: live ? "Working…" : m ? "Weeks " + m[1] : "Done", time: dur(e), detail: () => dTool(e) });
-      } else {
-        steps.push({ key, icon: ICON.cpu, state: live ? "now" : "done", name: `Used ${e.name}`, res: live ? "Working…" : "Done", time: dur(e), detail: () => dTool(e) });
-      }
-    } else if (e.kind === "resolve") {
-      const added = e.changes?.add || [];
-      let state = "done", res = "Working…";
-      if (!live && e.reply) { state = "note"; res = KIND[e.reply.type]?.label || e.reply.type; }
-      else if (!live) {
-        const products = new Set(added.flatMap((r) => (r.scope?.products ?? Object.keys(S.workspace.names.products)).map(String)));
-        res = `${plural(products.size, "product")} in scope`;
-        if (p?.notes?.length) { state = "note"; res += ` · ${plural(p.notes.length, "data note")}`; }
-      }
-      steps.push({ key, icon: ICON.link, state: live ? "now" : state, name: "Matched the rule to the data", res, time: dur(e), detail: () => dResolve(e, p) });
-    }
-  });
-  for (const s of run.steps || []) {
-    if (s.key === "read") continue;
+  const at = (n) => (run.steps || []).findIndex((s) => s.key === n);
+  for (const [n, s] of (run.steps || []).entries()) {
     const r = s.result || {};
     const live = !s.ended;
-    if (s.key === "conflicts") {
-      const bad = (r.findings || []).length > 0;
-      steps.push({ key: "s" + s.key, icon: ICON.shield, state: live ? "now" : bad ? (outcome === "decline" ? "stop" : "note") : "done",
-        name: "Checked conflicts and capacity", res: live ? "Checking…" : bad ? (r.conflict_with?.length ? "Conflict with " + r.conflict_with.join(", ") : "Impossible") : `No conflict with ${plural(Math.max(0, (r.checked || []).length - (p?.new.length || 1)), "active rule")}`,
-        time: dur(s), detail: () => dConflicts(s) });
-    } else if (s.key === "solve" || s.key === "alone") {
-      const ok = r.status === "feasible";
-      steps.push({ key: "s" + s.key, icon: ICON.grid, state: live ? "now" : ok ? "done" : "stop",
-        name: s.key === "solve" ? "Solved the whole plan" : "Tried the new rule on its own",
-        res: live ? "Solving…" : ok ? (r.cost != null ? `Cheapest plan ${eur(r.cost)}` : "Plan found") : "No plan", time: r.seconds ?? dur(s), detail: () => dSolve(s, p) });
+    const key = "s" + n;
+    const base = { key, time: dur(s) };
+    if (s.key === "read") {
+      if (!(r.documents || []).length && !(r.failed || []).length) continue;  // a plain message: nothing to show
+      const docs = r.documents || [];
+      steps.push({ ...base, icon: ICON.doc, state: live ? "now" : r.failed?.length ? "stop" : "done", name: "Read the attached files",
+        res: live ? "Reading…" : r.failed?.length ? "Could not read " + r.failed.join(", ") : `${plural(docs.length, "file")} · ${int(docs.reduce((a, d) => a + d.characters, 0))} characters`,
+        detail: () => dReadFiles(s, run) });
+    } else if (s.key === "finding") {
+      steps.push({ ...base, icon: ICON.log, state: "done", name: "Took the habit from the planner log",
+        res: r.evidence ? `${r.evidence.support} for, ${r.evidence.against} against` : "", time: 0, detail: () => dFinding(s) });
+    } else if (s.key === "understand") {
+      const k = (r.rules || []).length + (r.remove || []).length;
+      const name = live ? "Reading your message" : r.error ? "Model call failed" : "Read the rule";
+      const res = live ? "Working…" : r.error ? r.error : r.outcome === "rules" ? (k === 1 ? "1 rule entry" : `${k} rule entries`) : (KIND[r.outcome]?.label || (r.outcome === "nothing" ? "No rule found" : r.outcome));
+      steps.push({ ...base, icon: ICON.write, state: live ? "now" : r.error ? "stop" : r.outcome === "rules" ? "done" : "note", name, res, detail: () => dUnderstand(s) });
+    } else if (s.key === "verify") {
+      const bad = (r.second_findings ?? r.findings ?? []).length;
+      const fixed = r.second && !bad;
+      steps.push({ ...base, icon: ICON.check, state: live ? "now" : bad ? "note" : "done", name: "Checked the reading against your words",
+        res: live ? "Checking…" : fixed ? "Read again, now it matches" : bad ? plural(bad, "doubt") : "Matches your words", detail: () => dVerify(s) });
+    } else if (s.key === "match") {
+      const issues = (r.issues || []).length, notes = (r.notes || []).length;
+      const scopes = Object.values(r.scopes || {});
+      steps.push({ ...base, icon: ICON.link, state: live ? "now" : r.error || issues ? "note" : notes ? "note" : "done", name: "Matched the rule to the data",
+        res: live ? "Working…" : r.error ? "Needs a value" : issues ? plural(issues, "open point") : scopes.map(scopeSummary).join(" · ") + (notes ? " · " + plural(notes, "data note") : ""),
+        detail: () => dMatch(s, p) });
+    } else if (s.key === "conflicts") {
+      steps.push({ ...base, icon: ICON.shield, state: live ? "now" : r.conflict ? (r.kind === "decline" ? "stop" : "note") : "done",
+        name: "Checked conflicts and capacity", res: live ? "Checking…" : r.conflict ? (r.kind === "decline" ? "Impossible" : "Conflict found") : `No conflict with ${plural(Math.max(0, (r.checked || []).length - (p?.new.length || 1)), "active rule")}`,
+        detail: () => dConflicts(s) });
+    } else if (s.key === "solve") {
+      steps.push({ ...base, icon: ICON.grid, state: live ? "now" : r.ok ? "done" : "stop", name: "Solved the whole plan",
+        res: live ? "Solving…" : r.ok ? `Cheapest plan ${eur(r.cost)}` : "No plan that passes the check", time: r.seconds ?? dur(s), detail: () => dSolve(s, p) });
+    } else if (s.key === "diagnose") {
+      steps.push({ ...base, icon: ICON.cpu, state: live ? "now" : r.kind === "decline" ? "stop" : "note", name: "Looked for the rules that block",
+        res: live ? "Solving without one rule at a time…" : r.kind === "decline" ? "Impossible on its own" : "Conflict with active rules", detail: () => dDiagnose(s) });
     }
   }
   if (run.ended) {
@@ -463,8 +477,9 @@ function runSteps(run, outcome) {
     if (final) steps.push({ key: "final", icon: final[0], state: final[1], name: final[2], res: final[3], final: true, detail: () => dFinal(run, outcome, p) });
   } else {
     const have = new Set((run.steps || []).map((s) => s.key));
-    if (!have.has("conflicts")) steps.push({ key: "sconflicts", icon: ICON.shield, state: "queued", name: "Check conflicts and capacity", res: "Next, with numbers", final: true });
-    if (!have.has("solve")) steps.push({ key: "ssolve", icon: ICON.grid, state: "queued", name: "Solve the whole plan", res: "Next, with CP-SAT", final: true });
+    if (!have.has("match")) steps.push({ key: "qmatch", icon: ICON.link, state: "queued", name: "Match the rule to the data", res: "Next, no model", final: true });
+    if (!have.has("conflicts")) steps.push({ key: "qconflicts", icon: ICON.shield, state: "queued", name: "Check conflicts and capacity", res: "Next, with numbers", final: true });
+    if (!have.has("solve")) steps.push({ key: "qsolve", icon: ICON.grid, state: "queued", name: "Solve the whole plan", res: "Next, with CP-SAT", final: true });
   }
   return steps;
 }
@@ -530,6 +545,15 @@ function renderModal() {
       else d = step?.detail?.();
       showDetail($("#m-detail"), d);
     }
+  } else if (modal.type === "habits") {
+    box.classList.add("small");
+    body.dataset.kind = "habits";
+    body.className = "modal-body single";
+    const d = dHabits();
+    $("#m-title").textContent = d.title;
+    $("#m-sub").textContent = d.sub;
+    const open = $("details.oneoffs", body)?.open;
+    if (setHtml(body, d.body) && open) $("details.oneoffs", body).open = true;
   } else {
     box.classList.add("small");
     if (body.dataset.kind === modal.type + (modal.id || modal.name || "")) return;
@@ -558,127 +582,140 @@ const kv = (pairs) => `<dl class="kv">${pairs.filter(([, v]) => v !== undefined 
 const textBlock = (t) => `<pre class="text-view">${esc(t)}</pre>`;
 const sec = (title, note, html) => `<div class="sec"><h4>${esc(title)}${note ? ` <span class="muted">${esc(note)}</span>` : ""}</h4>${html}</div>`;
 
-function dContext(e) {
-  const user = e.messages.find((m) => m.role === "human")?.content || "";
-  const system = e.messages.find((m) => m.role === "system")?.content || "";
-  return { icon: ICON.db, title: "Loaded the planning data", sub: "Read-only query of db.sqlite · no model",
-    body: `<p class="why">Before the model reads your message, Agnes loads the catalog straight from the database: every product, every supplier with its country as stored, which supplier delivers which product, the warehouses with their capacity and the 13 planning weeks. The active rules and the conversation come with it. The model can only use ids from this list.</p>
-      ${sec("What the model was given", `${int(user.length)} characters`, textBlock(user))}
-      <details><summary>Instructions for the model (system prompt, ${int(system.length)} characters)</summary>${textBlock(system)}</details>` };
-}
-
-function dLlm(e) {
-  const calls = e.tool_calls || [];
-  const submit = calls.find((c) => c.name === "SubmitAnswer");
-  const body = [`<p class="why">${submit ? "The model ends its work with one structured answer: a reply type and rule entries built only from the general rule types. It cannot write or run code." : "The model decided it needs more information and called read-only tools. It can read the attached files and turn dates into planning weeks, nothing else."}</p>`,
-    kv([["Model", esc(e.model || S.model)], ["Call", `#${e.number}`], ["Time", secs((e.ended ?? S.now) - e.started)],
-      ["Tokens", e.tokens?.input != null ? `${int(e.tokens.input)} in · ${int(e.tokens.output)} out` : ""], ["Error", e.error ? esc(e.error) : ""]])];
-  if (submit) {
-    const a = submit.args || {};
-    body.push(sec("Reply type", "", `<span class="pill ${KIND[a.type]?.pill || ""}">${KIND[a.type]?.label || esc(a.type)}</span>`));
-    body.push(sec("What it answers", "", `<p class="why" style="white-space:pre-wrap">${esc(a.text)}</p>`));
-    if ((a.changes || []).length) body.push(sec("Rule entries it wrote", "before matching to the data", `<pre class="json">${jsonHtml(a.changes)}</pre>`));
-  } else {
-    body.push(sec("Tool calls", "", calls.map((c) => `<pre class="json">${esc(c.name)}(${jsonHtml(c.args)})</pre>`).join("")));
-  }
-  // Only plain text from the model; its reasoning arrives encrypted and is not shown.
-  if (e.text && e.text.trim() && !/^[\[{]/.test(e.text.trim())) body.push(sec("Text of the model", "", textBlock(e.text)));
-  return { icon: submit ? ICON.write : ICON.think, tone: e.error ? "stop" : "done", title: submit ? "Wrote its answer" : "Decided what to look up",
-    sub: `${e.model || S.model} · model call ${e.number}`, body: body.join("") };
-}
-
-function dRead(e, run) {
-  const file = e.args?.name || "";
-  return { icon: ICON.doc, title: `Read ${file}`, sub: "Tool read_attachment · plain code, no model",
-    body: `<p class="why">Code turns the file into plain text, the same way every time: emails keep their headers and the whole thread, tables keep one row per line, PDFs keep their pages. The text below is exactly what the model read. Compare it with the original.</p>
-      <div><div class="seg" role="tablist"><button type="button" data-ftab="read" aria-selected="true">What Agnes read</button><button type="button" data-ftab="orig" aria-selected="false">Original file</button></div></div>
-      <div data-fpane="read">${textBlock(e.output || e.error || "")}</div><div data-fpane="orig" hidden></div>`,
-    mount: (el) => {
-      const orig = $('[data-fpane="orig"]', el);
-      $$("[data-ftab]", el).forEach((b) => b.addEventListener("click", async () => {
-        $$("[data-ftab]", el).forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-        $('[data-fpane="read"]', el).hidden = b.dataset.ftab !== "read";
-        orig.hidden = b.dataset.ftab !== "orig";
-        if (b.dataset.ftab === "orig" && !orig.dataset.done) { orig.dataset.done = "1"; orig.innerHTML = await fileView(run.id, file); }
-      }));
-    } };
-}
-
-function dTool(e) {
-  const weeks = e.name === "weeks_for_dates";
-  return { icon: weeks ? ICON.cal : ICON.cpu, title: weeks ? "Turned dates into planning weeks" : `Used ${e.name}`, sub: `Tool ${e.name} · plain code, no model`,
-    body: `${weeks ? `<p class="why">Planners write dates, the plan counts weeks (Monday to Sunday, week 1 starts on 4 Jan 2027). Code does this conversion, so the same dates always give the same weeks.</p>` : ""}
-      ${sec("Input", "", `<pre class="json">${jsonHtml(e.args)}</pre>`)}${sec("Output", "", textBlock(e.output || e.error || ""))}` };
-}
-
-function intentText(intent) {
-  // The scope as the model said it, without the empty fields: "products categories: Pantry".
-  const parts = [];
-  const walk = (v, path) => {
-    if (v == null || (Array.isArray(v) && !v.length) || v === false) return;
-    if (typeof v === "object" && !Array.isArray(v)) { Object.entries(v).forEach(([k, x]) => walk(x, [...path, k])); return; }
-    parts.push(`${path.join(" ").replace(/_/g, " ")}: ${Array.isArray(v) ? v.join(", ") : v}`);
-  };
-  walk(intent, []);
-  return parts.join(" · ");
-}
-
 function weeksText(weeks) {
   if (!weeks?.length) return "every week";
   const contiguous = weeks.every((w, i) => i === 0 || w === weeks[i - 1] + 1);
   return contiguous && weeks.length > 2 ? `weeks ${weeks[0]}–${weeks[weeks.length - 1]}` : `week${weeks.length > 1 ? "s" : ""} ${weeks.join(", ")}`;
 }
 
-function paramsText(params) {
-  return Object.entries(params || {}).filter(([, v]) => v !== null && v !== undefined)
-    .map(([k, v]) => `${k.replace(/_/g, " ")}: ${typeof v === "object" ? Object.entries(v).map(([a, b]) => `${b} ${a === "value" ? "" : a}`).join(" ").trim() : v}`).join(" · ");
+// How many products a compiled scope covers (ids from app/rules/kinds.py), or null when it is not about products.
+function scopeCount(scope) {
+  if (!scope) return null;
+  if (scope.products) return scope.products.length;
+  if (scope.lanes) return new Set(scope.lanes.map((l) => l[1])).size;
+  return null;
+}
+// One line for the step list: "8 products", "Wiszelka Partners · weeks 7, 8", "Hamburg · weeks 7–10".
+function scopeSummary(scope) {
+  const parts = [];
+  const n = scopeCount(scope);
+  const suppliers = scope.suppliers ?? (scope.lanes ? [...new Set(scope.lanes.map((l) => l[0]))] : null);
+  if (n != null) parts.push(n === S.workspace.products ? "all products" : plural(n, "product"));
+  else if (suppliers?.length) parts.push(suppliers.length <= 2 ? suppliers.map((i) => nameOf("suppliers", i)).join(", ") : plural(suppliers.length, "supplier"));
+  if (scope.warehouses?.length && scope.warehouses.length < S.workspace.warehouses.length) parts.push(scope.warehouses.map((i) => nameOf("warehouses", i)).join(", "));
+  if (scope.weeks?.length && scope.weeks.length < S.workspace.weeks) parts.push(weeksText(scope.weeks));
+  return parts.join(" · ") || "the whole plan";
+}
+function namesText(table, ids, all = "all") {
+  if (ids == null) return `<span class="muted">${all}</span>`;
+  const names = ids.map((i) => nameOf(table, i));
+  const total = Object.keys(S.workspace.names[table] || {}).length;
+  if (names.length && names.length === total) return `all ${plural(total, table.slice(0, -1))}`;
+  const head = names.slice(0, 8).join(", ");
+  return esc(head) + (names.length > 8 ? ` <span class="muted">and ${names.length - 8} more</span>` : "");
 }
 
-const live = (e) => !e.ended;
-function dResolve(e, p) {
-  const added = e.changes?.add || [];
-  const removed = e.changes?.remove || [];
-  const names = (table, ids, all) => (ids == null ? `<span class="muted">${all}</span>` : esc(ids.map((i) => nameOf(table, i)).join(", ")));
-  const body = [`<p class="why">Plain code, no model. Each name the model used (a category, a supplier, a country) becomes ids from the database, and the values the rule needs are checked. When the data cannot answer, Agnes does not guess: a supplier without a country, a country written as a code, or a missing lead time becomes a question or a missing-data report.</p>`];
-  if (e.reply) body.push(`<div class="callout callout--warn"><b>${KIND[e.reply.type]?.label || esc(e.reply.type)}:</b> ${esc(e.reply.text)}</div>`);
-  for (const r of added) {
-    const sc = r.scope || {};
-    body.push(`<div class="box"><div class="box-head"><span class="pill">${TYPE_NAMES[r.type] || esc(r.type)}</span>${esc(r.description)}</div>
-      ${kv([["Said as", esc(intentText(r.intent)) || '<span class="muted">–</span>'], ["Products", names("products", sc.products, "all")], ["Suppliers", sc.suppliers ? names("suppliers", sc.suppliers) : ""],
-        ["Warehouses", names("warehouses", sc.warehouses, "all")], ["Weeks", sc.weeks ? esc(weeksText(sc.weeks)) : '<span class="muted">all</span>'], ["Values", esc(paramsText(r.params))]])}</div>`);
-  }
-  if (removed.length) body.push(sec("Rules to remove", "", esc(removed.join(", "))));
-  // Data checks: what the database lacks or holds oddly, and whether it touches this rule.
-  const notes = p?.notes || [];
-  const issues = S.issues || [];
-  if (!live(e)) {
-    body.push(sec("Data checks", `${plural(issues.length, "known issue")} in the database`,
-      (e.reply ? "" : notes.length ? notes.map((n) => `<div class="callout callout--warn">${esc(n)}</div>`).join("") : `<div class="callout callout--ok">None of the known data issues affects this rule.</div>`)
-      + `<ul class="list">${issues.map((i) => `<li><span class="dot" style="--c:var(--warn)"></span><span>${esc(i.text[0].toUpperCase() + i.text.slice(1))}</span></li>`).join("")}</ul>`));
-  }
-  if (added.length) body.push(`<details><summary>Stored entries as JSON · what GET /rules returns after approval</summary><pre class="json">${jsonHtml(added)}</pre></details>`);
-  return { icon: ICON.link, tone: e.reply || notes.length ? "note" : "done", title: "Matched the rule to the data", sub: "rules/compile.py and rules/scope.py · no model", body: body.join("") };
+function dReadFiles(s, run) {
+  const r = s.result || {};
+  const docs = r.documents || [];
+  return { icon: ICON.doc, tone: r.failed?.length ? "stop" : "done", title: "Read the attached files", sub: "app/ingest.py · plain code, no model",
+    body: `<p class="why">Code turns each file into plain text, the same way every time: emails keep their headers and the whole thread, tables keep one row per line, PDFs keep their pages. The text is cut into numbered passages, so every rule can quote the exact words it comes from.</p>
+      ${docs.length ? `<div class="rows-plain">${docs.map((d) => `<button class="src" type="button" data-file="${esc(d.name)}" data-run="${run.id}">${ICON.doc}<span>${esc(d.name)}</span><small>${plural(d.segments, "passage")} · ${int(d.characters)} characters</small></button>`).join("")}</div>` : ""}
+      ${r.failed?.length ? `<div class="callout callout--err">Could not read: ${esc(r.failed.join(", "))}</div>` : ""}
+      ${r.earlier_documents ? `<p class="why">${plural(r.earlier_documents, "file")} from earlier in this conversation stayed in view, with ${plural(r.history_turns, "earlier turn")}.</p>` : ""}` };
 }
+
+function dFinding(s) {
+  const r = s.result || {};
+  const e = r.evidence || {};
+  const comments = Object.entries(e.comments || {});
+  return { icon: ICON.log, title: "Took the habit from the planner log", sub: "app/mining · plain code, no model",
+    body: `<p class="why">Agnes read two years of planner changes in the suggestion log and found this habit. The rule entry comes from the log itself, not from a model. From here on it goes through exactly the same checks as a rule from a message, and nothing is live before you approve.</p>
+      <div class="box"><div class="box-head">${esc(r.title)}</div>${kv([["Evidence", `<b>${e.support} for, ${e.against} against</b> <span class="muted">· ${Math.round((e.share ?? 0) * 100)} % · ${esc((e.years || []).join(", "))}</span>`], ["Plan weeks", r.plan_weeks?.length ? esc(weeksText(r.plan_weeks)) : '<span class="muted">none</span>'], ["Weeks you chose", r.weeks?.length ? esc(weeksText(r.weeks)) : ""]])}</div>
+      ${sec("What the log shows", "", `<p class="why">${esc(e.summary)}</p>`)}
+      ${comments.length ? sec("Planner comments", "on the rows that follow the habit", `<div class="tags">${comments.map(([c, n]) => `<span class="pill">${esc(c)} · ${n}</span>`).join("")}</div>`) : ""}
+      ${r.question ? sec("Open question", "", `<div class="callout callout--warn">${esc(r.question)}</div>`) : ""}
+      ${sec("Rule entry", "data, not code", `<pre class="json">${jsonHtml(r.rule)}</pre>`)}` };
+}
+
+function dUnderstand(s) {
+  const r = s.result || {};
+  const body = [`<p class="why">The language model reads your message, the attached files and the conversation so far. It answers with one structured reading: rule entries built only from the general rule kinds, each with the exact words it comes from. It cannot write or run code, and every value it gives is checked by code afterwards.</p>`,
+    kv([["Model", esc(r.model || S.model)], ["Reading", r.outcome ? `<span class="pill ${r.outcome === "rules" ? "pill--accent" : "pill--warn"}">${esc(r.outcome === "rules" ? "Rule entries" : KIND[r.outcome]?.label || r.outcome)}</span>` : ""], ["Time", secs((s.ended ?? S.now) - s.started)], ["Error", r.error ? esc(r.error) : ""]])];
+  if (r.reason) body.push(sec(r.outcome === "rules" ? "Note of the model" : "Why", "", `<p class="why" style="white-space:pre-wrap">${esc(r.reason)}</p>`));
+  for (const x of r.rules || []) {
+    body.push(`<div class="box"><div class="box-head"><span class="pill">${TYPE_NAMES[x.kind] || esc(x.kind)}</span>${esc(x.description)}</div>
+      ${x.quote ? `<p class="quote">“${esc(x.quote)}”</p>` : ""}
+      <details><summary>Rule entry as JSON</summary><pre class="json">${jsonHtml(x.rule)}</pre></details></div>`);
+  }
+  if ((r.remove || []).length) body.push(sec("Rules to remove", "", esc(r.remove.join(", "))));
+  return { icon: ICON.write, tone: r.error ? "stop" : r.outcome === "rules" ? "done" : "note", title: "Read the rule", sub: `${r.model || S.model} · app/understand.py`, body: body.join("") };
+}
+
+function dVerify(s) {
+  const r = s.result || {};
+  const list = (xs) => `<div class="callout callout--warn"><ul class="found">${xs.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div>`;
+  const first = [...(r.findings || []), ...(r.missing_quotes || []).map((q) => `Quote not found in your words: “${q}”`)];
+  const second = [...(r.second_findings || []), ...(r.second_missing_quotes || []).map((q) => `Quote not found in your words: “${q}”`)];
+  const body = [`<p class="why">A second model call compares each rule entry with your words: the values, the products, the weeks. Code also checks that every quote really appears in your message or files. On a doubt, Agnes reads once more with the doubts as feedback; if a doubt stays, it asks you instead of guessing.</p>`];
+  body.push(sec("First check", "", first.length ? list(first) : `<div class="callout callout--ok">The reading matches your words.</div>`));
+  if (r.second) {
+    body.push(sec("Read again", "with the doubts as feedback", (r.second.rules || []).map((x) => `<div class="box"><div class="box-head"><span class="pill">${TYPE_NAMES[x.kind] || esc(x.kind)}</span>${esc(x.description)}</div></div>`).join("")));
+    body.push(sec("Second check", "", second.length ? list(second) : `<div class="callout callout--ok">The new reading matches your words.</div>`));
+  }
+  return { icon: ICON.check, tone: (r.second ? second : first).length ? "note" : "done", title: "Checked the reading against your words", sub: "app/verify.py", body: body.join("") };
+}
+
+function dMatch(s, p) {
+  const r = s.result || {};
+  const body = [`<p class="why">Plain code, no model. Each name in a rule entry (a category, a supplier, a country, a week or a date) becomes ids from the database, and the values the rule needs are checked. When the data cannot answer, Agnes does not guess: a supplier without a country, a country written as a code or a missing lead time becomes a question or a missing-data report.</p>`];
+  if (r.error) body.push(`<div class="callout callout--warn">${esc(r.error)}</div>`);
+  for (const issue of r.issues || []) body.push(`<div class="callout callout--warn">${esc(issue.text || issue)}</div>`);
+  for (const id of r.new || []) {
+    const sc = (r.scopes || {})[id] || {};
+    const rule = p?.new.find((x) => x.id === id);
+    const products = sc.products ?? (sc.lanes ? [...new Set(sc.lanes.map((l) => l[1]))] : null);
+    const suppliers = sc.suppliers ?? (sc.lanes ? [...new Set(sc.lanes.map((l) => l[0]))] : null);
+    body.push(`<div class="box"><div class="box-head"><span class="pill">${esc(id)}${rule ? " · " + (TYPE_NAMES[rule.type] || esc(rule.type)) : ""}</span>${esc(rule?.description || "")}</div>
+      ${kv([["Products", namesText("products", products)], ["Suppliers", suppliers ? namesText("suppliers", suppliers) : ""],
+        ["Warehouses", namesText("warehouses", sc.warehouses)], ["Weeks", sc.weeks ? esc(weeksText(sc.weeks)) : '<span class="muted">all</span>'], ["Country", sc.country ? esc(sc.country) : ""]])}</div>`);
+  }
+  const notes = r.notes || [];
+  if (!live(s)) {
+    body.push(sec("Data checks", `${plural(S.issues.length, "known issue")} in the database`,
+      (notes.length ? notes.map((n) => `<div class="callout callout--warn">${esc(n)}</div>`).join("") : (r.error || (r.issues || []).length ? "" : `<div class="callout callout--ok">None of the known data issues affects this rule.</div>`))
+      + `<ul class="list">${S.issues.map((i) => `<li><span class="dot" style="--c:var(--warn)"></span><span>${esc(i.text[0].toUpperCase() + i.text.slice(1))}</span></li>`).join("")}</ul>`));
+  }
+  if (p?.new.length) body.push(`<details><summary>Stored entries as JSON · what GET /rules returns after approval</summary><pre class="json">${jsonHtml(p.new.map((x) => x.data))}</pre></details>`);
+  return { icon: ICON.link, tone: r.error || (r.issues || []).length || notes.length ? "note" : "done", title: "Matched the rule to the data", sub: "app/rules/resolve.py and app/rules/kinds.py · no model", body: body.join("") };
+}
+const live = (e) => !e.ended;
 
 function dConflicts(s) {
   const r = s.result || {};
-  const bad = (r.findings || []).length;
-  return { icon: ICON.shield, tone: bad ? "note" : "done", title: "Checked conflicts and capacity", sub: "rules/feasibility.py · numbers, no model",
-    body: `<p class="why">Fast checks with numbers before the solver runs. A minimum stock above a maximum stock for the same product and week means two rules contradict each other, so Agnes asks which one wins. Minimum stocks that add up to more than a warehouse holds make the rule impossible, so Agnes declines it.</p>
-      ${kv([["Rules checked", esc((r.checked || []).join(", ") || "–")], ["Result", bad ? `<span class="pill pill--warn">${r.conflict_with?.length ? "Conflict with " + esc(r.conflict_with.join(", ")) : "Impossible"}</span>` : '<span class="pill pill--ok">No conflict</span>'], ["Time", secs((s.ended ?? S.now) - s.started)]])}
-      ${bad ? sec("What it found", "", `<div class="callout callout--warn">${r.findings.length > 1 ? `<ul class="found">${r.findings.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : esc(r.findings[0])}</div>`) : ""}` };
+  return { icon: ICON.shield, tone: r.conflict ? (r.kind === "decline" ? "stop" : "note") : "done", title: "Checked conflicts and capacity", sub: "app/agent.py · numbers, no model",
+    body: `<p class="why">Fast checks with numbers before the solver runs. Minimum stocks that add up to more than a warehouse holds make a rule impossible, so Agnes declines it. A minimum stock above the maximum stock allowed when an order arrives means two rules contradict each other, so Agnes asks which one wins.</p>
+      ${kv([["Rules checked", esc((r.checked || []).join(", ") || "–")], ["Result", r.conflict ? `<span class="pill ${r.kind === "decline" ? "pill--err" : "pill--warn"}">${r.kind === "decline" ? "Impossible" : "Conflict"}</span>` : '<span class="pill pill--ok">No conflict</span>'], ["Time", secs((s.ended ?? S.now) - s.started)]])}
+      ${r.conflict ? sec("What it found", "", `<div class="callout callout--warn">${esc(r.conflict)}</div>`) : ""}` };
 }
 
 function dSolve(s, p) {
   const r = s.result || {};
-  const gap = r.cost && r.lower_bound != null ? ((r.cost - r.lower_bound) / r.cost) * 100 : null;
-  const body = [`<p class="why">${s.key === "solve" ? "Every rule adds its constraints to the same planning model. The solver looks for the cheapest plan that obeys all of them, starting from the live plan. Only a rule set with a plan becomes a proposal. The time budget is deterministic, so the same rules and data always give the same plan." : "The whole rule set had no plan. Solving the new rule alone tells a conflict with the active rules (a question) from a rule that is impossible on its own (a decline)."}</p>`,
-    kv([["Result", r.status === "feasible" ? '<span class="pill pill--ok">Plan found</span>' : (s.ended ? `<span class="pill pill--err">${esc(r.status || "no plan")}</span>` : '<span class="pill">Solving…</span>')], ["Solver status", esc(r.solver_status || "")],
-      ["Cost", r.cost != null ? eur(r.cost) : ""], ["Lower bound", r.lower_bound != null && gap != null ? `${eur(r.lower_bound)} <span class="muted">· at most ${gap.toFixed(2)} % above the optimum</span>` : ""],
+  const gap = r.objective && r.bound != null ? ((r.objective - r.bound) / r.objective) * 100 : null;
+  const body = [`<p class="why">Every rule adds its constraints to the same planning model. The solver looks for the cheapest plan that obeys all of them, starting from the basic plan and the live plan. Then the final test's own checker checks the plan: only a plan that passes becomes a proposal. The time budget is deterministic, so the same rules and data always give the same plan.</p>`,
+    kv([["Result", r.ok ? '<span class="pill pill--ok">Plan found and checked</span>' : (s.ended ? `<span class="pill pill--err">${esc(r.status || "no plan")}</span>` : '<span class="pill">Solving…</span>')], ["Solver status", esc(r.status || "")],
+      ["Cost", r.cost != null ? eur(r.cost) : ""], ["Lower bound", r.bound != null && gap != null ? `${eur(r.bound)} <span class="muted">· at most ${Math.max(0, gap).toFixed(2)} % above the optimum</span>` : ""],
       ["Order lines", r.order_lines != null ? int(r.order_lines) : ""], ["Rules", esc((r.rules || []).join(", "))], ["Budget", r.budget ? `${r.budget} deterministic seconds` : ""], ["Wall time", secs(r.seconds ?? ((s.ended ?? S.now) - s.started))]])];
-  if (s.key === "solve" && p) body.push(impact(p));
-  return { icon: ICON.grid, tone: r.status === "feasible" || !s.ended ? "done" : "stop", title: s.key === "solve" ? "Solved the whole plan" : "Tried the new rule on its own",
-    sub: "CP-SAT (OR-Tools) · rules/engine.py", body: body.join(""), mount: () => p && drawChart(p.compare.stock_by_week) };
+  if (p) body.push(impact(p));
+  return { icon: ICON.grid, tone: r.ok || !s.ended ? "done" : "stop", title: "Solved the whole plan",
+    sub: "CP-SAT (OR-Tools) · app/planning/model.py, checked with tests/checker.py", body: body.join(""), mount: () => p && drawChart(p.compare.stock_by_week) };
+}
+
+function dDiagnose(s) {
+  const r = s.result || {};
+  return { icon: ICON.cpu, tone: r.kind === "decline" ? "stop" : "note", title: "Looked for the rules that block", sub: "Short solves · app/agent.py",
+    body: `<p class="why">The solver found no plan. Agnes first solves the new rule alone (with the data changes of the active rules): if that has no plan either, the rule is impossible and Agnes declines it. Otherwise it leaves out one active rule at a time to find the ones that cannot hold together with the new rule, and asks you which should win.</p>
+      ${r.text ? `<div class="callout ${r.kind === "decline" ? "callout--err" : "callout--warn"}">${esc(r.text)}</div>` : ""}` };
 }
 
 function impact(p) {
@@ -756,19 +793,24 @@ function dFile(run, name) {
 
 function dRule(r) {
   if (!r) return { title: "Rule", body: `<p class="muted">This rule is not available any more.</p>` };
-  const f = r.source && r.source !== "message" ? fileIn(r.source) : null;
-  return { title: `${r.id} · ${TYPE_NAMES[r.type] || r.type}`, sub: r.source && r.source !== "message" ? `From ${r.source}` : "From a message",
+  const run = runOfRule(r.id);
+  const habit = r.source?.startsWith(LOG_SOURCE) ? habitOf(r.source.slice(LOG_SOURCE.length)) : null;
+  const sc = r.scope;
+  return { title: `${r.id} · ${TYPE_NAMES[r.type] || r.type}`, sub: sourceText(r),
     body: `<p style="margin:0;font-size:16px">${esc(r.description)}</p>
       ${r.source_text ? `<p class="quote">“${esc(r.source_text)}”</p>` : ""}
-      ${f ? `<div><button class="btn" type="button" data-file="${esc(f.name)}" data-run="${f.run}">${ICON.doc.replace("<svg", '<svg width="14" height="14"')} Open ${esc(f.name)}</button></div>` : ""}
-      ${sec("What the solver enforces", "the rule with ids and values resolved", `<p class="why" style="white-space:pre-wrap">${esc(r.text)}</p>`)}
+      ${habit ? `<p class="why">Found in the planner log: ${esc(habit.title)} (${habit.evidence.support} for, ${habit.evidence.against} against).</p>` : ""}
+      ${run && (run.files || []).length ? `<div class="tags">${run.files.map((f) => `<button class="btn" type="button" data-file="${esc(f)}" data-run="${run.id}">${ICON.doc.replace("<svg", '<svg width="14" height="14"')} Open ${esc(f)}</button>`).join("")}</div>` : ""}
+      ${sec("What the solver enforces", "the rule kind and its values", `<p class="why" style="white-space:pre-wrap">${esc(r.text)}</p>`)}
+      ${sc ? sec("What it covers in the data", r.checks != null ? plural(r.checks, "check") + " in the final test's terms" : "", kv([["Products", sc.products ? (sc.products.length === sc.all_products ? "all products" : esc(sc.products.slice(0, 10).join(", ")) + (sc.products.length > 10 ? ` <span class="muted">and ${sc.products.length - 10} more</span>` : "")) : '<span class="muted">all</span>'],
+        ["Suppliers", sc.suppliers ? esc(sc.suppliers.join(", ")) : ""], ["Warehouses", sc.warehouses ? esc(sc.warehouses.join(", ")) : '<span class="muted">all</span>'], ["Weeks", sc.weeks ? esc(weeksText(sc.weeks)) : '<span class="muted">all</span>']])) : ""}
       ${sec("Stored entry", "data, not code · GET /rules returns this", `<pre class="json">${jsonHtml(r.data)}</pre>`)}` };
 }
 
 function dRules() {
   const rules = S.live.rules;
   return { title: rules.length ? plural(rules.length, "active rule") : "No rules yet", sub: "Stored as data · GET /rules returns them",
-    body: rules.length ? rules.map((r) => `<button class="box" type="button" data-rule="${esc(r.id)}" style="border:0;text-align:left;cursor:pointer"><div class="box-head"><span class="pill">${esc(r.id)} · ${TYPE_NAMES[r.type] || esc(r.type)}</span><span class="muted" style="font-weight:400">${r.source && r.source !== "message" ? "from " + esc(r.source) : "from a message"}</span></div>${esc(r.description)}</button>`).join("")
+    body: rules.length ? rules.map((r) => `<button class="box" type="button" data-rule="${esc(r.id)}" style="border:0;text-align:left;cursor:pointer"><div class="box-head"><span class="pill">${esc(r.id)} · ${TYPE_NAMES[r.type] || esc(r.type)}</span><span class="muted" style="font-weight:400">${esc(sourceText(r).toLowerCase())}</span></div>${esc(r.description)}</button>`).join("")
       : `<p class="why">The live plan is the basic plan: the cheapest plan without rules. Tell Agnes a rule in the chat.</p>` };
 }
 
@@ -846,6 +888,103 @@ function drawChart(points) {
   });
 }
 
+// ---------------------------------------------------------------- habits from the planner log (bonus track A)
+// Agnes read the planner log (bonus/a_planner_changes/suggestion_log.csv) and found rules the planners follow but never
+// wrote down. A habit is never active by itself: "Propose" makes it an ordinary proposal, which goes live only with
+// the usual Approve (POST /approve). Calls: GET /discoveries (here part of /ui/state), POST /discoveries/{id}/propose
+// with {"weeks": [...]} for a break, POST /discoveries/{id}/reject.
+const habitWeeks = new Map();  // habit id -> the weeks ticked for a break, kept across re-renders
+const HABIT_STATUS = {
+  new: ["New", "pill--accent"], proposed: ["Waiting for your approval", "pill--warn"], active: ["Active", "pill--ok"], rejected: ["Rejected", ""],
+};
+
+// The weeks a break question offers: "Should I block week 7 only, or more of weeks 5 to 9?" -> 5..9, within the plan.
+function offeredWeeks(h) {
+  const weeks = new Set(h.plan_weeks || []);
+  const m = (h.question || "").match(/weeks? (\d+) to (\d+)/i);
+  if (m) for (let w = +m[1]; w <= +m[2]; w++) weeks.add(w);
+  return [...weeks].filter((w) => w >= 1 && w <= S.workspace.weeks).sort((a, b) => a - b);
+}
+const asksWeeks = (h) => h.pattern === "pause" && h.question && h.affects_plan;
+function chosenWeeks(h) {
+  if (!habitWeeks.has(h.id)) habitWeeks.set(h.id, new Set(h.plan_weeks || []));
+  return habitWeeks.get(h.id);
+}
+
+function habitCard(h) {
+  const [label, pill] = HABIT_STATUS[h.status] || [h.status, ""];
+  const e = h.evidence;
+  const busy = !!sending || S.busy;
+  const active = S.live.rules.find((r) => r.source === LOG_SOURCE + h.id);
+  const run = Object.values(S.runs).filter((r) => r.finding === h.id).pop();
+  const comments = Object.entries(e.comments || {});
+  const picked = asksWeeks(h) ? chosenWeeks(h) : null;
+  let actions = "";
+  if (h.status === "new" || h.status === "rejected") {
+    actions = `<button class="btn btn--primary" type="button" data-habit-propose="${esc(h.id)}" ${busy || (picked && !picked.size) ? "disabled" : ""}>Propose</button>
+      ${h.status === "new" ? `<button class="btn" type="button" data-habit-reject="${esc(h.id)}" ${busy ? "disabled" : ""}>Reject</button>` : ""}`;
+  } else if (h.status === "proposed") {
+    actions = `${run ? `<button class="btn btn--primary" type="button" data-habit-show="${run.id}">Show the proposal</button>` : ""}
+      <button class="btn" type="button" data-habit-reject="${esc(h.id)}" ${busy ? "disabled" : ""}>Reject</button>`;
+  } else if (h.status === "active") {
+    actions = `<span class="prop-state"><span class="dot dot--ok"></span>Live as ${active ? `<button type="button" class="linkish" data-rule="${esc(active.id)}">${esc(active.id)}</button>` : "a rule"}. Remove it in the chat (“remove rule ${esc(active?.id || "R1")}”).</span>`;
+  }
+  return `<article class="habit${h.affects_plan ? "" : " habit--off"}">
+    <header class="habit-head"><h3>${esc(h.title)}</h3><span class="pill ${pill}">${esc(label)}</span></header>
+    <div class="habit-count"><b>${e.support} for, ${e.against} against</b><span>${Math.round(e.share * 100)} % · ${esc((e.years || []).join(", "))}${h.plan_weeks?.length ? ` · plan ${esc(weeksText(h.plan_weeks))}` : ""}</span></div>
+    <p class="why">${esc(e.summary)}</p>
+    ${comments.length ? `<div class="tags">${comments.map(([c, n]) => `<span class="tag">“${esc(c)}” · ${n}</span>`).join("")}</div>` : ""}
+    ${h.note ? `<p class="info">${ICON.info}${esc(h.note)}</p>` : ""}
+    ${h.question ? `<div class="callout callout--warn">${esc(h.question)}${picked ? `<div class="weeks" role="group" aria-label="Weeks to block">${offeredWeeks(h).map((w) => `<label class="wk"><input type="checkbox" data-habit-week="${esc(h.id)}" value="${w}" ${picked.has(w) ? "checked" : ""} ${h.status === "proposed" || h.status === "active" ? "disabled" : ""}><span>W${w}</span></label>`).join("")}</div><small class="muted">Ticked: ${picked.size ? esc(weeksText([...picked].sort((a, b) => a - b))) : "none"}. Propose sends these weeks.</small>` : ""}</div>` : ""}
+    ${actions ? `<div class="habit-actions">${actions}</div>` : ""}
+  </article>`;
+}
+
+function dHabits() {
+  const d = S.discoveries || {};
+  if (!d.available) {
+    return { title: "Habits from the planner log", sub: "No planner log",
+      body: `<p class="why">This service has no planner log, so there are no habits to show.</p>` };
+  }
+  const list = d.discoveries || [];
+  return { title: `Agnes found ${plural(list.length, "habit")} in the planner log`,
+    sub: `${d.explained} of ${d.changed_or_rejected} planner changes follow them · ${int(d.rows)} rows read`,
+    body: `<p class="why">Planners changed or rejected ${d.changed_or_rejected} of Agnes's suggestions in the last two years. Agnes looked for rules behind these changes that nobody wrote down. Nothing here is active: <b>Propose</b> turns a habit into a normal proposal with the usual checks, and it goes live only when you approve it.</p>
+      <div class="habits">${list.map(habitCard).join("")}</div>
+      ${(d.one_offs || []).length ? `<details class="oneoffs"><summary>Not rules · ${plural(d.one_offs.length, "one-off")} Agnes did not turn into a rule</summary>
+        <ul class="list">${d.one_offs.map((o) => `<li><span class="dot" style="--c:var(--ink-3)"></span><span><b>“${esc(o.label)}”</b> · ${plural(o.rows.length, "row")}<br><span class="muted">${esc(o.reason)}</span></span></li>`).join("")}</ul></details>` : ""}` };
+}
+
+async function proposeHabit(id) {
+  const h = habitOf(id);
+  if (!h || sending || S.busy) return;
+  const weeks = asksWeeks(h) ? [...chosenWeeks(h)].sort((a, b) => a - b) : null;
+  closeModal();
+  sending = { text: `Propose the habit from the planner log: ${h.title}${weeks ? ` (weeks ${weeks.join(", ")})` : ""}`, files: [], habit: true };
+  render();
+  poll(true);
+  setTimeout(refresh, 200);
+  try {
+    await api(`/discoveries/${encodeURIComponent(id)}/propose`, weeks ? { weeks } : {});
+  } catch (error) {
+    toast("The habit could not be proposed: " + error.message, "var(--err)");
+  } finally {
+    sending = null;
+    await refresh();
+    poll(false);
+  }
+}
+
+async function rejectHabit(id) {
+  try {
+    const reply = await api(`/discoveries/${encodeURIComponent(id)}/reject`, {});
+    await refresh();
+    toast(reply.text, reply.type === "rejected" ? "var(--ink-3)" : "var(--warn)");
+  } catch (error) {
+    toast("The habit could not be rejected: " + error.message, "var(--err)");
+  }
+}
+
 // ---------------------------------------------------------------- actions
 async function send(text, attached) {
   if ((!text.trim() && !attached.length) || sending || S?.busy) return;
@@ -888,6 +1027,7 @@ async function reset() {
   if (!confirm("Start a new session? All rules are removed and the plan goes back to the basic plan.")) return;
   await api("/reset", {});
   files = []; renderFiles();
+  habitWeeks.clear();
   if (modal) closeModal();
   await refresh();
   toast("New session: no rules, basic plan.");
@@ -966,6 +1106,18 @@ function wire() {
     if (t.closest("[data-close]")) return closeModal();
     const rm = t.closest("[data-rm]");
     if (rm) { files.splice(+rm.dataset.rm, 1); return renderFiles(); }
+    const hp = t.closest("[data-habit-propose]");
+    if (hp) return proposeHabit(hp.dataset.habitPropose);
+    const hr = t.closest("[data-habit-reject]");
+    if (hr) return rejectHabit(hr.dataset.habitReject);
+    const hs = t.closest("[data-habit-show]");
+    if (hs) {
+      closeModal();
+      const el = $(`#thread > .item[data-key="a${hs.dataset.habitShow}"]`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (t.closest("[data-open-habits]")) return openModal({ type: "habits" });
     const action = t.closest("[data-action]");
     if (action) return action.dataset.action === "approve" ? approve() : discard();
     const tryBtn = t.closest("[data-try]");
@@ -994,6 +1146,15 @@ function wire() {
     }
     const rule = t.closest("[data-rule]");
     if (rule) return openModal({ type: "rule", id: rule.dataset.rule });
+  });
+  document.addEventListener("change", (e) => {
+    const box = e.target.closest?.("[data-habit-week]");
+    if (!box) return;
+    const h = habitOf(box.dataset.habitWeek);
+    if (!h) return;
+    const weeks = chosenWeeks(h);
+    box.checked ? weeks.add(+box.value) : weeks.delete(+box.value);
+    renderModal();
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && modal) { e.preventDefault(); closeModal(); return; }

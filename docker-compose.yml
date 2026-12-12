@@ -27,7 +27,7 @@ services:
     mem_limit: 6g
     environment:
       OPENAI_API_KEY: ${OPENAI_API_KEY:?set OPENAI_API_KEY}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6.2-sol}
       DB_PATH: /data/db.sqlite
       PORT: "8000"
       # Tracing to the local Langfuse, with the keys of observability/langfuse.env.
@@ -39,7 +39,7 @@ services:
       # A writable copy of the dataset, like the volume of the final test.
       - agnes_data:/data
     # Fill the volume with the original dataset on the first start.
-    entrypoint: ["sh", "-c", "[ -f /data/db.sqlite ] || cp /app/data/db.sqlite /data/db.sqlite; exec python app/server.py"]
+    entrypoint: ["sh", "-c", "[ -f /data/db.sqlite ] || cp /app/data/db.sqlite /data/db.sqlite; exec python -m app.main"]
 
   # One-off job: loads the example cases into Langfuse as the dataset agnes/example-cases, then exits.
   # Safe to run on every `up`: it updates the items in place. Logs: docker compose logs langfuse-seed

@@ -576,3 +576,36 @@ body.home .composer { padding: 16px 12px 12px 24px; }
   .v2 .modal-box { border-radius: 0; }
   .rec { padding: 16px 16px 12px; }
 }
+
+/* ---------- habits from the planner log (bonus track A) ---------- */
+.status-ic { width: 14px; height: 14px; flex: none; color: var(--ink-3); }
+#habits-btn.has-new .status-ic { color: var(--blue, var(--a1)); }
+.habits { display: grid; gap: 12px; }
+.habit { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.habit--off { background: var(--surface-2); }
+.habit--off .habit-head h3, .habit--off .habit-count b { color: var(--ink-2); }
+.habit-head { display: flex; align-items: center; gap: 12px; }
+.habit-head h3 { margin: 0; font-size: var(--text-md); font-weight: 600; flex: 1; min-width: 0; }
+.habit-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: var(--text-sm); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.habit-count b { font-size: var(--text-md); color: var(--ink); }
+.habit .why { max-width: none; }
+.habit .callout { display: grid; gap: 8px; white-space: normal; }
+.habit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: var(--text-xs); color: var(--ink-2); padding: 2px 8px; border-radius: var(--r-full); background: var(--surface-2); }
+.weeks { display: flex; flex-wrap: wrap; gap: 6px; }
+.wk { position: relative; cursor: pointer; }
+.wk input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.wk span { display: inline-grid; place-items: center; min-width: 44px; height: 30px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--line-2);
+  background: var(--surface); font: 500 var(--text-sm) var(--font-mono, inherit); color: var(--ink-2); transition: background-color .15s, color .15s, border-color .15s; }
+.wk input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.wk input:focus-visible + span { outline: 2px solid color-mix(in oklab, var(--blue, var(--a1)) 45%, transparent); outline-offset: 1px; }
+.wk input:disabled + span { opacity: .55; cursor: default; }
+.oneoffs summary { cursor: pointer; font-size: var(--text-sm); color: var(--ink-2); padding: 4px 0; }
+.oneoffs .list { margin-top: 8px; }
+.from-log { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--ink-3); justify-self: end; }
+.from-log svg { width: 13px; height: 13px; }
+.rows-plain { display: grid; gap: 2px; }
+.rows-plain .src { margin: 0; }
+.rows-plain .src small { margin-left: auto; color: var(--ink-3); font-size: var(--text-xs); white-space: nowrap; }
+[data-theme="dark"] .wk input:checked + span { background: var(--blue, var(--ink)); border-color: var(--blue, var(--ink)); color: #000; }

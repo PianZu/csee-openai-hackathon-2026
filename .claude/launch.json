@@ -4,7 +4,10 @@
     {
       "name": "agnes-ui",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "set -a; . ./.env; set +a; DB_PATH=/private/tmp/claude-502/s/704999493531/scratchpad/db.sqlite PORT=${PORT:-8011} SOLVE_TIME=20 .venv/bin/python app/server.py"],
+      "runtimeArgs": [
+        "-c",
+        "set -a; . ./.env; set +a; DB_PATH=data/db.sqlite AGNES_CACHE=${TMPDIR:-/tmp}/agnes_llm_cache.sqlite PORT=${PORT:-8011} .venv/bin/python -m app.main"
+      ],
       "port": 8011
     }
   ]
