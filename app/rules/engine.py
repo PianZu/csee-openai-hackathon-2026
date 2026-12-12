@@ -12,6 +12,8 @@ from app import dataset
 from app.planning import model as plan_model
 from app.rules import kinds, resolve, schema
 
+REFINE_FACTOR = 2.0
+
 
 @dataclasses.dataclass
 class Program:
@@ -103,14 +105,40 @@ class PlanOutcome:
 
 
 def solve(
-    program: Program, settings: plan_model.SolverSettings, hint: list[dict] | None = None
+    program: Program,
+    settings: plan_model.SolverSettings,
+    hint: list[dict] | None = None,
+    refine_gap: float | None = None,
+    refine_budget: float = 0.0,
 ) -> PlanOutcome:
-    """Solve the program and check the plan with the final test's checker."""
-    built = plan_model.PlanModel(program.data, program.parts())
-    result = built.solve(settings, hint)
+    """Solve the program and check the plan with the final test's checker.
+
+    With refine_gap set, a plan whose objective is more than refine_gap (relative) above the
+    solver's bound gets a second, longer solve from the same hint (REFINE_FACTOR times the
+    deterministic time). Experiments showed this beats a second solve hinted with the first plan.
+    Both solves are deterministic, so the result stays reproducible; the cheaper plan is kept.
+    refine_budget caps the wall-clock seconds the second solve may use.
+    """
+    result = plan_model.PlanModel(program.data, program.parts()).solve(settings, hint)
+    if result.has_plan and refine_gap is not None and _relative_gap(result) > refine_gap:
+        budget = min(settings.max_seconds, refine_budget)
+        if budget > 0:
+            second_settings = dataclasses.replace(
+                settings, deterministic_time=settings.deterministic_time * REFINE_FACTOR, max_seconds=budget
+            )
+            second = plan_model.PlanModel(program.data, program.parts()).solve(second_settings, hint)
+            if second.has_plan and second.objective < result.objective:
+                second.seconds = round(result.seconds + second.seconds, 1)
+                result = second
     if not result.has_plan:
         return PlanOutcome(result, None)
     check = dataset.checker.check_plan(
         program.base_data, result.orders, program.checker_rules(), program.data_changes or None
     )
     return PlanOutcome(result, check)
+
+
+def _relative_gap(result: plan_model.SolveResult) -> float:
+    if not result.objective or result.bound is None:
+        return 0.0
+    return (result.objective - result.bound) / abs(result.objective)

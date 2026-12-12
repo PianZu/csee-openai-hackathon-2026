@@ -19,6 +19,8 @@ DATA_CODES = ("missing_value", "bad_value")
 # Issues the planner may settle with "apply it as written": the compiled reading is then used.
 SOFT_CODES = ("ambiguous_scope",)
 MAX_QUESTIONS = 2
+# The final test allows 5 minutes per call; the refine solve must end well before that.
+CALL_BUDGET_SECONDS = 230.0
 DIAGNOSE_TIME = 12.0
 DIAGNOSE_BUDGET_SECONDS = 150.0
 
@@ -64,6 +66,7 @@ class Agent:
         self.check: dict | None = None
         self.pending: Pending | None = None
         self.context: OpenContext | None = None
+        self._message_started = 0.0
 
     # Start and reset ------------------------------------------------------------------
 
@@ -152,6 +155,7 @@ class Agent:
 
     def message(self, text: str, files: list[dict]) -> dict:
         started = time.perf_counter()
+        self._message_started = started
         self.pending = None
         documents, failed = ingest.read_files(files)
         if failed:
@@ -283,7 +287,13 @@ class Agent:
                 return self._remember(kind, text, message, history, documents)
             return self._ask(kind, text, message, history, documents, frozenset({("precheck", text)}))
 
-        outcome = engine.solve(program, self._settings(), self.basic_orders)
+        outcome = engine.solve(
+            program,
+            self._settings(),
+            self.basic_orders,
+            refine_gap=self.settings.refine_gap,
+            refine_budget=self._refine_budget(),
+        )
         if outcome.ok:
             return self._propose(rules, added, removed, notes, outcome, program)
         if outcome.result.has_plan:
@@ -333,6 +343,11 @@ class Agent:
         if any(issue.code == "ambiguous_scope" for issue in issues):
             tail = " Should such a product count when at least one of its suppliers is there, or only when all are?"
         return self._ask(kind, f"{lead} {' '.join(messages)}{tail}", message, history, documents, signature)
+
+    def _refine_budget(self) -> float:
+        """Seconds left for the refine solve, keeping the whole call well below the 5-minute limit."""
+        used = time.perf_counter() - self._message_started
+        return max(0.0, min(self.settings.refine_budget, CALL_BUDGET_SECONDS - used))
 
     def _settings(self, first_solution: bool = False, deterministic_time: float | None = None) -> plan_model.SolverSettings:
         return plan_model.SolverSettings(

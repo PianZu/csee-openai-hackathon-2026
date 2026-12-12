@@ -16,6 +16,7 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--time", type=float, default=30.0)
     parser.add_argument("--case", action="append")
+    parser.add_argument("--refine-gap", type=float, default=None, help="Relative gap that triggers a refine solve")
     arguments = parser.parse_args()
     settings = plan_model.SolverSettings(arguments.workers, arguments.time)
     basic = test_golden.engine.solve(test_golden.compile_turn({}), plan_model.SolverSettings(arguments.workers, 60.0))
@@ -30,7 +31,9 @@ def main() -> None:
             expected = test_golden.CASES[case_id]["turns"][index]["after_approval"]
             started = time.perf_counter()
             program = test_golden.compile_turn(rules)
-            outcome = test_golden.engine.solve(program, settings, hint)
+            outcome = test_golden.engine.solve(
+                program, settings, hint, refine_gap=arguments.refine_gap, refine_budget=150.0
+            )
             if outcome.result.has_plan:
                 verdict = test_golden.dataset.checker.check_plan(
                     test_golden.DATA, outcome.result.orders, expected["rules"], expected.get("data_changes")

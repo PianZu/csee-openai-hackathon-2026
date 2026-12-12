@@ -32,6 +32,8 @@ class Settings:
     solver_time: float
     basic_solver_time: float
     solver_max_seconds: float
+    refine_gap: float
+    refine_budget: float
 
 
 def load() -> Settings:
@@ -50,4 +52,6 @@ def load() -> Settings:
         solver_time=float(os.environ.get("SOLVER_TIME", "40")),
         basic_solver_time=float(os.environ.get("BASIC_SOLVER_TIME", "60")),
         solver_max_seconds=float(os.environ.get("SOLVER_MAX_SECONDS", "150")),
+        refine_gap=float(os.environ.get("REFINE_GAP", "0.01")),
+        refine_budget=float(os.environ.get("REFINE_BUDGET", "150")),
     )
