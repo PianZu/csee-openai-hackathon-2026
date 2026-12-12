@@ -1,0 +1,40 @@
+{
+ "id": "x-11",
+ "level": 2,
+ "title": "Spending limit with one supplier in one month",
+ "core": false,
+ "turns": [
+  {
+   "say": "In February, spend at most 15,000 euros with Brenkhof Produktion.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 265898.9,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "The orders to Brenkhof Produktion placed in weeks 5 to 8 cost at most 15,000 euros.",
+      "checks": [
+       {
+        "type": "sum",
+        "measure": "spend",
+        "suppliers": [2],
+        "products": null,
+        "warehouses": null,
+        "weeks": [5, 6, 7, 8],
+        "op": "<=",
+        "value": 15000,
+        "penalty": null
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}

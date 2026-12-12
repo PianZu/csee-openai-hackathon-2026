@@ -1,0 +1,36 @@
+{
+ "id": "x-32",
+ "level": 1,
+ "title": "A higher minimum order quantity",
+ "core": false,
+ "turns": [
+  {
+   "say": "Brenkhof Produktion raises the minimum order quantity for Oat Drink 1 l to 2,000 units.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 265667.97,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "The minimum order quantity of Oat Drink 1 l at Brenkhof Produktion is 2,000 units.",
+      "checks": []
+     }
+    ],
+    "data_changes": {
+     "min_order_quantity": [
+      {
+       "supplier": 2,
+       "product": 10,
+       "min_order_quantity": 2000
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

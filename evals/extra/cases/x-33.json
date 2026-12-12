@@ -1,0 +1,62 @@
+{
+ "id": "x-33",
+ "level": 5,
+ "title": "At most two orders per month",
+ "core": false,
+ "turns": [
+  {
+   "say": "Wiszelka Partners asks us to place at most two orders per month with them.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 265587.28,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "At most 2 orders go to Wiszelka Partners in each month (weeks 1-4, 5-8 and 9-13).",
+      "checks": [
+       {
+        "type": "sum",
+        "measure": "orders",
+        "suppliers": [5],
+        "products": null,
+        "warehouses": null,
+        "weeks": [1, 2, 3, 4],
+        "op": "<=",
+        "value": 2,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "orders",
+        "suppliers": [5],
+        "products": null,
+        "warehouses": null,
+        "weeks": [5, 6, 7, 8],
+        "op": "<=",
+        "value": 2,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "orders",
+        "suppliers": [5],
+        "products": null,
+        "warehouses": null,
+        "weeks": [9, 10, 11, 12, 13],
+        "op": "<=",
+        "value": 2,
+        "penalty": null
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}

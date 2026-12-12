@@ -1,0 +1,38 @@
+{
+ "id": "x-31",
+ "level": 2,
+ "title": "A new supplier offer",
+ "core": false,
+ "turns": [
+  {
+   "say": "Castorella Alimentos now also offers Peanut Butter 350 g: 2.05 euros per unit, 3 weeks lead time, minimum order 300 units.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 264334.64,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "Castorella Alimentos offers Peanut Butter 350 g at 2.05 euros, 3 weeks lead time, minimum order 300 units.",
+      "checks": []
+     }
+    ],
+    "data_changes": {
+     "lane": [
+      {
+       "supplier": 6,
+       "product": 16,
+       "price": 2.05,
+       "lead_time_weeks": 3,
+       "min_order_quantity": 300
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,219 @@
+{
+ "id": "x-26",
+ "level": 5,
+ "title": "More demand after a store opening",
+ "core": false,
+ "turns": [
+  {
+   "say": "A new store chain opens in Munich on 1 March 2027. From then on, Munich needs 20% more of every drink.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 267847.39,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "From week 9 (1 March 2027), the demand for drinks in Munich is 20% higher.",
+      "checks": [
+       {
+        "type": "lost_sales_max",
+        "products": [7, 8, 9, 10, 11, 12],
+        "warehouses": [2],
+        "weeks": null,
+        "value": 467
+       }
+      ]
+     }
+    ],
+    "data_changes": {
+     "demand": [
+      {
+       "product": 7,
+       "warehouse": 2,
+       "week": 9,
+       "quantity": 344
+      },
+      {
+       "product": 7,
+       "warehouse": 2,
+       "week": 10,
+       "quantity": 392
+      },
+      {
+       "product": 7,
+       "warehouse": 2,
+       "week": 11,
+       "quantity": 360
+      },
+      {
+       "product": 7,
+       "warehouse": 2,
+       "week": 12,
+       "quantity": 377
+      },
+      {
+       "product": 7,
+       "warehouse": 2,
+       "week": 13,
+       "quantity": 349
+      },
+      {
+       "product": 8,
+       "warehouse": 2,
+       "week": 9,
+       "quantity": 298
+      },
+      {
+       "product": 8,
+       "warehouse": 2,
+       "week": 10,
+       "quantity": 302
+      },
+      {
+       "product": 8,
+       "warehouse": 2,
+       "week": 11,
+       "quantity": 301
+      },
+      {
+       "product": 8,
+       "warehouse": 2,
+       "week": 12,
+       "quantity": 288
+      },
+      {
+       "product": 8,
+       "warehouse": 2,
+       "week": 13,
+       "quantity": 310
+      },
+      {
+       "product": 9,
+       "warehouse": 2,
+       "week": 9,
+       "quantity": 326
+      },
+      {
+       "product": 9,
+       "warehouse": 2,
+       "week": 10,
+       "quantity": 392
+      },
+      {
+       "product": 9,
+       "warehouse": 2,
+       "week": 11,
+       "quantity": 367
+      },
+      {
+       "product": 9,
+       "warehouse": 2,
+       "week": 12,
+       "quantity": 343
+      },
+      {
+       "product": 9,
+       "warehouse": 2,
+       "week": 13,
+       "quantity": 326
+      },
+      {
+       "product": 10,
+       "warehouse": 2,
+       "week": 9,
+       "quantity": 522
+      },
+      {
+       "product": 10,
+       "warehouse": 2,
+       "week": 10,
+       "quantity": 502
+      },
+      {
+       "product": 10,
+       "warehouse": 2,
+       "week": 11,
+       "quantity": 554
+      },
+      {
+       "product": 10,
+       "warehouse": 2,
+       "week": 12,
+       "quantity": 594
+      },
+      {
+       "product": 10,
+       "warehouse": 2,
+       "week": 13,
+       "quantity": 576
+      },
+      {
+       "product": 11,
+       "warehouse": 2,
+       "week": 9,
+       "quantity": 299
+      },
+      {
+       "product": 11,
+       "warehouse": 2,
+       "week": 10,
+       "quantity": 296
+      },
+      {
+       "product": 11,
+       "warehouse": 2,
+       "week": 11,
+       "quantity": 286
+      },
+      {
+       "product": 11,
+       "warehouse": 2,
+       "week": 12,
+       "quantity": 361
+      },
+      {
+       "product": 11,
+       "warehouse": 2,
+       "week": 13,
+       "quantity": 282
+      },
+      {
+       "product": 12,
+       "warehouse": 2,
+       "week": 9,
+       "quantity": 370
+      },
+      {
+       "product": 12,
+       "warehouse": 2,
+       "week": 10,
+       "quantity": 380
+      },
+      {
+       "product": 12,
+       "warehouse": 2,
+       "week": 11,
+       "quantity": 368
+      },
+      {
+       "product": 12,
+       "warehouse": 2,
+       "week": 12,
+       "quantity": 362
+      },
+      {
+       "product": 12,
+       "warehouse": 2,
+       "week": 13,
+       "quantity": 376
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

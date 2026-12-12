@@ -1,0 +1,6 @@
+Supplier,Term,Value,Status,Owner,Comment
+Castorella Alimentos,Each order line is a multiple of (pallet layer),500,approved,J. Tanner,new pallet layout from January
+Wiszelka Partners,Maximum units per order line,2000,approved,O. Brandt,limit of their new filling line
+Lotavana Foods,Minimum units per order,5000,draft,J. Tanner,waiting for their offer - do not use yet
+Brenkhof Produktion,Maximum units per order line,1000,rejected,O. Brandt,Brenkhof confirmed they can deliver more
+Mekoralis Trading,Payment terms in days,45,approved,S. Abrecht,finance only - no effect on quantities

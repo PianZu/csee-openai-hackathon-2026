@@ -1,0 +1,75 @@
+{
+ "id": "x-25",
+ "level": 5,
+ "title": "Extra demand in the week of Easter",
+ "core": false,
+ "turns": [
+  {
+   "say": "Our Easter promotion runs in the week of Easter Sunday 2027. In that week, Hamburg expects 50% more demand for all snacks.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 267617.19,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "In week 12 (Easter Sunday is 28 March 2027), the demand for snacks in Hamburg is 50% higher.",
+      "checks": [
+       {
+        "type": "lost_sales_max",
+        "products": [1, 2, 3, 4, 5, 6],
+        "warehouses": [1],
+        "weeks": null,
+        "value": 289
+       }
+      ]
+     }
+    ],
+    "data_changes": {
+     "demand": [
+      {
+       "product": 1,
+       "warehouse": 1,
+       "week": 12,
+       "quantity": 604
+      },
+      {
+       "product": 2,
+       "warehouse": 1,
+       "week": 12,
+       "quantity": 696
+      },
+      {
+       "product": 3,
+       "warehouse": 1,
+       "week": 12,
+       "quantity": 477
+      },
+      {
+       "product": 4,
+       "warehouse": 1,
+       "week": 12,
+       "quantity": 598
+      },
+      {
+       "product": 5,
+       "warehouse": 1,
+       "week": 12,
+       "quantity": 496
+      },
+      {
+       "product": 6,
+       "warehouse": 1,
+       "week": 12,
+       "quantity": 598
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "id": "x-23",
+ "level": 4,
+ "title": "A minimum above the warehouse capacity, then a possible rule",
+ "core": false,
+ "turns": [
+  {
+   "say": "At the end of every week, the Munich warehouse must hold at least 90,000 units in total.",
+   "files": [],
+   "expect": ["decline", "question"],
+   "mention": [
+    ["81,000", "81000", "capacity"]
+   ],
+   "if_question": null,
+   "answers_previous": false
+  },
+  {
+   "say": "Understood. Then keep at least 1,000 units of Tomato Passata 700 g in Munich.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 265903.29,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "Tomato Passata 700 g has at least 1,000 units in Munich at the end of each week.",
+      "checks": [
+       {
+        "type": "end_stock_min",
+        "items": [
+         [18, 2, 4, 1000],
+         [18, 2, 5, 1000],
+         [18, 2, 6, 1000],
+         [18, 2, 7, 1000],
+         [18, 2, 8, 1000],
+         [18, 2, 9, 1000],
+         [18, 2, 10, 1000],
+         [18, 2, 11, 1000],
+         [18, 2, 12, 1000],
+         [18, 2, 13, 1000]
+        ]
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}

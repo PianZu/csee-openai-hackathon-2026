@@ -1,0 +1,91 @@
+{
+ "id": "x-14",
+ "level": 2,
+ "title": "A price increase from a later week",
+ "core": false,
+ "turns": [
+  {
+   "say": "Because of a new energy surcharge, Brenkhof Produktion raises all its prices by 25% from week 5 on.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 266941.79,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "From week 5, all Brenkhof Produktion prices are 25% higher.",
+      "checks": []
+     }
+    ],
+    "data_changes": {
+     "price": [
+      {
+       "supplier": 2,
+       "product": 8,
+       "price": 1.4375,
+       "weeks": [5, 6, 7, 8, 9, 10, 11, 12, 13]
+      },
+      {
+       "supplier": 2,
+       "product": 9,
+       "price": 1.1875,
+       "weeks": [5, 6, 7, 8, 9, 10, 11, 12, 13]
+      },
+      {
+       "supplier": 2,
+       "product": 10,
+       "price": 1.5625,
+       "weeks": [5, 6, 7, 8, 9, 10, 11, 12, 13]
+      },
+      {
+       "supplier": 2,
+       "product": 12,
+       "price": 1.875,
+       "weeks": [5, 6, 7, 8, 9, 10, 11, 12, 13]
+      },
+      {
+       "supplier": 2,
+       "product": 14,
+       "price": 1.8,
+       "weeks": [5, 6, 7, 8, 9, 10, 11, 12, 13]
+      },
+      {
+       "supplier": 2,
+       "product": 19,
+       "price": 3.125,
+       "weeks": [5, 6, 7, 8, 9, 10, 11, 12, 13]
+      },
+      {
+       "supplier": 2,
+       "product": 21,
+       "price": 3.25,
+       "weeks": [5, 6, 7, 8, 9, 10, 11, 12, 13]
+      },
+      {
+       "supplier": 2,
+       "product": 23,
+       "price": 1.5625,
+       "weeks": [5, 6, 7, 8, 9, 10, 11, 12, 13]
+      },
+      {
+       "supplier": 2,
+       "product": 24,
+       "price": 2.7375,
+       "weeks": [5, 6, 7, 8, 9, 10, 11, 12, 13]
+      },
+      {
+       "supplier": 2,
+       "product": 26,
+       "price": 4.75,
+       "weeks": [5, 6, 7, 8, 9, 10, 11, 12, 13]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
