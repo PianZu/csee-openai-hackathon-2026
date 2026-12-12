@@ -3,6 +3,8 @@
 import base64
 import pathlib
 
+import pytest
+
 from app import agent, config, ingest, understand, verify
 from app.rules import engine, schema
 from tests_core import golden_rules, test_golden
@@ -97,6 +99,33 @@ def test_a_data_gap_without_a_conflict_stays_a_data_gap() -> None:
     reply = _stop_supplier({"kind": "min_stock", "products": {"names": ["Jasmine Rice 1 kg"]}, "params": {"days": 10}})
     assert reply["type"] == "data_gap"
     assert "195" in reply["text"] and "R1" not in reply["text"]
+
+
+def _country_reading(*matches: str | None) -> understand.Understanding:
+    add = [
+        {
+            "description": country,
+            "quote": country,
+            "rule": {
+                "kind": "min_stock",
+                "products": {"supplied_from_countries": [country], "country_match": match},
+                "params": {"days": 10},
+            },
+        }
+        for country, match in zip(("Germany", "Poland"), matches)
+    ]
+    return understand.Understanding.model_validate(
+        {"outcome": "rules", "reason": "", "names": [], "add": add, "remove_rule_ids": []}
+    )
+
+
+def test_an_answered_country_convention_covers_every_rule_of_the_request() -> None:
+    assert agent.Agent._answered_country_match(_country_reading("any", None)) == "any"
+
+
+@pytest.mark.parametrize("matches", [(None, None), ("any", "all")])
+def test_an_unsettled_or_mixed_country_convention_is_not_copied(matches: tuple) -> None:
+    assert agent.Agent._answered_country_match(_country_reading(*matches)) is None
 
 
 class _FakeLlm:

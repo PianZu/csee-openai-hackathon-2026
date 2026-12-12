@@ -296,8 +296,12 @@ class Agent:
         removed = [stored for stored in self.active if stored.id in reading.remove_rule_ids]
         kept = [stored for stored in self.active if stored.id not in reading.remove_rule_ids]
         added = []
+        country_match = self._answered_country_match(reading) if self.context is not None else None
         for index, proposed in enumerate(reading.add):
             rule = proposed.rule.model_copy(update={"description": proposed.description or proposed.rule.description})
+            if country_match and rule.products.supplied_from_countries and rule.products.country_match is None:
+                products = rule.products.model_copy(update={"country_match": country_match})
+                rule = rule.model_copy(update={"products": products})
             added.append(
                 schema.StoredRule(
                     id=f"R{self.next_id + index}",
@@ -370,6 +374,19 @@ class Agent:
         if kind == "decline":
             return self._remember(kind, text, message, history, documents)
         return self._ask(kind, text, message, history, documents, frozenset({("solve", text)}))
+
+    @staticmethod
+    def _answered_country_match(reading: understand.Understanding) -> str | None:
+        """The country convention the planner's answer settled, if all rules that state one agree.
+
+        One answer about how to count products with suppliers in several countries covers every rule of the request.
+        """
+        stated = {
+            proposed.rule.products.country_match
+            for proposed in reading.add
+            if proposed.rule.products.supplied_from_countries and proposed.rule.products.country_match is not None
+        }
+        return stated.pop() if len(stated) == 1 else None
 
     def _issues_reply(
         self,
