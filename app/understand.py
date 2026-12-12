@@ -108,8 +108,8 @@ be copied word for word from the message or the file.
 Active rules stay active. A new rule that adds to an earlier one does not remove it. Put an ID into
 `remove_rule_ids` only when the planner says so (replace, remove, delete, no longer, instead of, change of
 plan). When the planner replaces only part of a rule, remove it and add entries for what stays.
-When the planner corrects data ("supplier X is in Chile", "the lead time of X is 3 weeks"), add a
-data_fact or *_change entry for it, together with the rule entries.
+When the planner corrects data ("supplier X is in Chile", "product Y keeps for 200 days", "the lead time of
+X is 3 weeks"), add a data_fact or *_change entry for it, together with the rule entries.
 
 # Answers to your question
 When the conversation shows an open question, the new message answers it. Combine the original rule with

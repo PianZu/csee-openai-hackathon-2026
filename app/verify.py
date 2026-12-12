@@ -135,6 +135,9 @@ def render_entry(data: dict, rule: schema.Rule, findings: list | None = None) ->
         if "country" in scope:
             lines.append(f"data correction: country of {_names(scope.get('suppliers'), data['suppliers'])} "
                          f"= {scope['country']}")
+        if "shelf_life_days" in scope:
+            lines.append(f"data correction: shelf life of {_names(scope.get('products'), data['products'])} "
+                         f"= {scope['shelf_life_days']} days")
         if "products" in scope:
             lines.append("products: " + _names(scope["products"], data["products"]))
         if "suppliers" in scope and "country" not in scope:

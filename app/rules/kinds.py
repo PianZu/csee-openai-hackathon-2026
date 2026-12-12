@@ -26,6 +26,7 @@ class Compiled:
     data_changes: dict[str, list[dict]] = dataclasses.field(default_factory=dict)
     extra_costs: list[dict] = dataclasses.field(default_factory=list)
     supplier_countries: dict[int, str] = dataclasses.field(default_factory=dict)
+    product_shelf_life: dict[int, int] = dataclasses.field(default_factory=dict)
     issues: list[resolve.Issue] = dataclasses.field(default_factory=list)
     scope: dict = dataclasses.field(default_factory=dict)
 
@@ -628,12 +629,28 @@ def compile_capacity_change(rule: schema.Rule, resolver: resolve.Resolver) -> Co
     return compiled
 
 
+SHELF_LIFE_FIELDS = ("shelf_life", "shelf_life_days", "shelflife", "shelflifedays")
+
+
 def compile_data_fact(rule: schema.Rule, resolver: resolve.Resolver) -> Compiled:
-    """A correction of a descriptive value (a supplier's country) that other rules read."""
-    if (rule.params.field or "").lower() != "country" or not rule.params.new_value:
-        raise RuleValueError("I can record a corrected country of a supplier; other data facts have their own kinds.")
-    country = resolver.country(rule.params.new_value)
+    """A correction of a descriptive value that other rules read: a supplier's country or a product's shelf life."""
+    field = (rule.params.field or "").lower().replace(" ", "_").replace("-", "_")
+    if not rule.params.new_value or (field != "country" and field not in SHELF_LIFE_FIELDS):
+        raise RuleValueError(
+            "I can record a corrected country of a supplier or shelf life of a product; other data facts have "
+            "their own kinds."
+        )
     compiled = Compiled()
+    if field in SHELF_LIFE_FIELDS:
+        days = _whole_days(rule.params.new_value)
+        for name in rule.products.names:
+            product_id = resolve.match_name(name, resolver.product_names(), "product")
+            compiled.product_shelf_life[product_id] = days
+        if not compiled.product_shelf_life:
+            raise RuleValueError("A shelf-life correction needs the product name.")
+        compiled.scope = {"products": sorted(compiled.product_shelf_life), "shelf_life_days": days}
+        return compiled
+    country = resolver.country(rule.params.new_value)
     for name in rule.suppliers.names:
         supplier_id = resolve.match_name(name, resolver.supplier_names(), "supplier")
         compiled.supplier_countries[supplier_id] = country
@@ -641,6 +658,17 @@ def compile_data_fact(rule: schema.Rule, resolver: resolve.Resolver) -> Compiled
         raise RuleValueError("A country correction needs the supplier name.")
     compiled.scope = {"suppliers": sorted(compiled.supplier_countries), "country": country}
     return compiled
+
+
+def _whole_days(value: str) -> int:
+    text = value.lower().replace(",", "").replace("days", "").replace("day", "").strip()
+    try:
+        days = float(text)
+    except ValueError as error:
+        raise RuleValueError(f"A shelf life must be a number of days, not {value!r}.") from error
+    if days <= 0 or days != int(days):
+        raise RuleValueError("A shelf life must be a positive whole number of days.")
+    return int(days)
 
 
 def _audit_findings(resolver: resolve.Resolver) -> list[data_audit.Finding]:
@@ -747,7 +775,8 @@ KINDS: dict[str, Kind] = {
         ),
         Kind(
             "data_fact",
-            "A correction of a supplier's country that other rules depend on (field 'country', new_value).",
+            "A correction of a value that other rules depend on: a supplier's country (field 'country') or a "
+            "product's shelf life in days (field 'shelf_life').",
             "field, new_value",
             compile_data_fact,
             True,

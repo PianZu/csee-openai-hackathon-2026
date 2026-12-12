@@ -233,3 +233,34 @@ def test_a_warehouse_floor_is_planned_and_verified_outside_the_checker() -> None
     outcome = engine.solve(program, plan_model.SolverSettings(4, 2.0), basic.result.orders)
     assert outcome.ok
     assert _munich_total(outcome.result.orders, last) >= units
+
+
+def _shelf_life_floor() -> dict:
+    return {
+        "kind": "min_stock",
+        "products": {"names": ["Kitchen Roll 4-pack"]},
+        "params": {"days_from": "shelf_life", "percent_of": 1},
+    }
+
+
+def test_a_corrected_shelf_life_clears_the_wrong_value_for_rules_that_read_it() -> None:
+    fact = {
+        "kind": "data_fact",
+        "products": {"names": ["Kitchen Roll 4-pack"]},
+        "params": {"field": "shelf life", "new_value": "300 days"},
+    }
+    program = test_golden.compile_turn({"R1": fact, "R2": _shelf_life_floor()})
+    assert program.issues("R1") == [] and program.issues("R2") == []
+    assert program.compiled["R2"].checks[0]["items"]
+    without = test_golden.compile_turn({"R2": _shelf_life_floor()})
+    assert [issue.code for issue in without.issues("R2")] == ["bad_value"]
+
+
+def test_a_shelf_life_fact_needs_a_positive_number_of_days() -> None:
+    fact = {
+        "kind": "data_fact",
+        "products": {"names": ["Kitchen Roll 4-pack"]},
+        "params": {"field": "shelf_life", "new_value": "soon"},
+    }
+    with pytest.raises(engine.CompileError):
+        test_golden.compile_turn({"R1": fact})

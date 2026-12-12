@@ -1,7 +1,8 @@
 """Compile a list of rules into one planning problem and solve it.
 
 Order of compilation (fixed, so results are reproducible):
-1. data facts (e.g. a corrected supplier country), which change how names resolve,
+1. data facts (a corrected supplier country or product shelf life), which change how names resolve
+   and the values that other rules read,
 2. data changes, each against the data with the earlier changes applied,
 3. constraint kinds, against the final data.
 """
@@ -102,10 +103,17 @@ def compile_rules(base_data: dict, rules: list[tuple[str, schema.Rule]], audit_f
         except (kinds.RuleValueError, resolve.ResolveError, ValueError) as error:
             raise CompileError(rule_id, error) from error
 
+    shelf_life: dict[int, int] = {}
     for rule_id, rule in rules:
         if rule.kind == "data_fact":
             compiled[rule_id] = run(rule_id, rule, base_data)
             supplier_countries.update(compiled[rule_id].supplier_countries)
+            shelf_life.update(compiled[rule_id].product_shelf_life)
+    if shelf_life:
+        products = dict(base_data["products"])
+        for product_id, days in shelf_life.items():
+            products[product_id] = {**products[product_id], "shelf_life_days": days}
+        base_data = {**base_data, "products": products}
 
     data = base_data
     merged: dict[str, list[dict]] = {}
