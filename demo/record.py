@@ -90,9 +90,42 @@ class Screencast:
 
     async def start(self):
         self.cdp = await self.page.context.new_cdp_session(self.page)
+        await self._fit_window()
         self.cdp.on("Page.screencastFrame", self._frame)
         await self.cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": 1920, "maxHeight": 1080})
         self.t0 = time.time()
+
+    async def _probe(self) -> tuple[int, int]:
+        """The size of what the screencast sees, in page pixels."""
+        got = asyncio.get_running_loop().create_future()
+
+        def frame(params):
+            if not got.done():
+                got.set_result((params["metadata"]["deviceWidth"], params["metadata"]["deviceHeight"]))
+            asyncio.ensure_future(self.cdp.send("Page.screencastFrameAck", {"sessionId": params["sessionId"]}))
+
+        self.cdp.on("Page.screencastFrame", frame)
+        await self.cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 30, "maxWidth": 1920, "maxHeight": 1080})
+        size = await asyncio.wait_for(got, 15)
+        await self.cdp.send("Page.stopScreencast")
+        self.cdp.remove_listener("Page.screencastFrame", frame)
+        return round(size[0]), round(size[1])
+
+    async def _fit_window(self):
+        """Headless Chrome films its window, not the page: about 87 px of the height go to an invisible toolbar, and the
+        frames came out 1280 x 633 for a 1280 x 720 page, stretched to 16:9 later. Make the window fit the page exactly."""
+        vp = self.page.viewport_size
+        window = (await self.cdp.send("Browser.getWindowForTarget"))["windowId"]
+        for _ in range(3):
+            size = await self._probe()
+            if size == (vp["width"], vp["height"]):
+                return
+            bounds = (await self.cdp.send("Browser.getWindowBounds", {"windowId": window}))["bounds"]
+            await self.cdp.send("Browser.setWindowBounds", {"windowId": window, "bounds": {
+                "width": bounds["width"] + vp["width"] - size[0], "height": bounds["height"] + vp["height"] - size[1]}})
+            await self.page.set_viewport_size(vp)
+            await asyncio.sleep(0.3)
+        print(f"  warning: the screencast sees {size}, not the page's {vp['width']} x {vp['height']}")
 
     def _frame(self, params):
         name = f"{len(self.frames):06d}.jpg"

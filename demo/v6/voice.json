@@ -1,0 +1,16 @@
+{
+ "_": "Video 6: the hook of video 5 (Bart, filmed by the team) and then the app demo of video 4, all in the narrator's voice (ElevenLabs v3 'George', as in video 5). Ids as in demo/v4/make.py.",
+ "d1": "Monday. Bart attaches the new purchasing policy and asks Agnes to apply the stock rules.",
+ "d2": "Every step pops up live. Agnes reads the PDF, writes the rule as data, matches it to the database, and plans everything again.",
+ "d3": "One rule: twenty-eight days of stock for six pantry products. About eleven thousand euros more. And the live plan hasn't changed yet.",
+ "d4": "This is exactly what Agnes read, right next to the original page.",
+ "d5": "The solver checked all thirteen weeks. Here's the stock, before and after.",
+ "d6": "One click, and it's live.",
+ "d7a": "Now a harder one: forty-five days for products from Thailand. One supplier has no country in the data.",
+ "d7b": "Agnes doesn't guess. It asks.",
+ "d8": "Bart answers once. Only then does Agnes propose: two data fixes, and two stock rules.",
+ "d9a": "And a rule no warehouse can hold?",
+ "d9b": "Agnes says no, and tells Bart why.",
+ "r1": "On all seventeen test cases, across all five levels, Agnes scores ninety-nine point nine percent.",
+ "e1": "Agnes. Say it once. It's in the plan."
+}

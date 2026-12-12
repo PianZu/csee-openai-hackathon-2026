@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agnes · The planner's Monday</title>
+<!--
+  The opening of video 5: a close-up of the planner's screen. The purchase plan, corrected by hand, then everything that
+  brings new rules pops up (an email thread, the policy PDF, meeting notes, a stock list, a chat, reminders) until the
+  screen is full. Then Agnes opens and takes it all in; the last frame is the app's start screen, so the app demo can
+  follow without a cut. All texts come from the starter kit (examples/documents, the planner log, data/db.sqlite).
+  Overload.run() plays it and resolves at the end; ?at=9000 shows the state at 9 s, for design work.
+-->
+<style>
+@font-face { font-family: "Geist"; font-weight: 100 900; src: url(../../app/web/fonts/geist-normal-latin.woff2) format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-weight: 100 900; src: url(../../app/web/fonts/geist-mono-normal-latin.woff2) format("woff2"); }
+:root { --paper: #f4f2ed; --surface: #fff; --surface-2: #f6f5f1; --ink: #16161a; --ink-2: #56565d; --ink-3: #8e8e96;
+  --line: #e8e6e0; --line-2: #d8d5cc; --a1: #2f5bea; --err: #cf3329; --err-bg: #fbe8e6; --warn-bg: #fff2c2; --ok: #1b8a4c;
+  --ease: cubic-bezier(.2, .7, .2, 1); --pop: cubic-bezier(.34, 1.56, .64, 1); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--paper); font-family: "Geist", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; cursor: none; }
+.stage { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+  background: radial-gradient(1400px 700px at 50% 125%, rgba(47, 91, 234, .22), transparent 70%), var(--paper); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* the desktop bar */
+.bar { position: absolute; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px; font-size: 20px; color: var(--ink-2); font-weight: 500; }
+.bar b { color: var(--ink); font-weight: 600; }
+
+/* windows */
+.win { position: absolute; background: var(--surface); border-radius: 18px; overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(22, 22, 26, .07), 0 30px 70px -30px rgba(22, 22, 26, .45); }
+.win .tb { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: var(--surface-2);
+  border-bottom: 1px solid var(--line); font-size: 18px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.win .tb i { width: 12px; height: 12px; border-radius: 50%; background: var(--line-2); flex: none; }
+.win .tb span { margin-left: 8px; overflow: hidden; text-overflow: ellipsis; }
+.win .body { padding: 22px 26px; font-size: 20px; line-height: 1.5; color: var(--ink-2); }
+.pop { opacity: 0; transform: scale(.9) translateY(14px); }
+.pop.in { opacity: 1; transform: none; transition: opacity .25s ease, transform .45s var(--pop); }
+mark { background: transparent; color: inherit; border-radius: 6px; padding: 0 3px; box-shadow: inset 0 -0.15em 0 transparent;
+  transition: background-color .5s ease; }
+mark.on { background: var(--warn-bg); color: var(--ink); }
+
+/* the plan: a spreadsheet */
+.cam { position: absolute; inset: 0; transform-origin: 0 0; }
+.plan { left: 48px; top: 64px; width: 1824px; height: 990px; border-radius: 14px; display: flex; flex-direction: column; }
+.plan .menu { display: flex; gap: 30px; padding: 10px 22px; font-size: 18px; color: var(--ink-2); border-bottom: 1px solid #e4e4e4; }
+.plan .fx { display: flex; align-items: center; gap: 0; height: 46px; border-bottom: 1px solid #dcdcdc; font-size: 20px; }
+.plan .fx .ref { width: 110px; height: 100%; display: grid; place-items: center; border-right: 1px solid #dcdcdc; color: var(--ink); font-weight: 600; }
+.plan .fx .f { width: 56px; text-align: center; color: var(--ink-3); font-style: italic; font-family: Georgia, serif; border-right: 1px solid #dcdcdc; }
+.plan .fx .val { padding-left: 16px; color: var(--ink); }
+.grid { flex: 1; overflow: hidden; }
+.grid table { border-collapse: collapse; font-size: 21px; table-layout: fixed; }
+.grid th { background: #f3f3f1; color: #707070; font-weight: 500; font-size: 16px; border: 1px solid #dedede; height: 34px; }
+.grid th.r { width: 54px; }
+.grid th.on { background: #dcebe2; color: #1e6b42; }
+.grid td { border: 1px solid #e6e6e6; height: 44px; padding: 0 12px; text-align: right; color: var(--ink); white-space: nowrap; position: relative; overflow: visible; }
+.grid td.t { text-align: left; }
+.grid tr.h td { font-weight: 700; background: #fafaf8; }
+.grid td.sel { outline: 3px solid #1e7145; outline-offset: -2px; z-index: 3; }
+.grid td.edit { color: var(--err); background: var(--err-bg); font-weight: 700; }
+.grid td.edit::after { content: ""; position: absolute; right: 0; top: 0; border: 7px solid transparent; border-top-color: var(--err); border-right-color: var(--err); }
+.grid td .note { position: absolute; left: calc(100% + 10px); top: -10px; z-index: 4; font-size: 17px; font-weight: 600; color: var(--ink); background: #fff7cc;
+  padding: 7px 12px; border-radius: 6px; box-shadow: 0 6px 16px -8px rgba(0,0,0,.4); opacity: 0; transform: translateX(-6px); transition: all .3s var(--ease); text-align: left; }
+.grid td.edit .note { opacity: 1; transform: none; }
+.grid td .caret { display: inline-block; width: 2px; height: 22px; background: var(--ink); vertical-align: -3px; margin-left: 2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.tabs { display: flex; gap: 2px; padding: 0 0 0 60px; border-top: 1px solid #dcdcdc; background: #f3f3f1; font-size: 17px; }
+.tabs span { padding: 9px 22px; color: var(--ink-2); }
+.tabs span.on { background: #fff; color: #1e6b42; font-weight: 600; box-shadow: inset 0 3px 0 #1e7145; }
+.tabs em { margin-left: auto; padding: 9px 22px; font-style: normal; color: var(--ink-3); }
+
+/* documents in the burst */
+.doc { width: 340px; } .doc img { display: block; width: 100%; }
+.doc.txt { width: 600px; } .doc.txt .body { font-family: "Geist Mono", monospace; font-size: 15px; white-space: pre; line-height: 1.5; }
+.doc.csvd { width: 540px; } .doc.csvd table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.doc.csvd td { border: 1px solid #e6e6e6; padding: 5px 8px; white-space: nowrap; color: var(--ink-2); }
+.doc.eml { width: 560px; } .doc.eml .body { font-size: 16px; }
+.doc.eml .body b { color: var(--ink); }
+
+/* the things that bring rules */
+.mail { left: 330px; top: 250px; width: 820px; }
+.mail .hd { display: grid; grid-template-columns: 90px 1fr; gap: 4px 12px; font-size: 18px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.mail .hd b { color: var(--ink-3); font-weight: 500; } .mail .hd span { color: var(--ink); }
+.mail p { margin: 0 0 12px; }
+.pdf { left: 960px; top: 90px; width: 560px; }
+.pdf img { display: block; width: 100%; }
+.pdf .hl { position: absolute; left: 34px; right: 34px; top: 52%; height: 44px; border-radius: 6px; background: rgba(255, 214, 10, .42);
+  opacity: 0; transition: opacity .5s; }
+.pdf .hl.on { opacity: 1; }
+.notes { left: 330px; top: 560px; width: 900px; }
+.notes .body { font-family: "Geist Mono", monospace; font-size: 18px; line-height: 1.55; white-space: pre; }
+.csv { left: 760px; top: 640px; width: 760px; }
+.csv table { width: 100%; border-collapse: collapse; font-size: 18px; }
+.csv td { padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+.csv tr:first-child td { color: var(--ink-3); font-weight: 600; }
+.csv .draft { color: var(--err); font-weight: 600; }
+.chat { left: 980px; top: 420px; width: 520px; }
+.chat .msg { display: flex; gap: 14px; align-items: flex-start; }
+.chat .av { width: 44px; height: 44px; border-radius: 50%; background: #e3e8ff; color: var(--a1); font-weight: 700; display: grid; place-items: center; flex: none; }
+.chat .msg b { display: block; color: var(--ink); font-size: 18px; }
+.mini { width: 420px; }
+.mini .body { font-size: 18px; padding: 16px 20px; }
+.toasts { position: absolute; right: 26px; top: 66px; width: 440px; display: grid; gap: 12px; z-index: 50; }
+.toast { background: rgba(255, 255, 255, .96); border-radius: 16px; padding: 16px 20px; font-size: 18px; color: var(--ink-2);
+  box-shadow: 0 0 0 1px rgba(22, 22, 26, .07), 0 18px 40px -20px rgba(22, 22, 26, .5); opacity: 0; transform: translateX(40px); }
+.toast.in { opacity: 1; transform: none; transition: opacity .25s, transform .4s var(--pop); }
+.toast b { display: block; color: var(--ink); font-size: 19px; }
+
+/* the end: Agnes takes it all in */
+.dim { position: absolute; inset: 0; background: rgba(244, 242, 237, 0); backdrop-filter: blur(0); transition: all .6s ease; z-index: 80; pointer-events: none; }
+.dim.on { background: rgba(244, 242, 237, .55); }
+.fly { transition: transform .75s cubic-bezier(.6, 0, .8, .4), opacity .75s ease !important; }
+.hello { position: absolute; left: 0; right: 0; top: 300px; z-index: 90; display: flex; flex-direction: column; align-items: center; gap: 30px;
+  opacity: 0; transform: scale(.94); transition: opacity .6s ease, transform .8s var(--ease); }
+.hello.in { opacity: 1; transform: none; }
+.hello .sphere { width: 104px; height: 104px; }
+.hello h1 { margin: 0; font-size: 56px; font-weight: 600; letter-spacing: -.03em; }
+.hello .composer { width: 1060px; height: 150px; border-radius: 28px; background: rgba(255, 255, 255, .85); padding: 30px 34px;
+  box-shadow: 0 0 0 1px rgba(22, 22, 26, .08), 0 40px 80px -40px rgba(47, 91, 234, .5); font-size: 26px; color: var(--ink-3); }
+.cursor { position: absolute; z-index: 200; width: 30px; height: 30px; left: 0; top: 0; transition: transform .7s var(--ease); pointer-events: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="sph-a" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d68ec"/><stop offset=".3" stop-color="#3e8ee6"/><stop offset=".47" stop-color="#9cc8e2"/>
+      <stop offset=".56" stop-color="#eaf6ff"/><stop offset=".66" stop-color="#34cff3"/><stop offset=".82" stop-color="#c8e6fa"/><stop offset="1" stop-color="#93b4f2"/>
+    </linearGradient>
+    <radialGradient id="sph-shade" cx="50%" cy="50%" r="50%">
+      <stop offset=".8" stop-color="#2a6fe0" stop-opacity="0"/><stop offset="1" stop-color="#2a6fe0" stop-opacity=".14"/>
+    </radialGradient>
+    <clipPath id="sph-clip"><circle cx="50" cy="50" r="48"/></clipPath>
+    <filter id="sph-fluid" x="-30%" y="-30%" width="160%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency=".015" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+  </defs>
+</svg>
+
+<main class="stage" id="stage">
+  <div class="bar"><span><b>Quellfeld Handel</b> · Supply planning</span><span class="num">Monday, 4 January · 08:47</span></div>
+
+  <div class="cam" id="cam">
+  <!-- the purchase plan, corrected by hand: a spreadsheet, built by the script below -->
+  <section class="win plan" id="plan">
+    <div class="tb"><i></i><i></i><i></i><span>purchase_plan_2027_W01.xlsx</span></div>
+    <div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Data</span></div>
+    <div class="fx"><span class="ref" id="ref">A1</span><span class="f">fx</span><span class="val" id="val">Product</span></div>
+    <div class="grid"><table id="grid"></table></div>
+    <div class="tabs"><span class="on">Plan W01</span><span>Forecast</span><span>Stock</span><span>Suppliers</span><span>Changes</span><em id="edits">0 changes by hand</em></div>
+  </section>
+
+  <!-- an email thread, the rule in the third paragraph -->
+  <section class="win mail pop" id="mail">
+    <div class="tb"><i></i><i></i><i></i><span>RE: RE: RE: Price list 2027 / labels / trade fair</span></div>
+    <div class="body">
+      <div class="hd"><b>From</b><span>Henrik Voss · Brenkhof</span><b>To</b><span>Bart</span></div>
+      <p>Hello Bart, thank you, the corrected invoice 2026-11873 is in the mail today. Our accounting found the error: the freight line was on it twice.</p>
+      <p>One more point from our side: <mark id="m-mail">our plant in Kassel is closed for maintenance from Monday 25 January to Sunday 7 February 2027.</mark> We replace the main filling line.</p>
+    </div>
+  </section>
+
+  <!-- the purchasing policy -->
+  <section class="win pdf pop" id="pdf">
+    <div class="tb"><i></i><i></i><i></i><span>purchasing_policy_2027.pdf</span></div>
+    <div style="position:relative"><img src="../v3/img/purchasing_policy_2027.pdf.png" alt=""><div class="hl" id="m-pdf"></div></div>
+  </section>
+
+  <!-- the meeting notes -->
+  <section class="win notes pop" id="notes">
+    <div class="tb"><i></i><i></i><i></i><span>operations_meeting_notes.txt</span></div>
+    <div class="body">OPERATIONS MEETING - NOTES · Monday 4 January 2027
+4. Suppliers
+   - <mark id="m-notes">DECISION: from now on we order from Siamelle Naturals
+     in full pallets only. One pallet has 600 units.</mark>
+5. Safety stock for snacks (idea)</div>
+  </section>
+
+  <!-- the stock list from the warehouses -->
+  <section class="win csv pop" id="csv">
+    <div class="tb"><i></i><i></i><i></i><span>minimum_stock_list.csv</span></div>
+    <table>
+      <tr><td>Product</td><td>Warehouse</td><td>Min. units</td><td>Status</td></tr>
+      <tr><td>Oat Drink 1 l</td><td>Hamburg</td><td>600</td><td>approved</td></tr>
+      <tr><td>Shampoo 300 ml</td><td>Hamburg</td><td>350</td><td class="draft">draft · do not use yet</td></tr>
+      <tr><td>Toothpaste 75 ml</td><td>Munich</td><td>250</td><td>approved</td></tr>
+    </table>
+  </section>
+
+  <!-- a question from sales -->
+  <section class="win chat pop" id="chat">
+    <div class="tb"><i></i><i></i><i></i><span>Messages</span></div>
+    <div class="body"><div class="msg"><div class="av">S</div><div><b>Sales</b>Should we hold more safety stock for snacks because of the spring promotions?</div></div></div>
+  </section>
+
+  </div>
+  <div class="toasts" id="toasts"></div>
+  <div class="dim" id="dim"></div>
+
+  <div class="hello" id="hello">
+    <svg class="sphere" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#b4dcf7"/><g clip-path="url(#sph-clip)"><g>
+      <rect x="-15" y="-15" width="130" height="130" fill="url(#sph-a)"/><g filter="url(#sph-fluid)">
+      <ellipse cx="50" cy="10" rx="58" ry="22" fill="#0f58e0" opacity=".8"/><ellipse cx="96" cy="40" rx="12" ry="30" fill="#1b5fe8" opacity=".75"/>
+      <ellipse cx="50" cy="56" rx="54" ry="6" fill="#f4fbff"/><ellipse cx="56" cy="67" rx="48" ry="7" fill="#18ccf4" opacity=".9"/>
+      <ellipse cx="28" cy="86" rx="28" ry="10" fill="#e6f3ff" opacity=".85"/><ellipse cx="80" cy="88" rx="22" ry="10" fill="#7f9ff0" opacity=".7"/></g></g></g>
+      <circle cx="50" cy="50" r="48" fill="url(#sph-shade)"/></svg>
+    <h1>What should Agnes keep in mind?</h1>
+    <div class="composer">Teach Agnes a rule…</div>
+  </div>
+
+  <svg class="cursor" id="cursor" viewBox="0 0 22 22"><path d="M3 2l14 9.5-6.2 1.2L14 19.5l-2.6 1.1-3.3-6.8L3 18.2z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const stage = $("#stage");
+function fit() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${k}) translate(-50%, -50%)`; }
+addEventListener("resize", fit); fit();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ev = (kind) => window.__ev?.push([Date.now() / 1000, kind]);
+const cursor = $("#cursor");
+const point = (x, y) => { cursor.style.transform = `translate(${x}px, ${y}px)`; };
+const center = (el) => { const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(), k = s.width / 1920;
+  return [(r.left - s.left + r.width / 2) / k, (r.top - s.top + r.height / 2) / k]; };
+let edits = 0;
+const ROWS = [
+  ["Jasmine Rice 1 kg", "Siamelle Naturals", "Hamburg"], ["Coconut Water 500 ml", "Brenkhof Produktion", "Hamburg"],
+  ["Coconut Chips 100 g", "Lotavana Foods", "Munich"], ["Oat Drink 1 l", "Brenkhof Produktion", "Hamburg"],
+  ["Mango Chips 80 g", "Lotavana Foods", "Hamburg"], ["Rice Crackers 150 g", "Mekoralis Trading", "Munich"],
+  ["Iced Green Tea 500 ml", "Brenkhof Produktion", "Munich"], ["Cold Brew Coffee 250 ml", "Brenkhof Produktion", "Hamburg"],
+  ["Ginger Shot 60 ml", "Brenkhof Produktion", "Munich"], ["Coconut Milk 400 ml", "Siamelle Naturals", "Hamburg"],
+  ["Red Curry Paste 200 g", "Siamelle Naturals", "Munich"], ["Peanut Butter 350 g", "Mekoralis Trading", "Hamburg"],
+  ["Olive Oil 500 ml", "Castorella Alimentos", "Munich"], ["Tomato Passata 700 g", "Castorella Alimentos", "Hamburg"],
+  ["Shampoo 300 ml", "Wiszelka Partners", "Hamburg"], ["Toothpaste 75 ml", "Wiszelka Partners", "Munich"],
+  ["Dish Soap 500 ml", "Wiszelka Partners", "Hamburg"], ["Seaweed Snack 40 g", "Mekoralis Trading", "Munich"],
+];
+const COLS = "ABCDEFGHIJK";
+let gseed = 3;
+const grnd = () => ((gseed = (gseed * 16807) % 2147483647) / 2147483647);
+(function buildGrid() {
+  const widths = [54, 300, 250, 150, 130, 130, 130, 130, 130, 130, 130, 130];
+  let h = "<colgroup>" + widths.map((w) => `<col style="width:${w}px">`).join("") + "</colgroup>";
+  h += "<tr><th class=r></th>" + [...COLS].map((c) => `<th id="h-${c}">${c}</th>`).join("") + "</tr>";
+  h += '<tr class="h"><th class=r>1</th><td class=t>Product</td><td class=t>Supplier</td><td class=t>Warehouse</td>' + [1,2,3,4,5,6,7,8].map((w) => `<td>W${w}</td>`).join("") + "</tr>";
+  ROWS.forEach(([p, s, w], i) => {
+    const r = i + 2;
+    h += `<tr><th class=r id="r-${r}">${r}</th><td class=t>${p}</td><td class=t>${s}</td><td class=t>${w}</td>`;
+    for (let k = 0; k < 8; k++) {
+      const v = grnd() < 0.45 ? 0 : Math.round((400 + grnd() * 2800) / 50) * 50;
+      h += `<td id="c-${COLS[3 + k]}${r}">${v.toLocaleString("en-US")}</td>`;
+    }
+    h += "</tr>";
+  });
+  document.getElementById("grid").innerHTML = h;
+  const set = (id, v) => { document.getElementById(id).textContent = v; };
+  set("c-E2", "7,414"); set("c-E4", "2,700"); set("c-G3", "2,200");
+})();
+
+// the burst: lines from the planner log (product, supplier, the planner's comment), the documents and the warehouses
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const LOG = [
+  ["Coconut Chips 100 g", "Lotavana Foods", "full pallets only"], ["Iced Green Tea 500 ml", "Brenkhof Produktion", "hot weeks ahead"],
+  ["Toothpaste 75 ml", "Wiszelka Partners", "retailer promotion"], ["Olive Oil 500 ml", "Castorella Alimentos", "supplier closed in August"],
+  ["Jasmine Rice 1 kg", "Siamelle Naturals", "full pallets only"], ["Lime Soda 330 ml", "Brenkhof Produktion", "truck was full"],
+  ["Shampoo 300 ml", "Wiszelka Partners", "winter break at the supplier"], ["Mango Chips 80 g", "Lotavana Foods", "asked by sales"],
+  ["Red Curry Paste 200 g", "Siamelle Naturals", "stock count was wrong"], ["Cashew Mix 200 g", "Mekoralis Trading", "full pallets only"],
+  ["Coconut Water 500 ml", "Brenkhof Produktion", "hot weeks ahead"], ["Tomato Passata 700 g", "Castorella Alimentos", "summer shutdown"],
+  ["Dish Soap 500 ml", "Wiszelka Partners", "enough stock"], ["Seaweed Snack 40 g", "Mekoralis Trading", "truck was full"],
+  ["Cold Brew Coffee 250 ml", "Brenkhof Produktion", "retailer promotion"], ["Coconut Milk 400 ml", "Siamelle Naturals", "full pallets only"],
+  ["Hand Soap 300 ml", "Wiszelka Partners", "no shipments these weeks"], ["Peanut Butter 350 g", "Mekoralis Trading", "full pallets only"],
+  ["Ginger Shot 60 ml", "Brenkhof Produktion", "asked by sales"], ["Banana Chips 120 g", "Lotavana Foods", "truck was full"],
+  ["Laundry Detergent 1 l", "Wiszelka Partners", "product on hold"], ["Rice Crackers 150 g", "Mekoralis Trading", "full pallets only"],
+];
+const BURST = [];
+LOG.forEach(([product, supplier, note], n) => {
+  BURST.push(["m", `Order suggestion · ${supplier}`, `${product}, week ${3 + (n * 5) % 11}: <b>${note}</b>`]);
+  if (n % 3 === 0) BURST.push(["t", `New email · ${supplier}`, `RE: RE: Order week ${2 + (n * 7) % 12}`]);
+});
+BURST.push(["m", "RE: RE: Pallets", "Mekoralis: full pallets only, 500 units."], ["m", "RE: Capacity Hamburg", "Hamburg at 40 % in weeks 7 to 10."],
+  ["m", "RE: RE: Siamelle", "One pallet has 600 units, for every product."], ["m", "Fwd: Promotion Koopelio", "Toothpaste promotion in March, Munich."],
+["t", "Reminder", "Supplier call at 11:00"],
+  ["t", "Warehouse Hamburg", "The new working-time model starts on 1 February"], ["t", "Sales", "Snack promotions in spring: more safety stock?"]);
+["pdf", "txt", "csvd", "eml", "pdf", "txt", "eml", "csvd", "pdf", "txt", "eml", "txt", "pdf", "csvd"].forEach((k, n) => BURST.push(["d", k, n]));
+for (let i = BURST.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [BURST[i], BURST[j]] = [BURST[j], BURST[i]]; }
+
+async function fix(id, to, note) {
+  const cell = $(id);
+  const [x, y] = center(cell);
+  point(x - 10, y - 4);
+  await sleep(650);
+  ev("click");
+  document.querySelectorAll(".sel, th.on").forEach((e) => e.classList.remove("sel", "on"));
+  cell.classList.add("sel");
+  const ref = id.slice(3);
+  $("#h-" + ref[0]).classList.add("on"); $("#r-" + ref.slice(1)).classList.add("on");
+  $("#ref").textContent = ref; $("#val").textContent = cell.textContent;
+  await sleep(250);
+  cell.innerHTML = '<span class="caret"></span>';
+  await sleep(180);
+  for (const ch of to) { cell.innerHTML = cell.textContent + ch + '<span class="caret"></span>'; $("#val").textContent = cell.textContent; ev("key"); await sleep(70); }
+  cell.textContent = to;
+  cell.insertAdjacentHTML("beforeend", `<span class="note">${note}</span>`);
+  cell.classList.add("edit");
+  $("#edits").textContent = `${++edits} changes by hand`;
+  await sleep(250);
+}
+function show(id, z) { const el = $(id); el.style.zIndex = z; el.classList.add("in"); ev("pop"); }
+function mark(id) { $(id).classList.add("on"); }
+function toast(title, text) {
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.innerHTML = `<b>${title}</b>${text}`;
+  $("#toasts").prepend(t);
+  const all = $("#toasts").children; if (all.length > 9) all[all.length - 1].remove();
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add("in")));
+  ev("pop");
+}
+let z = 10;
+const NOTES = [
+  "4. Suppliers\n   - DECISION: from now on we order from Siamelle Naturals\n     in full pallets only. One pallet has 600 units.",
+  "1. Start of the year\n   - The new working-time model in Hamburg starts on\n     1 February. Bernd sends the shift plan by Friday.",
+  "5. Safety stock for snacks (idea)\n   - Sales asked whether we should hold more safety\n     stock for snacks because of the spring promotions.",
+  "   - One of the three forklifts in Munich is still in\n     repair. Rosa expects it back in the week of 18 January.",
+];
+function doc(kind, x, y, n) {
+  const w = document.createElement("section");
+  w.className = `win doc pop ${kind}`;
+  w.style.cssText = `left:${x}px; top:${y}px; z-index:${++z}`;
+  const title = { pdf: "purchasing_policy_2027.pdf", txt: "operations_meeting_notes.txt", csvd: "minimum_stock_list.csv", eml: "RE: RE: RE: Price list 2027 / labels / trade fair" }[kind];
+  const body = {
+    pdf: '<img src="../v3/img/purchasing_policy_2027.pdf.png" alt="">',
+    txt: `<div class="body">${NOTES[n % NOTES.length]}</div>`,
+    csvd: '<table><tr><td>Oat Drink 1 l</td><td>Hamburg</td><td>600</td><td>approved</td></tr><tr><td>Shampoo 300 ml</td><td>Hamburg</td><td>350</td><td>draft</td></tr><tr><td>Toothpaste 75 ml</td><td>Munich</td><td>250</td><td>approved</td></tr><tr><td>Laundry Detergent 1 l</td><td>Munich</td><td>300</td><td>cancelled</td></tr></table>',
+    eml: '<div class="body"><b>Henrik Voss · Brenkhof</b><br>…our plant in Kassel is closed for maintenance from Monday 25 January to Sunday 7 February 2027.</div>',
+  }[kind];
+  w.innerHTML = `<div class="tb"><i></i><i></i><i></i><span>${title}</span></div>${body}`;
+  $("#cam").append(w);
+  requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add("in")));
+  ev("pop");
+}
+function mini(x, y, title, text) {
+  const w = document.createElement("section");
+  w.className = "win mini pop";
+  w.style.cssText = `left:${x}px; top:${y}px; z-index:${++z}`;
+  w.innerHTML = `<div class="tb"><i></i><i></i><i></i><span>${title}</span></div><div class="body">${text}</div>`;
+  $("#cam").append(w);
+  requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add("in")));
+  ev("pop");
+}
+
+// The plan gives the time of every step in ms from the start (record_overload.py takes it from the narrator's lines).
+const DEFAULT_PLAN = { fix1: 1500, fix2: 5000, fix3: 8400, mail: 12600, markMail: 13400, pdf: 14400, notes: 16800, csv: 18400,
+  flurry: 21500, burst: 22300, coffee: 26800, agnes: 29900, end: 37000 };
+window.Overload = {
+  async run(plan = DEFAULT_PLAN) {
+    const t0 = performance.now();
+    const at = (ms) => sleep(Math.max(0, t0 + ms - performance.now()));
+    ev("start");
+    const cam = $("#cam");
+    // close-up on the cells he corrects; the camera stays there until everything comes at once
+    cam.style.transition = "none";
+    cam.style.transform = "translate(-50px, -56px) scale(1.3)";
+    point(1100, 700);
+    // 1. he corrects the optimizer's plan by hand, with the reasons from the planner log
+    await at(plan.fix1); await fix("#c-E2", "11,502", "policy: 4 weeks of stock");
+    await at(plan.fix2); await fix("#c-E4", "3,000", "full pallets only");
+    await at(plan.fix3); await fix("#c-G3", "0", "Kassel closed?");
+    // 2. the rules come in, one by one, with the narrator
+    await at(plan.mail); show("#mail", ++z);
+    await at(plan.markMail); mark("#m-mail");
+    await at(plan.pdf); show("#pdf", ++z); await sleep(500); mark("#m-pdf");
+    await at(plan.notes); show("#notes", ++z); await sleep(400); mark("#m-notes");
+    await at(plan.csv); show("#csv", ++z);
+    await at(plan.flurry);
+    show("#chat", ++z); await sleep(250);
+    toast("Plan due today", "10:00 · Head of Supply Chain"); await sleep(200);
+    mini(640, 300, "Fwd: New listing", "Oat Drink 1 l is now listed at Nordkorba."); await sleep(150);
+    toast("Warehouse Munich", "Forklift in repair until the week of 18 January");
+    // 3. and then everything at once: a hard cut to the whole screen, all of it in the same frame
+    await at(plan.burst);
+    cam.style.transform = "none";
+    ev("whoosh");
+    for (const [kind, title, text] of BURST) {
+      if (kind === "t") toast(title, text);
+      else if (kind === "d") doc(title, -60 + rnd() * 1500, 40 + rnd() * 700, text);
+      else mini(40 + rnd() * 1440, 70 + rnd() * 860, title, text);
+    }
+    // 4. one more thing
+    await at(plan.coffee);
+    toast("Office", "The coffee machine on the second floor is replaced next week");
+    // 5. Agnes opens and takes it all in
+    await at(plan.agnes);
+    $("#dim").classList.add("on");
+    point(1500, 1000);
+    $("#hello").classList.add("in");
+    ev("whoosh");
+    await sleep(600);
+    const all = [...stage.querySelectorAll(".win, .toast")].reverse();
+    const [cx, cy] = center($("#hello .sphere"));
+    all.forEach((w, n) => {
+      const [x, y] = center(w);
+      setTimeout(() => { w.classList.add("fly"); w.style.transform = `translate(${cx - x}px, ${cy - y}px) scale(.04)`; w.style.opacity = "0"; }, n * 25);
+    });
+    await sleep(all.length * 25 + 900);
+    $("#dim").style.transition = "all 1s ease"; $("#dim").classList.remove("on");
+    await at(plan.end);
+    return { total: performance.now() - t0 };
+  },
+};
+
+// ?at=9000 plays to 9 s and stops there (for stills)
+const at = Number(new URLSearchParams(location.search).get("at"));
+if (at) { Overload.run(); setTimeout(() => { document.querySelectorAll("*").forEach((e) => e.getAnimations?.().forEach((a) => a.pause())); window.__stop = true; }, at); }
+</script>
+</body>
+</html>

@@ -123,10 +123,12 @@ class Session:
                 self.approved = view
                 self.approved_runs.append(run_id)
             self.pending_run = None
-            ids = [r["id"] for r in (view or {}).get("new", []) + (view or {}).get("removed", [])]
+            added = [r["id"] for r in (view or {}).get("new", [])]
+            removed = [r["id"] for r in (view or {}).get("removed", [])]
+            parts = (["Approved " + ", ".join(added)] if added else []) + (["removed " + ", ".join(removed)] if removed else [])
+            text = " · ".join(parts) if parts else "Approved the proposal"
             self.last = {"type": "approved", "text": "", "at": time.time(), "run": run_id}
-            self.log.append({"role": "planner", "type": "approved", "at": time.time(),
-                             "text": "Approved " + (", ".join(ids) if ids else "the proposal")})
+            self.log.append({"role": "planner", "type": "approved", "at": time.time(), "text": text[0].upper() + text[1:]})
 
     def discarded(self) -> None:
         with self.lock:

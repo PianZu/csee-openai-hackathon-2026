@@ -1,0 +1,15 @@
+{
+ "_": "Langfuse video, version 4 (record4.py, make4.py): a calmer narrator, one line per sentence; record4.py groups them into scenes.",
+ "i1": "We're building Agnes, an AI planner for purchasing.",
+ "i2": "A planner gives her a rule: a message, an email, or a PDF.",
+ "i3": "Agnes turns it into data and solves a new purchase plan. Nothing goes live until the planner approves.",
+ "i4": "But one misread rule changes real orders. So we make every step visible in Langfuse.",
+ "t1": "This is one of Agnes's runs as a Langfuse trace: every step she took, with its input and output.",
+ "t2": "Here, a supplier's email says their plant is closed from January twenty-fifth to February seventh.",
+ "t3": "Our date tool turns that into weeks four and five, which is right.",
+ "t4": "But the rule Agnes saved does the opposite: it blocks every week except four and five.",
+ "t5": "Her answer still said weeks four and five, so a planner would have approved it.",
+ "e1": "Our Langfuse experiment caught it. All seventeen test cases, scored by the official checker: two failed.",
+ "f1": "One added prompt line fixed it. Flipped closures went from three in sixty to zero, and the score from point eight eight to point nine nine.",
+ "end": "Now every change runs the dataset first."
+}

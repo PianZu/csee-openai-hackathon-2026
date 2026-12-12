@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agnes · Bart's story, v2</title>
+<!--
+  The slides of video 5, version 2: how we built it as one line Agnes travels along, then the end card. The look of the
+  planner UI (its sky and horizon, white cards, the dark message bubble, the approve button), large type, only what the
+  narrator says. Each station appears on its spoken word (data-cue, data-word). ?slide=1 shows slide 1 finished.
+-->
+<style>
+@font-face { font-family: "Geist"; font-weight: 100 900; src: url(../../app/web/fonts/geist-normal-latin.woff2) format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-weight: 100 900; src: url(../../app/web/fonts/geist-mono-normal-latin.woff2) format("woff2"); }
+:root { --paper: #f4f2ed; --ink: #16161a; --grey: #8e8e96; --blue: #2f5bea; --ok: #1b8a4c; --ok-bg: #e6f3eb;
+  --sky-1: #8fb3f2; --sky-2: #dbe6fb; --sky-3: #ffffff; --deep: #2c55b4; --navy: #17284f; --ease: cubic-bezier(.16, 1, .3, 1); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); overflow: hidden; color: var(--ink); font-family: "Geist", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; cursor: none; }
+.deck { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.slide { position: absolute; inset: 0; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility 0s linear .8s;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--navy) 10%, var(--paper)) 0, var(--paper) 240px); }
+.slide.active { opacity: 1; visibility: visible; transition: opacity .8s ease; }
+/* the app's sky: two soft clouds and the blue horizon at the bottom */
+.sky i { position: absolute; border-radius: 50%; pointer-events: none; }
+.sky i:nth-child(1) { width: 1114px; height: 1114px; left: -346px; top: -269px; background: var(--sky-1); filter: blur(135px); opacity: .55; }
+.sky i:nth-child(2) { width: 845px; height: 845px; right: -230px; top: 86px; background: var(--sky-2); filter: blur(120px); opacity: .9; }
+.sky i:nth-child(3) { width: 3264px; height: 3264px; left: -672px; top: 905px; filter: blur(42px); opacity: .9;
+  background: radial-gradient(circle at 50% 0, var(--sky-3) 0, var(--sky-2) 6%, var(--sky-1) 14%, var(--deep) 26%, var(--navy) 46%); }
+h1, h2, p { margin: 0; }
+[data-cue] { opacity: 0; transform: translateY(30px); filter: blur(12px); }
+[data-cue].in { opacity: 1; transform: none; filter: blur(0);
+  transition: opacity 1s var(--ease), transform 1.2s var(--ease), filter 1s var(--ease); }
+
+/* 1 how we built it: a line from Bart's words to his approval, Agnes moves along it */
+.title { position: absolute; left: 160px; top: 130px; font-size: 92px; font-weight: 600; letter-spacing: -.045em; }
+.track { position: absolute; left: 225px; width: 1470px; top: 617px; height: 6px; border-radius: 3px; background: rgba(23, 40, 79, .12); }
+.track b { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: var(--blue); transition: width 1.1s var(--ease); }
+.dot { position: absolute; top: 607px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 4px rgba(23, 40, 79, .14); transition: background .5s, box-shadow .5s; }
+.dot.on { background: var(--blue); box-shadow: 0 0 0 4px rgba(47, 91, 234, .22); }
+.agnes { position: absolute; z-index: 10; top: 582px; left: 225px; width: 76px; height: 76px; margin-left: -38px; opacity: 0;
+  filter: drop-shadow(0 10px 18px rgba(44, 85, 180, .35)); transition: left 1.1s var(--ease), opacity .6s ease; }
+.agnes.on { opacity: 1; }
+.st { position: absolute; top: 0; width: 360px; margin-left: -180px; height: 100%; }
+.st .look { position: absolute; left: 0; right: 0; bottom: 500px; display: flex; justify-content: center; align-items: flex-end;
+  transition: opacity .8s ease; }
+.st .what { position: absolute; left: 0; right: 0; top: 668px; text-align: center; transition: opacity .8s ease; }
+.st .what h2 { font-size: 54px; font-weight: 600; letter-spacing: -.04em; line-height: 1.05; }
+.st .what p { font-size: 36px; font-weight: 500; letter-spacing: -.02em; color: var(--grey); margin-top: 12px; }
+.st.past .look { opacity: .45; }
+.st.past .what { opacity: .45; }
+/* the pieces of the app */
+.bubble { background: var(--ink); color: var(--paper); font-size: 32px; line-height: 1.25; letter-spacing: -.01em;
+  padding: 20px 26px; border-radius: 26px 26px 8px 26px; max-width: 330px; }
+.card { background: #fff; border-radius: 24px; padding: 22px 28px; box-shadow: 0 24px 50px -24px rgba(23, 52, 120, .45), 0 0 0 1px rgba(23, 40, 79, .06); }
+.mono { font-family: "Geist Mono", ui-monospace, monospace; font-size: 30px; line-height: 1.4; letter-spacing: -.02em; }
+.mono span { color: var(--blue); }
+.btn { background: var(--ink); color: #fff; font-size: 31px; font-weight: 600; letter-spacing: -.02em; padding: 18px 30px; border-radius: 999px; white-space: nowrap; }
+
+/* 2 the end */
+.center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sphere { width: 190px; height: 190px; margin-bottom: 60px; }
+.name { font-size: 230px; line-height: .95; font-weight: 600; letter-spacing: -.055em; }
+.claim { font-size: 84px; font-weight: 600; letter-spacing: -.04em; margin-top: 46px; }
+.claim span { color: var(--blue); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="sph-a" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d68ec"/><stop offset=".3" stop-color="#3e8ee6"/><stop offset=".47" stop-color="#9cc8e2"/>
+      <stop offset=".56" stop-color="#eaf6ff"/><stop offset=".66" stop-color="#34cff3"/><stop offset=".82" stop-color="#c8e6fa"/><stop offset="1" stop-color="#93b4f2"/>
+    </linearGradient>
+    <radialGradient id="sph-shade" cx="50%" cy="50%" r="50%">
+      <stop offset=".8" stop-color="#2a6fe0" stop-opacity="0"/><stop offset="1" stop-color="#2a6fe0" stop-opacity=".14"/>
+    </radialGradient>
+    <clipPath id="sph-clip"><circle cx="50" cy="50" r="48"/></clipPath>
+    <filter id="sph-fluid" x="-30%" y="-30%" width="160%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency=".015" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+  </defs>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="orb" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#b4dcf7"/><g clip-path="url(#sph-clip)">
+        <rect x="-15" y="-15" width="130" height="130" fill="url(#sph-a)"/><g filter="url(#sph-fluid)">
+        <ellipse cx="50" cy="10" rx="58" ry="22" fill="#0f58e0" opacity=".8"/><ellipse cx="96" cy="40" rx="12" ry="30" fill="#1b5fe8" opacity=".75"/>
+        <ellipse cx="50" cy="56" rx="54" ry="6" fill="#f4fbff"/><ellipse cx="56" cy="67" rx="48" ry="7" fill="#18ccf4" opacity=".9"/>
+        <ellipse cx="28" cy="86" rx="28" ry="10" fill="#e6f3ff" opacity=".85"/><ellipse cx="80" cy="88" rx="22" ry="10" fill="#7f9ff0" opacity=".7"/></g></g>
+        <circle cx="50" cy="50" r="48" fill="url(#sph-shade)"/></symbol></svg>
+
+<main class="deck" id="deck">
+  <section class="slide" data-say="h1" data-lead="500" data-hold="900">
+    <div class="sky"><i></i><i></i><i></i></div>
+    <h1 class="title" data-cue="h1">How we built it</h1>
+    <div class="track"><b id="fill"></b></div>
+    <svg class="agnes" id="agnes"><use href="#orb"/></svg>
+
+    <div class="st" style="left:225px" data-cue="h1" data-word="Bart" data-st="0">
+      <div class="look"><div class="bubble">Keep 28 days of stock for pantry.</div></div>
+      <div class="what"><h2>Bart's words</h2><p>plain language</p></div>
+    </div>
+    <div class="st" style="left:592px" data-cue="h1" data-word="writes" data-st="1">
+      <div class="look"><div class="card mono">min_stock<br>pantry · <span>28</span> days</div></div>
+      <div class="what"><h2>Rule as data</h2><p>OpenAI model</p></div>
+    </div>
+    <div class="st" style="left:960px" data-cue="h1" data-word="checks" data-st="2">
+      <div class="look"><svg width="150" height="170" viewBox="0 0 150 170">
+        <g fill="#fff" stroke="#2c55b4" stroke-width="6"><path d="M15 34v96c0 15 27 27 60 27s60-12 60-27V34"/><ellipse cx="75" cy="34" rx="60" ry="27"/>
+        <path d="M15 82c0 15 27 27 60 27s60-12 60-27" fill="none"/></g>
+        <circle cx="118" cy="132" r="28" fill="#1b8a4c"/><path d="M104 132l10 10 19-20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="what"><h2>Checked</h2><p>against the data</p></div>
+    </div>
+    <div class="st" style="left:1328px" data-cue="h1" data-word="solver" data-st="3">
+      <div class="look"><div class="card"><svg width="230" height="120" viewBox="0 0 230 120" style="display:block">
+        <g fill="#2f5bea"><rect x="0" y="62" width="30" height="58" rx="6"/><rect x="50" y="30" width="30" height="90" rx="6"/>
+        <rect x="100" y="48" width="30" height="72" rx="6"/><rect x="150" y="8" width="30" height="112" rx="6"/><rect x="200" y="40" width="30" height="80" rx="6"/></g></svg></div></div>
+      <div class="what"><h2>Planned</h2><p>by a solver</p></div>
+    </div>
+    <div class="st" style="left:1695px" data-cue="h1" data-word="verified" data-st="4">
+      <div class="look"><div class="btn">Approve and go live</div></div>
+      <div class="what"><h2>Approved</h2><p>verified first</p></div>
+    </div>
+    <div class="dot" style="left:225px"></div><div class="dot" style="left:592px"></div><div class="dot" style="left:960px"></div>
+    <div class="dot" style="left:1328px"></div><div class="dot" style="left:1695px"></div>
+  </section>
+
+  <section class="slide" data-say="e1" data-lead="400" data-hold="2600">
+    <div class="sky"><i></i><i></i><i></i></div>
+    <div class="center">
+      <svg class="sphere" data-cue="e1" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#b4dcf7"/><g clip-path="url(#sph-clip)">
+        <rect x="-15" y="-15" width="130" height="130" fill="url(#sph-a)"/><g filter="url(#sph-fluid)">
+        <ellipse cx="50" cy="10" rx="58" ry="22" fill="#0f58e0" opacity=".8"/><ellipse cx="96" cy="40" rx="12" ry="30" fill="#1b5fe8" opacity=".75"/>
+        <ellipse cx="50" cy="56" rx="54" ry="6" fill="#f4fbff"/><ellipse cx="56" cy="67" rx="48" ry="7" fill="#18ccf4" opacity=".9"/>
+        <ellipse cx="28" cy="86" rx="28" ry="10" fill="#e6f3ff" opacity=".85"/><ellipse cx="80" cy="88" rx="22" ry="10" fill="#7f9ff0" opacity=".7"/></g></g>
+        <circle cx="50" cy="50" r="48" fill="url(#sph-shade)"/></svg>
+      <h1 class="name" data-cue="e1">Agnes</h1>
+      <p class="claim" data-cue="e1" data-word="Say">Say it once. <span>It's in the plan.</span></p>
+    </div>
+  </section>
+</main>
+
+<script>
+const deck = document.getElementById("deck");
+const slides = [...deck.querySelectorAll(":scope > .slide")];
+const GAP = 340;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const norm = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+function fit() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); deck.style.transform = `scale(${k}) translate(-50%, -50%)`; }
+addEventListener("resize", fit); fit();
+
+function go(i) {
+  if (slides.some((s) => s.classList.contains("active"))) window.__ev?.push([Date.now() / 1000, "whoosh"]);
+  slides.forEach((s, n) => s.classList.toggle("active", n === i));
+}
+// Agnes moves to station n, the line fills up to it, the stations before it step back
+function station(n) {
+  const sts = [...document.querySelectorAll(".st")], dots = [...document.querySelectorAll(".dot")];
+  const x = (k) => parseFloat(sts[k].style.left);
+  sts.forEach((s, k) => s.classList.toggle("past", k < n));
+  dots.forEach((d, k) => d.classList.toggle("on", k <= n));
+  document.getElementById("fill").style.width = (x(n) - x(0)) + "px";
+  const a = document.getElementById("agnes");
+  a.style.left = x(n) + "px"; a.classList.add("on");
+}
+function countUp(el) {
+  const to = Number(el.dataset.count), suf = el.dataset.suf || "", t0 = performance.now(), ms = 1500;
+  const step = (now) => { const p = Math.min(1, (now - t0) / ms), e = 1 - (1 - p) ** 4; el.textContent = Math.round(to * e) + suf; if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function show(el) {
+  el.classList.add("in");
+  if (el.dataset.count) countUp(el);
+  if (el.dataset.st !== undefined) station(Number(el.dataset.st));
+}
+
+window.Pitch = {
+  // Play slides a..b (1-based) in the narrator's time; returns when each sentence started (ms from the call).
+  async run(a, b) {
+    const M = window.MANIFEST, said = [], t0 = performance.now();
+    for (let i = a - 1; i < b; i++) {
+      const s = slides[i];
+      go(i);
+      await sleep(Number(s.dataset.lead || 600));
+      for (const id of s.dataset.say.split(" ")) {
+        said.push({ id, t: performance.now() - t0 });
+        s.querySelectorAll(`[data-cue~="${id}"]`).forEach((el) => {
+          const w = el.dataset.word ? M[id].words.find((x) => norm(x.w).startsWith(norm(el.dataset.word)))?.s : undefined;
+          if (el.dataset.word && w === undefined) console.warn("word not found", id, el.dataset.word);
+          setTimeout(() => show(el), Math.max(0, (w ?? 0) * 1000 - 120));
+        });
+        await sleep(M[id].dur * 1000 + GAP);
+      }
+      await sleep(Number(s.dataset.hold || 500));
+    }
+    return { said, total: performance.now() - t0 };
+  },
+  dark: () => false,
+};
+const only = new URLSearchParams(location.search).get("slide");
+if (only) { go(Number(only) - 1); slides[Number(only) - 1].querySelectorAll("[data-cue]").forEach(show); }
+</script>
+</body>
+</html>

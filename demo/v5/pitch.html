@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agnes · Video 5</title>
+<!--
+  Slides of video 5 (3 minutes), timed by the narrator, same engine as demo/v3/pitch.html.
+  Part A = slides 1-4 (problem, the layer), the app demo, part C = slides 5-7 (trust, result, end).
+  data-say / data-cue / data-word / data-count: see demo/v3/pitch.html. ?slide=4 shows slide 4 finished.
+  Colours follow the planner UI (app/web/app.css): paper, ink, the blue accent, green only for "ok".
+-->
+<style>
+@font-face { font-family: "Geist"; font-weight: 100 900; src: url(../../app/web/fonts/geist-normal-latin.woff2) format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-weight: 100 900; src: url(../../app/web/fonts/geist-mono-normal-latin.woff2) format("woff2"); }
+:root { --dark: #0b0c0f; --light: #f4f2ed; --ink: #f5f5f7; --grey: #8b8b93; --line: #2a2b30; --blue: #6f8fff; --green: #45c27e; --red: #ff655a;
+  --ink-light: #16161a; --grey-light: #75767c; --blue-light: #2f5bea; --ease: cubic-bezier(.16, 1, .3, 1); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--dark); overflow: hidden; color: var(--ink); font-family: "Geist", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; transition: background-color .8s ease; cursor: none; }
+body.on-light { background: var(--light); }
+.deck { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.slide { position: absolute; inset: 0; overflow: hidden; background: var(--dark); opacity: 0; visibility: hidden;
+  transition: opacity .8s ease, visibility 0s linear .8s; }
+.slide.light { background: var(--light); color: var(--ink-light); --grey: var(--grey-light); --line: #dedbd2; --blue: var(--blue-light); --green: #1b8a4c; }
+.slide.light::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(1200px 700px at 50% 120%, rgba(47, 91, 234, .16), transparent 70%), radial-gradient(900px 500px at 10% -10%, rgba(47, 91, 234, .07), transparent 70%); }
+.slide.active { opacity: 1; visibility: visible; transition: opacity .8s ease; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+.h-xxl { font-size: 210px; line-height: .95; font-weight: 600; letter-spacing: -.055em; }
+.h-xl { font-size: 128px; line-height: 1.02; font-weight: 600; letter-spacing: -.045em; }
+.h-l { font-size: 92px; line-height: 1.05; font-weight: 600; letter-spacing: -.04em; }
+.h-m { font-size: 64px; line-height: 1.08; font-weight: 600; letter-spacing: -.035em; }
+.lede { font-size: 46px; line-height: 1.3; font-weight: 500; letter-spacing: -.02em; }
+.label { font-size: 30px; font-weight: 500; color: var(--grey); letter-spacing: -.01em; }
+.grey { color: var(--grey); } .green { color: var(--green); } .red { color: var(--red); } .blue { color: var(--blue); }
+.num { font-variant-numeric: tabular-nums; }
+.center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+[data-rv], [data-cue] { opacity: 0; transform: translateY(34px); filter: blur(14px); }
+.on [data-rv], [data-cue].in { opacity: 1; transform: none; filter: blur(0);
+  transition: opacity 1s var(--ease), transform 1.2s var(--ease), filter 1s var(--ease); }
+.orb { width: 150px; height: 150px; border-radius: 50%; margin-bottom: 56px;
+  background: radial-gradient(circle at 34% 26%, #ffffff 0 5%, #cfe0ff 16%, #7fa2ff 38%, #2f5bea 66%, #1a2f8a 100%);
+  box-shadow: 0 40px 80px -24px rgba(47, 91, 234, .55), inset 0 -14px 28px rgba(0, 0, 0, .18); }
+
+/* 1 the solver */
+.s-solver .stack { position: absolute; left: 180px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+.s-solver .tick { display: inline-flex; align-items: center; gap: 22px; margin-top: 40px; font-size: 46px; font-weight: 500; color: var(--green); }
+.s-solver .tick i { width: 58px; height: 58px; border-radius: 50%; background: rgba(69, 194, 126, .16); display: grid; place-items: center; font-style: normal; font-size: 34px; }
+/* 2 the rules it doesn't know */
+.s-rules .head { position: absolute; left: 160px; top: 150px; }
+.s-rules .tiles { position: absolute; left: 160px; right: 160px; bottom: 160px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.s-rules .tiles > div { height: 360px; border-radius: 28px; background: #15161a; box-shadow: inset 0 0 0 1px var(--line); padding: 38px;
+  display: flex; flex-direction: column; justify-content: space-between; }
+.s-rules .src { display: inline-flex; align-items: center; gap: 14px; font-size: 30px; color: var(--grey); font-weight: 500; }
+.s-rules .src em { font-style: normal; font-family: "Geist Mono", monospace; font-size: 22px; padding: 6px 12px; border-radius: 10px; background: #23242a; color: var(--ink); }
+.s-rules .tiles b { font-size: 60px; line-height: 1.05; font-weight: 600; letter-spacing: -.035em; }
+/* 3 the cost of it */
+.s-cost .bars { position: absolute; left: 160px; width: 980px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 40px; }
+.s-cost .bar span { display: block; font-size: 32px; color: var(--grey); font-weight: 500; margin-bottom: 14px; }
+.s-cost .track { height: 96px; position: relative; }
+.s-cost .fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); border-radius: 20px; background: #2a2b31; transform: scaleX(0); transform-origin: left; }
+.s-cost .fill.need { background: var(--blue); }
+.s-cost .track b { position: absolute; left: 30px; top: 50%; translate: 0 -50%; font-size: 48px; font-weight: 600; letter-spacing: -.02em; opacity: 0; }
+.s-cost .in .fill { transform: scaleX(1); transition: transform 1.4s var(--ease) .1s; }
+.s-cost .in .track b { opacity: 1; transition: opacity .6s ease .8s; }
+.s-cost .stat { position: absolute; right: 170px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; }
+.s-cost .stat .big { font-size: 230px; line-height: .9; font-weight: 600; letter-spacing: -.06em; color: var(--red); }
+.s-cost .stat .lede { margin-top: 30px; }
+.s-cost .stat .label { margin-top: 16px; }
+/* 4 the layer */
+.s-layer .title { position: absolute; left: 0; right: 0; top: 90px; text-align: center; }
+.s-layer .row { position: absolute; left: 130px; right: 130px; top: 250px; height: 560px; display: grid; grid-template-columns: 1fr 110px 1.15fr 110px 1fr; align-items: center; }
+.s-layer .card { height: 100%; border-radius: 32px; background: rgba(255, 255, 255, .72); box-shadow: 0 0 0 1px var(--line), 0 40px 80px -50px rgba(22, 22, 26, .35);
+  padding: 40px; display: flex; flex-direction: column; gap: 22px; }
+.s-layer .card .who { font-size: 30px; font-weight: 600; color: var(--grey); letter-spacing: -.01em; }
+.s-layer .card .foot { margin-top: auto; font-size: 40px; font-weight: 600; letter-spacing: -.03em; }
+.s-layer .bubble { align-self: flex-start; max-width: 100%; padding: 20px 26px; border-radius: 24px 24px 24px 8px; background: var(--ink-light); color: #fff; font-size: 30px; line-height: 1.3; font-weight: 500; }
+.s-layer .files { display: flex; gap: 12px; flex-wrap: wrap; }
+.s-layer .files span { font-family: "Geist Mono", monospace; font-size: 22px; padding: 10px 16px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line); color: var(--grey); }
+.s-layer .arrow { justify-self: center; width: 70px; height: 70px; }
+.s-layer .arrow path { stroke: var(--blue); }
+.s-layer .mid { background: #fff; box-shadow: 0 0 0 2px var(--blue), 0 50px 100px -50px rgba(47, 91, 234, .6); align-items: center; text-align: center; }
+.s-layer .mid .orb { width: 96px; height: 96px; margin: 0; }
+.s-layer .mid h3 { margin: 0; font-size: 60px; line-height: 1; font-weight: 600; letter-spacing: -.04em; }
+.s-layer .steps { list-style: none; width: 100%; display: grid; gap: 14px; text-align: left; }
+.s-layer .steps li { display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 500; }
+.s-layer .steps li i { width: 40px; height: 40px; border-radius: 50%; flex: none; background: rgba(47, 91, 234, .12); color: var(--blue); display: grid; place-items: center; font-style: normal; font-size: 22px; font-weight: 700; }
+.s-layer pre { margin: 0; width: 100%; text-align: left; font-family: "Geist Mono", monospace; font-size: 20px; line-height: 1.45; padding: 16px 20px; border-radius: 16px; background: #f1f3fb; color: #2a3a7a; }
+.s-layer .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.s-layer .grid span { height: 34px; border-radius: 8px; background: #eceae3; font-family: "Geist Mono", monospace; font-size: 17px; color: var(--grey); display: grid; place-items: center; }
+.s-layer .grid span.hi { background: rgba(47, 91, 234, .14); color: var(--blue); }
+.s-layer .approve { position: absolute; left: 50%; bottom: 80px; translate: -50% 0; display: inline-flex; align-items: center; gap: 18px; padding: 22px 36px; border-radius: 999px;
+  background: var(--ink-light); color: #fff; font-size: 36px; font-weight: 600; letter-spacing: -.02em; }
+.s-layer .approve i { width: 44px; height: 44px; border-radius: 50%; background: var(--green); display: grid; place-items: center; font-style: normal; font-size: 26px; }
+/* 5 trust */
+.s-trust .stack { position: absolute; left: 180px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 30px; }
+/* 6 result */
+.s-result .huge { font-size: 330px; line-height: 1; font-weight: 600; letter-spacing: -.06em; }
+.s-result .lede { margin-top: 30px; }
+/* 7 end */
+.s-end .lede { margin-top: 40px; }
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+  <!-- 1 What exists today -->
+  <section class="slide s-solver" data-say="p1" data-lead="700">
+    <div class="stack">
+      <p class="label" data-cue="p1">Every week</p>
+      <h1 class="h-xl" data-cue="p1" data-word="solver">A solver computes<br>the cheapest purchase plan.</h1>
+      <div class="tick" data-cue="p1" data-word="cheapest"><i>✓</i>Cheap. On time.</div>
+    </div>
+  </section>
+
+  <!-- 2 What it does not know -->
+  <section class="slide s-rules" data-say="p2">
+    <h2 class="h-l head" data-cue="p2">But it doesn't know the rules.</h2>
+    <div class="tiles">
+      <div data-cue="p2" data-word="thirty"><span class="src"><em>.eml</em> An email</span><b>30 days of stock<br>for drinks</b></div>
+      <div data-cue="p2" data-word="supplier"><span class="src"><em>.pdf</em> A PDF</span><b>Supplier closed<br>for two weeks</b></div>
+      <div data-cue="p2" data-word="heads"><span class="src"><em>?</em> Someone's head</span><b>“Mekoralis only<br>in 500s”</b></div>
+    </div>
+  </section>
+
+  <!-- 3 What that costs -->
+  <section class="slide s-cost" data-say="p3">
+    <div class="bars">
+      <div class="bar" data-cue="p3" data-word="orders"><span>Jasmine rice the plan orders</span><div class="track"><div class="fill" style="--w:64.5%"></div><b class="num">7,414</b></div></div>
+      <div class="bar" data-cue="p3" data-word="policy"><span>What the policy needs</span><div class="track"><div class="fill need" style="--w:100%"></div><b class="num">11,502</b></div></div>
+    </div>
+    <div class="stat">
+      <div class="big" data-cue="p3" data-word="one">1 in 4</div>
+      <p class="lede" data-cue="p3" data-word="one">orders fixed by hand</p>
+      <p class="label" data-cue="p3" data-word="years">171 of 635 · two years of planner logs</p>
+    </div>
+  </section>
+
+  <!-- 4 The layer in between: it gets light -->
+  <section class="slide light s-layer" data-say="l1 l2 l3" data-hold="700">
+    <h2 class="h-l title" data-cue="l1">Agnes is the <span class="blue">layer in between.</span></h2>
+    <div class="row">
+      <div class="card" data-cue="l2" data-word="planner">
+        <span class="who">Planner</span>
+        <div class="bubble">Keep 30 days of stock for all drinks.</div>
+        <div class="files"><span>supplier.eml</span><span>policy.pdf</span></div>
+        <span class="foot">Words</span>
+      </div>
+      <svg class="arrow" viewBox="0 0 70 70" data-cue="l2" data-word="turns"><path d="M10 35h46M42 20l15 15-15 15" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="card mid" data-cue="l1" data-word="layer">
+        <div class="orb"></div>
+        <h3>Agnes</h3>
+        <ul class="steps">
+          <li data-cue="l2" data-word="turns"><i>1</i>Understands the rule</li>
+          <li data-cue="l2" data-word="stored"><i>2</i>Stores it as data</li>
+        </ul>
+        <pre data-cue="l2" data-word="stored">{ "kind": "min_stock",
+  "products": { "categories": ["Drinks"] },
+  "params": { "days": 30, "at": "end" } }</pre>
+        <ul class="steps">
+          <li data-cue="l2" data-word="checks"><i>3</i>Checks it against the data</li>
+        </ul>
+      </div>
+      <svg class="arrow" viewBox="0 0 70 70" data-cue="l2" data-word="hands"><path d="M10 35h46M42 20l15 15-15 15" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="card" data-cue="l2" data-word="solver">
+        <span class="who">Solver</span>
+        <div class="grid">
+          <span>W1</span><span>W2</span><span>W3</span><span>W4</span><span>W5</span><span>W6</span>
+          <span>420</span><span class="hi">980</span><span>0</span><span>310</span><span class="hi">1200</span><span>0</span>
+          <span>0</span><span>650</span><span class="hi">500</span><span>0</span><span>240</span><span>800</span>
+          <span>300</span><span>0</span><span>720</span><span class="hi">1000</span><span>0</span><span>460</span>
+        </div>
+        <span class="label" style="font-size:26px">Cheapest plan that keeps every rule</span>
+        <span class="foot">Numbers</span>
+      </div>
+    </div>
+    <div class="approve" data-cue="l3" data-word="approves"><i>✓</i>Nothing goes live until the planner approves</div>
+  </section>
+
+  <!-- the app demo goes here -->
+
+  <!-- 5 Why you can trust it -->
+  <section class="slide s-trust" data-say="t1">
+    <div class="stack">
+      <h2 class="h-l" data-cue="t1">Rules are data. Never code.</h2>
+      <h2 class="h-l" data-cue="t1" data-word="Same">Same rules, same plan.</h2>
+      <h2 class="h-l grey" data-cue="t1" data-word="checked">Every plan checked first.</h2>
+    </div>
+  </section>
+
+  <!-- 6 The result -->
+  <section class="slide light s-result" data-say="r1">
+    <div class="center">
+      <div class="huge num" data-cue="r1" data-word="one" data-count="100" data-suf=" %">0 %</div>
+      <p class="lede grey" data-cue="r1" data-word="seventeen">17 test cases · all five levels</p>
+    </div>
+  </section>
+
+  <!-- 7 End -->
+  <section class="slide light s-end" data-say="e1" data-hold="2600">
+    <div class="center">
+      <div class="orb" data-cue="e1"></div>
+      <h1 class="h-xxl" data-cue="e1">Agnes</h1>
+      <p class="lede grey" data-cue="e1" data-word="Say">Say it once. It's in the plan.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const deck = document.getElementById("deck");
+const slides = [...deck.querySelectorAll(":scope > .slide")];
+const GAP = 340;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const norm = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+function fit() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); deck.style.transform = `scale(${k}) translate(-50%, -50%)`; }
+addEventListener("resize", fit); fit();
+
+function go(i) {
+  if (slides.some((s) => s.classList.contains("active"))) window.__ev?.push([Date.now() / 1000, "whoosh"]);
+  slides.forEach((s, n) => s.classList.toggle("active", n === i));
+  requestAnimationFrame(() => slides[i].classList.add("on"));
+  document.body.classList.toggle("on-light", slides[i].classList.contains("light"));
+}
+function countUp(el) {
+  const to = Number(el.dataset.count), suf = el.dataset.suf || "", t0 = performance.now(), ms = 1700, dec = String(to).includes(".") ? 1 : 0;
+  const step = (now) => { const p = Math.min(1, (now - t0) / ms), e = 1 - (1 - p) ** 4; el.textContent = (to * e).toFixed(dec) + suf; if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function show(el) { el.classList.add("in"); if (el.dataset.count) countUp(el); }
+
+window.Pitch = {
+  // Play slides a..b (1-based) in the narrator's time; returns when each sentence started (ms from the call).
+  async run(a, b) {
+    const M = window.MANIFEST, said = [], t0 = performance.now();
+    for (let i = a - 1; i < b; i++) {
+      const s = slides[i];
+      go(i);
+      await sleep(Number(s.dataset.lead || 600));
+      for (const id of s.dataset.say.split(" ")) {
+        said.push({ id, t: performance.now() - t0 });
+        s.querySelectorAll(`[data-cue~="${id}"]`).forEach((el) => {
+          const w = el.dataset.word ? M[id].words.find((x) => norm(x.w).startsWith(norm(el.dataset.word)))?.s : undefined;
+          if (el.dataset.word && w === undefined) console.warn("word not found", id, el.dataset.word);
+          setTimeout(() => show(el), Math.max(0, (w ?? Number(el.dataset.at || 0)) * 1000 - 120));
+        });
+        await sleep(M[id].dur * 1000 + GAP);
+      }
+      await sleep(Number(s.dataset.hold || 500));
+    }
+    return { said, total: performance.now() - t0 };
+  },
+  dark: (n) => !slides[n - 1].classList.contains("light"),
+};
+// ?slide=3 shows slide 3 finished
+const only = new URLSearchParams(location.search).get("slide");
+if (only) { go(Number(only) - 1); slides[Number(only) - 1].querySelectorAll("[data-cue]").forEach(show); }
+</script>
+</body>
+</html>

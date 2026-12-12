@@ -56,7 +56,7 @@ const TYPE_NAMES = {
 // The cost parts of the final test's checker (tests/checker.py).
 const PART_NAMES = {
   purchase: "Purchases", order: "Order costs", storage: "Storage", shortage: "Lost sales",
-  remaining_stock_value: "Value of stock left at the end", penalties: "Rule penalties",
+  remaining_stock_value: "Leftover stock value", penalties: "Rule penalties",
 };
 const LOG_SOURCE = "planner log: ";
 const KIND = {
@@ -184,24 +184,41 @@ function morph(el, html) {
   t.innerHTML = html;
   const entering = [];
   patchKids(el, t.content, entering);
+  // A record that just finished folds its steps first; the answer grows in once they are mostly away. The delay is
+  // set after the patch (which drops attributes the new HTML lacks) and before the browser restyles, so it holds.
+  const wait = entering.fold ? FOLD_HOLD + 380 : 0;
+  const wrap = entering.fold?.style ? entering.fold : null;
+  if (wrap) {
+    wrap.style.transitionDelay = FOLD_HOLD + "ms";
+    setTimeout(() => { wrap.style.transitionDelay = ""; }, FOLD_HOLD + 900);
+  }
   entering.slice(0, 12).forEach((n, i) => {
     if (n.parentElement?.matches(".rec") && !n.matches(".rec-head")) {
       // A new block of a record (the answer, its numbers, its buttons) grows open instead of pushing in at once.
       const h = n.getBoundingClientRect().height;
       const gap = parseFloat(getComputedStyle(n.parentElement).rowGap) || 0;
+      const { paddingTop, paddingBottom, borderTopWidth, borderBottomWidth } = getComputedStyle(n);
       n.style.overflow = "clip";
-      n.animate([{ height: "0px", marginTop: -gap + "px", opacity: 0 }, { height: h + "px", marginTop: "0px", opacity: 1 }],
-        { duration: 560, easing: EASE, delay: 120 + i * 90, fill: "backwards" })
+      // padding and border start at 0 too, so a block with a background is not a thin strip while it waits.
+      n.animate([{ height: "0px", marginTop: -gap + "px", opacity: 0, paddingTop: "0px", paddingBottom: "0px", borderTopWidth: "0px", borderBottomWidth: "0px" },
+        { height: h + "px", marginTop: "0px", opacity: 1, paddingTop, paddingBottom, borderTopWidth, borderBottomWidth }],
+        { duration: 560, easing: EASE, delay: wait + 120 + i * 90, fill: "backwards" })
         .finished.then(() => { n.style.overflow = ""; }, () => {});
     } else {
       n.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
-        { duration: 420, easing: EASE, delay: i * 70, fill: "backwards" });
+        { duration: 420, easing: EASE, delay: wait + i * 70, fill: "backwards" });
     }
   });
-  return true;
+  return entering.fold ? "fold" : true;
 }
+// How long the finished steps stay in view, all green, before they fold away under "What happened".
+const FOLD_HOLD = 450;
 function patchNode(a, b, entering) {
   if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  if (a.classList.contains("rec--working") && !b.classList.contains("rec--working")) {
+    // Agnes is done: hold the steps a moment, then fold them (only here: a click on "What happened" folds at once).
+    entering.fold = a.querySelector(".tl-wrap") || true;
+  }
   for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
   for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
   patchKids(a, b, entering);
@@ -261,7 +278,8 @@ function renderThread() {
       el.dataset.html = item.html;
       changed = true;
     } else {
-      if (morph(el, item.html)) changed = true;
+      const m = morph(el, item.html);
+      if (m) changed = m === "fold" ? "fold" : changed || true;
     }
     used.add(el);
     const want = prev ? prev.nextSibling : thread.firstChild;
@@ -269,7 +287,7 @@ function renderThread() {
     prev = el;
   }
   existing.forEach((el) => { if (!used.has(el)) el.remove(); });
-  if (changed && atBottom) stickToBottom(900);
+  if (changed && atBottom) stickToBottom(changed === "fold" ? FOLD_HOLD + 1600 : 900);
 }
 
 function threadItems() {
@@ -320,16 +338,20 @@ function youMsg(text, names, run, habit) {
 
 const clock = (t) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-// The steps fold: open while Agnes works, folded under "What happened" once the answer is there.
+// The steps fold: open while Agnes works, folded under "What happened" once the answer is there. A step shows its time
+// only when it took a second or more: "0.0 s" on every quick step says nothing.
 const openRuns = new Set();
 const openTexts = new Set();  // answers shown in full after "Show more"
+// In the chat a step is its name only: a line under it only when something needs a look (a doubt, a conflict, a stop),
+// and no times (the total is on "What happened"). The full record keeps both.
+const showRes = (s) => s.res && !s.final && (s.state === "note" || s.state === "stop");  // the card already says the outcome
 function timeline(run, steps, open = true) {
   return `<div class="tl-wrap${open ? " open" : ""}" data-k="tlwrap"${open ? "" : " inert"}><div class="tl-in"><ol class="tl" data-k="tl">${steps.map((s) => `<li class="step ${s.state}${s.final ? " final" : ""}" data-k="${s.key}">
     <button class="tl-row" type="button" ${run && s.detail ? `data-open-run="${run.id}" data-at="${s.key}"` : "disabled"}>
       <span class="ic">${s.icon}</span>
       <span class="tl-main"><span class="tl-name">${esc(s.name)}${s.detail ? '<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>' : ""}</span>
-        <span class="tl-res">${esc(s.res || "")}</span></span>
-      <span class="tl-time">${s.state === "now" && !s.final ? '<span class="loadbar"></span>' : s.time ? secs(s.time) : ""}</span>
+        ${showRes(s) ? `<span class="tl-res">${esc(s.res)}</span>` : ""}</span>
+      <span class="tl-time">${s.state === "now" && !s.final ? '<span class="loadbar"></span>' : ""}</span>
     </button></li>`).join("")}</ol></div></div>`;
 }
 
@@ -344,19 +366,14 @@ function agnesMsg(m) {
   // rules as data, and the buttons. The pill already says the outcome, so no box repeats it.
   let body = "";
   if (m.type === "proposal" && p) {
-    const c = p.compare;
-    const pct = c.cost_before ? (c.cost_delta / c.cost_before) * 100 : 0;
-    const rules = [...p.new, ...p.removed];
-    // The rules and the cost have their own lines on the card; the text keeps the rest (evidence, notes, questions).
+    // The rules and the cost have their own blocks on the card; the text keeps the rest (evidence, notes, questions).
     const shown = m.text.split("\n").filter((l) => l.trim() && !/^(I understood the following|New rule R|Remove rule R|Total cost:|Cost parts:|Lost sales:)/.test(l));
-    const text = shown.join("\n") || "I understood the following. Approve to activate it.";
+    const text = shown.join("\n");
     const long = text.length > 170;
     const more = openTexts.has(String(m.run));
-    body = `<div class="answer" data-k="text"><p class="agnes-text${long && !more ? " clamp" : ""}">${esc(text)}</p>${long ? `<button class="more" type="button" data-more="${m.run}">${more ? "Show less" : "Show more"}</button>` : ""}</div>
-      ${outcome === "proposal" ? `<div class="sum" data-k="sum"><b>${eur(c.cost_delta, true)}</b>
-        <span>${Math.abs(pct) < 0.05 ? "no change" : `${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)} %`} · ${eur(c.cost_before)} → ${eur(c.cost_after)}</span>
-        <span>${int(c.lines.after)} order lines, was ${int(c.lines.before)}</span></div>` : ""}
-      <ul class="rules" data-k="rules">${rules.map((r) => `<li><button type="button" data-rule="${esc(r.id)}"><span class="rid">${esc(r.id)}</span><span>${esc(r.description)}</span>${p.removed.includes(r) ? '<span class="pill pill--err">Removed</span>' : `<span class="rtype">${TYPE_NAMES[r.type] || esc(r.type)}</span>`}</button></li>`).join("")}</ul>`;
+    body = `${text ? `<div class="answer" data-k="text"><p class="agnes-text${long && !more ? " clamp" : ""}">${esc(text)}</p>${long ? `<button class="more" type="button" data-more="${m.run}">${more ? "Show less" : "Show more"}</button>` : ""}</div>` : ""}
+      ${ruleRows(p, outcome)}
+      ${outcome === "discarded" ? "" : impactBlock(p, outcome)}`;
   } else {
     body = `<p class="agnes-text" data-k="text">${esc(m.text)}</p>`;
   }
@@ -365,7 +382,7 @@ function agnesMsg(m) {
     data_gap: "Agnes reports what the data lacks. The live plan did not change.",
     decline: "Agnes did not add this rule. The live plan did not change.",
   }[outcome] || "";
-  const actions = outcome === "proposal" ? `<div class="rec-actions" data-k="actions"><button class="btn btn--primary" type="button" data-action="approve">Approve and go live</button><button class="btn" type="button" data-action="discard">Discard</button><span class="hold">Live plan stays at ${eur(S.live.summary.cost)} until you approve</span></div>` : "";
+  const actions = outcome === "proposal" ? `<div class="rec-actions" data-k="actions"><button class="btn btn--primary" type="button" data-action="approve">Approve and go live</button><button class="btn" type="button" data-action="discard">Discard</button></div>` : "";
   return `<article class="rec rec--${outcome}">
     <header class="rec-head" data-k="head">${MARK("sm")}<b>Agnes</b><span class="pill ${k.pill}">${k.label}</span>
       <span class="rec-meta">${clock(m.at)}</span></header>
@@ -394,24 +411,51 @@ function workingMsg(run) {
   </article>`;
 }
 
-function proposalCard(p, outcome) {
+// The rules of a proposal: "+" for a new rule, "−" for one it removes. When the proposal goes live, the new rules turn
+// green and the removed ones are struck through and fold away (CSS transitions on the class change; morph() keeps the
+// rows, so the change animates instead of popping). A record loaded later shows the end state without animating.
+// keep: the full record keeps a removed rule visible, struck through, instead of folding it away. A new rule shows no
+// kind tag: its description already says it (the rule's own sheet names the kind).
+function ruleRows(p, outcome, keep = false) {
+  const row = (r, removed) => {
+    const state = removed ? (outcome === "approved" ? (keep ? "del struck" : "del gone") : outcome === "discarded" ? "del off" : "del") : (outcome === "approved" ? "add live" : outcome === "discarded" ? "add off" : "add");
+    const tag = removed ? (outcome === "approved" ? "Removed" : outcome === "discarded" ? "Kept" : "Will be removed") : "";
+    return `<li class="rrow rrow--${state.replace(" ", " rrow--")}" data-k="r-${esc(r.id)}"><div class="rrow-in">
+      <button type="button" data-rule="${esc(r.id)}">
+        <span class="rmark" aria-label="${removed ? "removed" : "new"}">${removed ? "−" : outcome === "approved" ? "✓" : "+"}</span>
+        <span class="rid">${esc(r.id)}</span>
+        <span class="rdesc"><span>${esc(r.description)}</span></span>
+        <span class="rtype">${esc(tag)}</span>
+      </button></div></li>`;
+  };
+  return `<ul class="rules" data-k="rules">${p.new.map((r) => row(r, false)).join("")}${p.removed.map((r) => row(r, true)).join("")}</ul>`;
+}
+
+// What the proposal does to the plan, only what decides an approval, each with its label: the plan cost change, and
+// lost sales when they move. The new total, order lines, cost parts and per-product changes are in the full record.
+function impactBlock(p, outcome) {
   const c = p.compare;
-  const rules = [...p.new, ...p.removed];
   const pct = c.cost_before ? (c.cost_delta / c.cost_before) * 100 : 0;
+  const flat = Math.abs(c.cost_delta) < 0.5;
+  const dir = flat ? "flat" : c.cost_delta > 0 ? "up" : "down";
+  const arrow = { up: "↑", down: "↓", flat: "=" }[dir];
+  const lost = c.lost_after - c.lost_before;
+  return `<div class="impact impact--${dir}" data-k="sum">
+    <div class="imp-stat"><span class="imp-l">Plan cost</span>
+      <span class="imp-big">${flat ? "No change" : eur(c.cost_delta, true)}${flat ? "" : `<span class="imp-pct">${arrow} ${Math.abs(pct).toFixed(1)} %</span>`}</span></div>
+    ${lost ? `<div class="imp-stat"><span class="imp-l">Lost sales</span>
+      <span class="imp-v ${lost > 0 ? "warn" : "good"}">${int(lost, true)} <small>units</small></span></div>` : ""}
+  </div>`;
+}
+
+function proposalCard(p, outcome) {
   const state = {
     proposal: `<button class="btn btn--primary" type="button" data-action="approve">Approve and go live</button>
-      <button class="btn" type="button" data-action="discard">Discard</button><span class="grow"></span>
-      <span class="prop-state">Live plan stays at ${eur(c.cost_before)} until you approve</span>`,
+      <button class="btn" type="button" data-action="discard">Discard</button>`,
     approved: `<span class="prop-state"><span class="dot dot--ok"></span>Approved · this plan went live</span>`,
     discarded: `<span class="prop-state"><span class="dot"></span>Not applied · the live plan did not change</span>`,
   }[outcome] || "";
-  return `<div class="card prop">
-    <ul class="prop-rules">${rules.map((r) => `<li><span class="pill">${esc(r.id)} · ${TYPE_NAMES[r.type] || esc(r.type)}</span><button type="button" class="linkish" data-rule="${esc(r.id)}" style="text-decoration:none;text-align:left">${esc(r.description)}</button>${p.removed.includes(r) ? '<span class="pill pill--err">Removed</span>' : ""}</li>`).join("")}</ul>
-    <div class="prop-nums"><span class="big">${eur(c.cost_delta, true)}</span>
-      <span>${Math.abs(pct) < 0.05 ? "no change in cost" : `${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)} %`} · ${eur(c.cost_before)} → ${eur(c.cost_after)}</span>
-      <span>${int(c.lines.after)} order lines, was ${int(c.lines.before)}</span></div>
-    <div class="prop-actions">${state}</div>
-  </div>`;
+  return `<div class="card prop">${ruleRows(p, outcome, true)}${impactBlock(p, outcome)}<div class="prop-actions">${state}</div></div>`;
 }
 
 // ---------------------------------------------------------------- the steps of one message
@@ -516,7 +560,7 @@ function renderModal() {
     }
     const count = stepsNow.filter((s) => !s.final).length;
     $("#m-title").textContent = run.text || (run.files || []).join(", ") || "Your message";
-    $("#m-sub").innerHTML = `${run.ended ? "" : '<span class="shimmer">Working · </span>'}${plural(count, "step")} · ${secs((run.ended ?? S.now) - run.started)} · ${esc(S.model)}`;
+    $("#m-sub").innerHTML = `${run.ended ? "" : '<span class="shimmer">Working · </span>'}${plural(count, "step")} · ${secs((run.ended ?? S.now) - run.started)}`;
     box.classList.remove("small");
     if (body.dataset.kind !== "run") {
       body.dataset.kind = "run";
@@ -528,7 +572,7 @@ function renderModal() {
       <button class="step-btn" type="button" role="tab" data-step="${s.key}" aria-selected="${modal.sel === s.key}" ${s.detail ? "" : "disabled"}>
         <span class="ic">${s.icon}</span>
         <span class="step-main"><span class="step-name">${esc(s.name)}</span><span class="step-res">${esc(s.res || "")}</span></span>
-        <span class="step-time">${s.state === "now" && !s.final ? '<span class="loadbar"></span>' : s.time ? secs(s.time) : ""}</span>
+        <span class="step-time">${s.state === "now" && !s.final ? '<span class="loadbar"></span>' : s.time >= 1 ? secs(s.time) : ""}</span>
       </button></li>`).join(""));
     const src = [
       ...(run.files || []).map((n) => [`file:${n}`, ICON.doc, n]),
@@ -618,8 +662,8 @@ function namesText(table, ids, all = "all") {
 function dReadFiles(s, run) {
   const r = s.result || {};
   const docs = r.documents || [];
-  return { icon: ICON.doc, tone: r.failed?.length ? "stop" : "done", title: "Read the attached files", sub: "app/ingest.py · plain code, no model",
-    body: `<p class="why">Code turns each file into plain text, the same way every time: emails keep their headers and the whole thread, tables keep one row per line, PDFs keep their pages. The text is cut into numbered passages, so every rule can quote the exact words it comes from.</p>
+  return { icon: ICON.doc, tone: r.failed?.length ? "stop" : "done", title: "Read the attached files", sub: "Code · no AI",
+    body: `<p class="why">Each file becomes plain text in numbered passages, so every rule can quote its source.</p>
       ${docs.length ? `<div class="rows-plain">${docs.map((d) => `<button class="src" type="button" data-file="${esc(d.name)}" data-run="${run.id}">${ICON.doc}<span>${esc(d.name)}</span><small>${plural(d.segments, "passage")} · ${int(d.characters)} characters</small></button>`).join("")}</div>` : ""}
       ${r.failed?.length ? `<div class="callout callout--err">Could not read: ${esc(r.failed.join(", "))}</div>` : ""}
       ${r.earlier_documents ? `<p class="why">${plural(r.earlier_documents, "file")} from earlier in this conversation stayed in view, with ${plural(r.history_turns, "earlier turn")}.</p>` : ""}` };
@@ -629,8 +673,8 @@ function dFinding(s) {
   const r = s.result || {};
   const e = r.evidence || {};
   const comments = Object.entries(e.comments || {});
-  return { icon: ICON.log, title: "Took the habit from the planner log", sub: "app/mining · plain code, no model",
-    body: `<p class="why">Agnes read two years of planner changes in the suggestion log and found this habit. The rule entry comes from the log itself, not from a model. From here on it goes through exactly the same checks as a rule from a message, and nothing is live before you approve.</p>
+  return { icon: ICON.log, title: "Took the habit from the planner log", sub: "Code · no AI",
+    body: `<p class="why">Found in two years of planner changes. It goes through the same checks as any rule.</p>
       <div class="box"><div class="box-head">${esc(r.title)}</div>${kv([["Evidence", `<b>${e.support} for, ${e.against} against</b> <span class="muted">· ${Math.round((e.share ?? 0) * 100)} % · ${esc((e.years || []).join(", "))}</span>`], ["Plan weeks", r.plan_weeks?.length ? esc(weeksText(r.plan_weeks)) : '<span class="muted">none</span>'], ["Weeks you chose", r.weeks?.length ? esc(weeksText(r.weeks)) : ""]])}</div>
       ${sec("What the log shows", "", `<p class="why">${esc(e.summary)}</p>`)}
       ${comments.length ? sec("Planner comments", "on the rows that follow the habit", `<div class="tags">${comments.map(([c, n]) => `<span class="pill">${esc(c)} · ${n}</span>`).join("")}</div>`) : ""}
@@ -640,8 +684,8 @@ function dFinding(s) {
 
 function dUnderstand(s) {
   const r = s.result || {};
-  const body = [`<p class="why">The language model reads your message, the attached files and the conversation so far. It answers with one structured reading: rule entries built only from the general rule kinds, each with the exact words it comes from. It cannot write or run code, and every value it gives is checked by code afterwards.</p>`,
-    kv([["Model", esc(r.model || S.model)], ["Reading", r.outcome ? `<span class="pill ${r.outcome === "rules" ? "pill--accent" : "pill--warn"}">${esc(r.outcome === "rules" ? "Rule entries" : KIND[r.outcome]?.label || r.outcome)}</span>` : ""], ["Time", secs((s.ended ?? S.now) - s.started)], ["Error", r.error ? esc(r.error) : ""]])];
+  const body = [`<p class="why">The model turns your words into rule entries, each with the words it comes from. It writes no code.</p>`,
+    r.error ? `<div class="callout callout--err">${esc(r.error)}</div>` : ""];
   if (r.reason) body.push(sec(r.outcome === "rules" ? "Note of the model" : "Why", "", `<p class="why" style="white-space:pre-wrap">${esc(r.reason)}</p>`));
   for (const x of r.rules || []) {
     body.push(`<div class="box"><div class="box-head"><span class="pill">${TYPE_NAMES[x.kind] || esc(x.kind)}</span>${esc(x.description)}</div>
@@ -649,7 +693,7 @@ function dUnderstand(s) {
       <details><summary>Rule entry as JSON</summary><pre class="json">${jsonHtml(x.rule)}</pre></details></div>`);
   }
   if ((r.remove || []).length) body.push(sec("Rules to remove", "", esc(r.remove.join(", "))));
-  return { icon: ICON.write, tone: r.error ? "stop" : r.outcome === "rules" ? "done" : "note", title: "Read the rule", sub: `${r.model || S.model} · app/understand.py`, body: body.join("") };
+  return { icon: ICON.write, tone: r.error ? "stop" : r.outcome === "rules" ? "done" : "note", title: "Read the rule", sub: `AI · ${r.model || S.model}`, body: body.join("") };
 }
 
 function dVerify(s) {
@@ -657,18 +701,18 @@ function dVerify(s) {
   const list = (xs) => `<div class="callout callout--warn"><ul class="found">${xs.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div>`;
   const first = [...(r.findings || []), ...(r.missing_quotes || []).map((q) => `Quote not found in your words: “${q}”`)];
   const second = [...(r.second_findings || []), ...(r.second_missing_quotes || []).map((q) => `Quote not found in your words: “${q}”`)];
-  const body = [`<p class="why">A second model call compares each rule entry with your words: the values, the products, the weeks. Code also checks that every quote really appears in your message or files. On a doubt, Agnes reads once more with the doubts as feedback; if a doubt stays, it asks you instead of guessing.</p>`];
+  const body = [`<p class="why">A second check compares each entry with your words. If a doubt stays, Agnes asks.</p>`];
   body.push(sec("First check", "", first.length ? list(first) : `<div class="callout callout--ok">The reading matches your words.</div>`));
   if (r.second) {
     body.push(sec("Read again", "with the doubts as feedback", (r.second.rules || []).map((x) => `<div class="box"><div class="box-head"><span class="pill">${TYPE_NAMES[x.kind] || esc(x.kind)}</span>${esc(x.description)}</div></div>`).join("")));
     body.push(sec("Second check", "", second.length ? list(second) : `<div class="callout callout--ok">The new reading matches your words.</div>`));
   }
-  return { icon: ICON.check, tone: (r.second ? second : first).length ? "note" : "done", title: "Checked the reading against your words", sub: "app/verify.py", body: body.join("") };
+  return { icon: ICON.check, tone: (r.second ? second : first).length ? "note" : "done", title: "Checked the reading against your words", sub: "AI and code", body: body.join("") };
 }
 
 function dMatch(s, p) {
   const r = s.result || {};
-  const body = [`<p class="why">Plain code, no model. Each name in a rule entry (a category, a supplier, a country, a week or a date) becomes ids from the database, and the values the rule needs are checked. When the data cannot answer, Agnes does not guess: a supplier without a country, a country written as a code or a missing lead time becomes a question or a missing-data report.</p>`];
+  const body = [`<p class="why">Names become products, suppliers and weeks from the database. If the data can't answer, Agnes asks.</p>`];
   if (r.error) body.push(`<div class="callout callout--warn">${esc(r.error)}</div>`);
   for (const issue of r.issues || []) body.push(`<div class="callout callout--warn">${esc(issue.text || issue)}</div>`);
   for (const id of r.new || []) {
@@ -682,49 +726,47 @@ function dMatch(s, p) {
   }
   const notes = r.notes || [];
   if (!live(s)) {
-    body.push(sec("Data checks", `${plural(S.issues.length, "known issue")} in the database`,
-      (notes.length ? notes.map((n) => `<div class="callout callout--warn">${esc(n)}</div>`).join("") : (r.error || (r.issues || []).length ? "" : `<div class="callout callout--ok">None of the known data issues affects this rule.</div>`))
-      + `<ul class="list">${S.issues.map((i) => `<li><span class="dot" style="--c:var(--warn)"></span><span>${esc(i.text[0].toUpperCase() + i.text.slice(1))}</span></li>`).join("")}</ul>`));
+    body.push(sec("Data checks", "",
+      (notes.length ? notes.map((n) => `<div class="callout callout--warn">${esc(n)}</div>`).join("") : (r.error || (r.issues || []).length ? "" : `<div class="callout callout--ok">No known data issue affects this rule.</div>`))
+      + (S.issues.length ? `<details><summary>All ${plural(S.issues.length, "known issue")} in the database</summary><ul class="list">${S.issues.map((i) => `<li><span class="dot" style="--c:var(--warn)"></span><span>${esc(i.text[0].toUpperCase() + i.text.slice(1))}</span></li>`).join("")}</ul></details>` : "")));
   }
-  if (p?.new.length) body.push(`<details><summary>Stored entries as JSON · what GET /rules returns after approval</summary><pre class="json">${jsonHtml(p.new.map((x) => x.data))}</pre></details>`);
-  return { icon: ICON.link, tone: r.error || (r.issues || []).length || notes.length ? "note" : "done", title: "Matched the rule to the data", sub: "app/rules/resolve.py and app/rules/kinds.py · no model", body: body.join("") };
+  if (p?.new.length) body.push(`<details><summary>Stored rule as data (JSON)</summary><pre class="json">${jsonHtml(p.new.map((x) => x.data))}</pre></details>`);
+  return { icon: ICON.link, tone: r.error || (r.issues || []).length || notes.length ? "note" : "done", title: "Matched the rule to the data", sub: "Code · no AI", body: body.join("") };
 }
 const live = (e) => !e.ended;
 
 function dConflicts(s) {
   const r = s.result || {};
-  return { icon: ICON.shield, tone: r.conflict ? (r.kind === "decline" ? "stop" : "note") : "done", title: "Checked conflicts and capacity", sub: "app/agent.py · numbers, no model",
-    body: `<p class="why">Fast checks with numbers before the solver runs. Minimum stocks that add up to more than a warehouse holds make a rule impossible, so Agnes declines it. A minimum stock above the maximum stock allowed when an order arrives means two rules contradict each other, so Agnes asks which one wins.</p>
-      ${kv([["Rules checked", esc((r.checked || []).join(", ") || "–")], ["Result", r.conflict ? `<span class="pill ${r.kind === "decline" ? "pill--err" : "pill--warn"}">${r.kind === "decline" ? "Impossible" : "Conflict"}</span>` : '<span class="pill pill--ok">No conflict</span>'], ["Time", secs((s.ended ?? S.now) - s.started)]])}
+  return { icon: ICON.shield, tone: r.conflict ? (r.kind === "decline" ? "stop" : "note") : "done", title: "Checked conflicts and capacity", sub: "Code · no AI",
+    body: `<p class="why">Quick checks before solving: impossible rules are declined, contradicting rules get a question.</p>
+      ${kv([["Result", r.conflict ? `<span class="pill ${r.kind === "decline" ? "pill--err" : "pill--warn"}">${r.kind === "decline" ? "Impossible" : "Conflict"}</span>` : '<span class="pill pill--ok">No conflict</span>'], ["Rules checked", esc((r.checked || []).join(", ") || "–")]])}
       ${r.conflict ? sec("What it found", "", `<div class="callout callout--warn">${esc(r.conflict)}</div>`) : ""}` };
 }
 
 function dSolve(s, p) {
   const r = s.result || {};
   const gap = r.objective && r.bound != null ? ((r.objective - r.bound) / r.objective) * 100 : null;
-  const body = [`<p class="why">Every rule adds its constraints to the same planning model. The solver looks for the cheapest plan that obeys all of them, starting from the basic plan and the live plan. Then the final test's own checker checks the plan: only a plan that passes becomes a proposal. The time budget is deterministic, so the same rules and data always give the same plan.</p>`,
-    kv([["Result", r.ok ? '<span class="pill pill--ok">Plan found and checked</span>' : (s.ended ? `<span class="pill pill--err">${esc(r.status || "no plan")}</span>` : '<span class="pill">Solving…</span>')], ["Solver status", esc(r.status || "")],
-      ["Cost", r.cost != null ? eur(r.cost) : ""], ["Lower bound", r.bound != null && gap != null ? `${eur(r.bound)} <span class="muted">· at most ${Math.max(0, gap).toFixed(2)} % above the optimum</span>` : ""],
-      ["Order lines", r.order_lines != null ? int(r.order_lines) : ""], ["Rules", esc((r.rules || []).join(", "))], ["Budget", r.budget ? `${r.budget} deterministic seconds` : ""], ["Wall time", secs(r.seconds ?? ((s.ended ?? S.now) - s.started))]])];
+  const tech = kv([["Solver status", esc(r.status || "")], ["Lower bound", r.bound != null && gap != null ? `${eur(r.bound)} <span class="muted">· at most ${Math.max(0, gap).toFixed(2)} % above the optimum</span>` : ""],
+    ["Rules", esc((r.rules || []).join(", "))], ["Budget", r.budget ? `${r.budget} deterministic seconds` : ""], ["Wall time", secs(r.seconds ?? ((s.ended ?? S.now) - s.started))]]);
+  const body = [`<p class="why">The cheapest plan that obeys every rule, checked by the official checker. Same rules, same plan.</p>`,
+    kv([["Result", r.ok ? '<span class="pill pill--ok">Plan found and checked</span>' : (s.ended ? `<span class="pill pill--err">${esc(r.status || "no plan")}</span>` : '<span class="pill">Solving…</span>')],
+      ["Cost", r.cost != null ? eur(r.cost) : ""], ["Order lines", r.order_lines != null ? int(r.order_lines) : ""]]),
+    s.ended ? `<details><summary>Solver details</summary>${tech}</details>` : ""];
   if (p) body.push(impact(p));
   return { icon: ICON.grid, tone: r.ok || !s.ended ? "done" : "stop", title: "Solved the whole plan",
-    sub: "CP-SAT (OR-Tools) · app/planning/model.py, checked with tests/checker.py", body: body.join(""), mount: () => p && drawChart(p.compare.stock_by_week) };
+    sub: "Solver (CP-SAT) · no AI", body: body.join(""), mount: () => p && drawChart(p.compare.stock_by_week) };
 }
 
 function dDiagnose(s) {
   const r = s.result || {};
-  return { icon: ICON.cpu, tone: r.kind === "decline" ? "stop" : "note", title: "Looked for the rules that block", sub: "Short solves · app/agent.py",
-    body: `<p class="why">The solver found no plan. Agnes first solves the new rule alone (with the data changes of the active rules): if that has no plan either, the rule is impossible and Agnes declines it. Otherwise it leaves out one active rule at a time to find the ones that cannot hold together with the new rule, and asks you which should win.</p>
+  return { icon: ICON.cpu, tone: r.kind === "decline" ? "stop" : "note", title: "Looked for the rules that block", sub: "Solver · no AI",
+    body: `<p class="why">No plan found. Agnes tries the rule alone, then leaves out one active rule at a time to find what blocks it.</p>
       ${r.text ? `<div class="callout ${r.kind === "decline" ? "callout--err" : "callout--warn"}">${esc(r.text)}</div>` : ""}` };
 }
 
 function impact(p) {
   const c = p.compare;
-  return `${sec("What changes against the live plan", "", `<div class="nums">
-      <div><span class="l">Cost</span><span class="v">${eur(c.cost_delta, true)} <small>${eur(c.cost_after)}</small></span></div>
-      <div><span class="l">Order lines</span><span class="v">${int(c.lines.after)} <small>was ${int(c.lines.before)}</small></span></div>
-      <div><span class="l">Lost sales</span><span class="v">${int(c.lost_after)} <small>was ${int(c.lost_before)} units</small></span></div></div>`)}
-    ${sec(`Stock of the ${plural(c.focus_products, "product")} in scope`, "units at the end of each week",
+  return `${sec(`Stock of the ${plural(c.focus_products, "product")} in scope`, "units at the end of each week",
       `<div class="legend" style="margin-bottom:6px"><span><i class="b"></i>Live plan</span><span><i></i>New plan</span></div><div class="chart-wrap" id="chart"></div>`)}
     <div class="two">${sec("Units ordered", "largest changes", productRows(c))}${sec("Where the cost changes", "", partRows(c))}</div>`;
 }
@@ -751,21 +793,19 @@ function partRows(c) {
 
 function dFinal(run, outcome, p) {
   const m = replyOf(run.id);
-  const live = eur(S.live.summary.cost);
   const t = {
     proposal: { icon: ICON.user, tone: "now", title: "Waiting for your approval", sub: "Nothing is live yet",
-      body: `<p class="why">GET /plan still returns the live plan (${live}). When you approve, exactly the plan shown here goes live: Agnes does not solve again. When you discard it or send a new message, nothing changes.</p>
-        ${p ? proposalCard(p, "proposal") : ""}` },
+      body: p ? proposalCard(p, "proposal") : "" },
     approved: { icon: ICON.user, tone: "done", title: "Approved by you", sub: "This plan went live",
-      body: `<p class="why">GET /plan returned exactly this plan after your approval, and GET /rules returned these rules. Agnes did not solve again.</p>${p ? proposalCard(p, "approved") : ""}` },
+      body: p ? proposalCard(p, "approved") : "" },
     discarded: { icon: ICON.user, tone: "done", title: "Not applied", sub: "The live plan did not change",
-      body: `<p class="why">You discarded this proposal, or a newer message replaced it. Nothing of it went live.</p>${p ? proposalCard(p, "discarded") : ""}` },
-    question: { icon: ICON.q, tone: "note", title: "Asked you before changing anything", sub: "The live plan did not change",
-      body: `<p class="why">The rule was not clear enough to apply safely, so Agnes asks instead of guessing. Answer in the chat: Agnes then reads the whole conversation again.</p><div class="callout callout--warn">${esc(m?.text)}</div>` },
-    data_gap: { icon: ICON.q, tone: "note", title: "Reported missing data", sub: "The live plan did not change",
-      body: `<p class="why">A value the rule needs is missing or unclear in the database. Agnes reports it instead of guessing. Give the value in the chat and Agnes uses it.</p><div class="callout callout--warn">${esc(m?.text)}</div>` },
-    decline: { icon: ICON.stop, tone: "stop", title: "Declined the rule", sub: "The live plan did not change",
-      body: `<p class="why">No plan can obey this rule, so Agnes says so instead of returning a plan that breaks it.</p><div class="callout callout--err">${esc(m?.text)}</div>` },
+      body: p ? proposalCard(p, "discarded") : "" },
+    question: { icon: ICON.q, tone: "note", title: "Asked you before changing anything", sub: "Answer in the chat",
+      body: `<div class="callout callout--warn">${esc(m?.text)}</div>` },
+    data_gap: { icon: ICON.q, tone: "note", title: "Reported missing data", sub: "Give the value in the chat",
+      body: `<div class="callout callout--warn">${esc(m?.text)}</div>` },
+    decline: { icon: ICON.stop, tone: "stop", title: "Declined the rule", sub: "No plan can obey it",
+      body: `<div class="callout callout--err">${esc(m?.text)}</div>` },
   }[outcome];
   if (t && m && outcome !== "question" && outcome !== "data_gap" && outcome !== "decline") {
     t.body += `<details><summary>Agnes' full answer</summary><p class="why" style="white-space:pre-wrap">${esc(m.text)}</p></details>`;
@@ -776,7 +816,7 @@ function dFinal(run, outcome, p) {
 function dData() {
   const w = S.workspace;
   return { icon: ICON.db, title: "db.sqlite", sub: "The planning data · read-only for the model",
-    body: `<p class="why">Agnes plans with the data in the database: products with demand per week, suppliers with prices, lead times and countries, two warehouses with their capacity. It checks the data when the session starts and reports what looks missing or wrong when a rule needs it.</p>
+    body: `<p class="why">Products, demand, suppliers and warehouses. Agnes reports what is missing when a rule needs it.</p>
       ${kv([["Products", w.products], ["Suppliers", w.suppliers], ["Warehouses", esc(w.warehouses.join(", "))], ["Weeks", `${w.weeks}, from ${esc(w.planning_start)}`]])}
       ${sec("Data checks", plural(S.issues.length, "issue"), `<ul class="list">${S.issues.map((i) => `<li><span class="dot" style="--c:var(--warn)"></span><span>${esc(i.text[0].toUpperCase() + i.text.slice(1))}</span></li>`).join("") || "<li>No missing or suspicious values.</li>"}</ul>`)}` };
 }
@@ -804,12 +844,12 @@ function dRule(r) {
       ${sec("What the solver enforces", "the rule kind and its values", `<p class="why" style="white-space:pre-wrap">${esc(r.text)}</p>`)}
       ${sc ? sec("What it covers in the data", r.checks != null ? plural(r.checks, "check") + " in the final test's terms" : "", kv([["Products", sc.products ? (sc.products.length === sc.all_products ? "all products" : esc(sc.products.slice(0, 10).join(", ")) + (sc.products.length > 10 ? ` <span class="muted">and ${sc.products.length - 10} more</span>` : "")) : '<span class="muted">all</span>'],
         ["Suppliers", sc.suppliers ? esc(sc.suppliers.join(", ")) : ""], ["Warehouses", sc.warehouses ? esc(sc.warehouses.join(", ")) : '<span class="muted">all</span>'], ["Weeks", sc.weeks ? esc(weeksText(sc.weeks)) : '<span class="muted">all</span>']])) : ""}
-      ${sec("Stored entry", "data, not code · GET /rules returns this", `<pre class="json">${jsonHtml(r.data)}</pre>`)}` };
+      ${sec("Stored entry", "data, not code", `<pre class="json">${jsonHtml(r.data)}</pre>`)}` };
 }
 
 function dRules() {
   const rules = S.live.rules;
-  return { title: rules.length ? plural(rules.length, "active rule") : "No rules yet", sub: "Stored as data · GET /rules returns them",
+  return { title: rules.length ? plural(rules.length, "active rule") : "No rules yet", sub: "Stored as data",
     body: rules.length ? rules.map((r) => `<button class="box" type="button" data-rule="${esc(r.id)}" style="border:0;text-align:left;cursor:pointer"><div class="box-head"><span class="pill">${esc(r.id)} · ${TYPE_NAMES[r.type] || esc(r.type)}</span><span class="muted" style="font-weight:400">${esc(sourceText(r).toLowerCase())}</span></div>${esc(r.description)}</button>`).join("")
       : `<p class="why">The live plan is the basic plan: the cheapest plan without rules. Tell Agnes a rule in the chat.</p>` };
 }
