@@ -12,7 +12,7 @@ from typing import Literal
 import pydantic
 
 from app import ingest, llm, understand
-from app.rules import engine, kinds, resolve, schema
+from app.rules import engine, resolve, schema
 
 PROMPT_VERSION = "verify-v1"
 # Issues about the data, not about the reading; the agent reports them as data gaps.
@@ -114,7 +114,8 @@ def render_entry(data: dict, rule: schema.Rule, findings: list | None = None) ->
     """Describe what one entry does, from the values code resolves it to."""
     params = {key: value for key, value in rule.params.model_dump().items() if value not in (None, [])}
     unless = {key: value for key, value in rule.unless.model_dump().items() if value is not None}
-    lines = [f"kind {rule.kind}: {kinds.KINDS[rule.kind].summary}"]
+    summary, _ = understand.KIND_GUIDE[rule.kind]
+    lines = [f"kind {rule.kind}: {summary}"]
     try:
         program = engine.compile_rules(data, [("entry", rule)], findings)
         scope = program.compiled["entry"].scope

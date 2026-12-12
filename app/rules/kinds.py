@@ -9,6 +9,7 @@ checker check types: the engine verifies them itself and keeps them from the che
 import dataclasses
 import math
 from collections.abc import Callable
+from enum import Enum, auto
 
 from app import data_audit, dataset
 from app.rules import resolve, schema
@@ -31,15 +32,24 @@ class Compiled:
     scope: dict = dataclasses.field(default_factory=dict)
 
 
+class CompilationPhase(Enum):
+    FACT = auto()
+    DATA_CHANGE = auto()
+    CONSTRAINT = auto()
+
+
 @dataclasses.dataclass(frozen=True)
 class Kind:
-    """One rule kind."""
+    """An internal compiler and its policies. The model's vocabulary is defined separately."""
 
     name: str
-    summary: str
-    params: str
     compile: Callable[[schema.Rule, resolve.Resolver], Compiled]
-    changes_data: bool = False
+    phase: CompilationPhase = CompilationPhase.CONSTRAINT
+    supplier_allowed: bool = False
+
+    @property
+    def changes_data(self) -> bool:
+        return self.phase is not CompilationPhase.CONSTRAINT
 
 
 class RuleValueError(ValueError):
@@ -677,111 +687,29 @@ def _audit_findings(resolver: resolve.Resolver) -> list[data_audit.Finding]:
 
 KINDS: dict[str, Kind] = {
     kind.name: kind
-    for kind in [
+    for kind in (
+        Kind("min_stock", compile_min_stock),
+        Kind("max_stock_on_arrival", compile_max_stock_on_arrival),
+        Kind("order_limit", compile_order_limit, supplier_allowed=True),
+        Kind("sum_limit", compile_sum_limit, supplier_allowed=True),
+        Kind("order_size_min", compile_order_size_min, supplier_allowed=True),
+        Kind("line_multiple", compile_line_multiple, supplier_allowed=True),
+        Kind("lost_sales_max", compile_lost_sales_max),
+        Kind("stock_value_max", compile_stock_value_max),
+        Kind("warehouse_stock_min", compile_warehouse_stock_min),
+        Kind("total_cost_max", compile_total_cost_max),
+        Kind("extra_cost", compile_extra_cost, supplier_allowed=True),
+        Kind("lane_add", compile_lane_add, phase=CompilationPhase.DATA_CHANGE, supplier_allowed=True),
+        Kind("price_change", compile_price_change, phase=CompilationPhase.DATA_CHANGE, supplier_allowed=True),
         Kind(
-            "min_stock",
-            "Keep at least N days or N units of stock (safety stock), at the end (default) or start of each week.",
-            "days | units | days_from (percent_of = share of the shelf life, default 100); at",
-            compile_min_stock,
+            "lead_time_change", compile_lead_time_change,
+            phase=CompilationPhase.DATA_CHANGE, supplier_allowed=True,
         ),
-        Kind(
-            "max_stock_on_arrival",
-            "Never hold more than N days or units of stock: checked in each week in which a new order arrives.",
-            "days | units | days_from (percent_of = share of the shelf life, default 100)",
-            compile_max_stock_on_arrival,
-        ),
-        Kind(
-            "order_limit",
-            "Limit or block order lines (max_units, 0 = no orders) for suppliers/products/warehouses in some weeks; "
-            "rhythms such as 'only every second week' block the other weeks; optional exception 'unless' low stock.",
-            "max_units; unless",
-            compile_order_limit,
-        ),
-        Kind(
-            "sum_limit",
-            "A limit on the total quantity, spend (euros) or number of orders of the selected order lines, "
-            "optionally soft with a penalty per unit above the limit.",
-            "measure, op, value, penalty, each (per week/month/supplier/product/warehouse)",
-            compile_sum_limit,
-        ),
-        Kind(
-            "order_size_min",
-            "Each order to a supplier (all lines to one warehouse in one week) has at least N units in total.",
-            "value",
-            compile_order_size_min,
-        ),
-        Kind("line_multiple", "Each order line is a multiple of N units (pallets, cases).", "multiple", compile_line_multiple),
-        Kind(
-            "lost_sales_max",
-            "At most N units of demand may be lost (0 = never run out) for the selected products/warehouses/weeks.",
-            "value, each (per week/month/product/warehouse)",
-            compile_lost_sales_max,
-        ),
-        Kind(
-            "stock_value_max",
-            "The stock value (units x lowest purchase price) in a warehouse at the end of a week is at most N euros.",
-            "value",
-            compile_stock_value_max,
-        ),
-        Kind(
-            "warehouse_stock_min",
-            "The total stock of a warehouse (all products together, or the selected products) at the end of each "
-            "selected week is at least N units. For a minimum per product use min_stock.",
-            "units",
-            compile_warehouse_stock_min,
-        ),
-        Kind("total_cost_max", "The whole plan costs at most N euros.", "value", compile_total_cost_max),
-        Kind(
-            "extra_cost",
-            "An extra cost that the data does not contain: amount in euros per order, per order line or per unit.",
-            "amount, per",
-            compile_extra_cost,
-        ),
-        Kind(
-            "lane_add",
-            "A supplier can deliver a product (new or changed supply lane) with price, lead time and minimum order.",
-            "price, lead_time_weeks, min_order_quantity",
-            compile_lane_add,
-            True,
-        ),
-        Kind(
-            "price_change",
-            "A purchase price changes: new price or percent_change, optionally only for some order weeks.",
-            "price | percent_change",
-            compile_price_change,
-            True,
-        ),
-        Kind("lead_time_change", "A lead time changes or is corrected.", "lead_time_weeks", compile_lead_time_change, True),
-        Kind(
-            "moq_change",
-            "A minimum order quantity changes.",
-            "min_order_quantity | percent_change",
-            compile_moq_change,
-            True,
-        ),
-        Kind(
-            "demand_change",
-            "The forecast demand changes for products/warehouses/weeks: new quantity, percent_change or percent_of.",
-            "quantity | percent_change | percent_of",
-            compile_demand_change,
-            True,
-        ),
-        Kind(
-            "capacity_change",
-            "A warehouse capacity changes in some weeks: new capacity, percent_of (share available) or percent_change.",
-            "capacity | percent_of | percent_change",
-            compile_capacity_change,
-            True,
-        ),
-        Kind(
-            "data_fact",
-            "A correction of a value that other rules depend on: a supplier's country (field 'country') or a "
-            "product's shelf life in days (field 'shelf_life').",
-            "field, new_value",
-            compile_data_fact,
-            True,
-        ),
-    ]
+        Kind("moq_change", compile_moq_change, phase=CompilationPhase.DATA_CHANGE, supplier_allowed=True),
+        Kind("demand_change", compile_demand_change, phase=CompilationPhase.DATA_CHANGE),
+        Kind("capacity_change", compile_capacity_change, phase=CompilationPhase.DATA_CHANGE),
+        Kind("data_fact", compile_data_fact, phase=CompilationPhase.FACT),
+    )
 }
 
 

@@ -96,17 +96,18 @@ def compile_rules(base_data: dict, rules: list[tuple[str, schema.Rule]], audit_f
     compiled: dict[str, kinds.Compiled] = {}
     supplier_countries: dict[int, str] = {}
 
-    def run(rule_id: str, rule: schema.Rule, data: dict) -> kinds.Compiled:
+    def run(rule_id: str, rule: schema.Rule, kind: kinds.Kind, data: dict) -> kinds.Compiled:
         resolver = resolve.Resolver(data, supplier_countries, audit_findings)
         try:
-            return kinds.get(rule.kind).compile(rule, resolver)
+            return kind.compile(rule, resolver)
         except (kinds.RuleValueError, resolve.ResolveError, ValueError) as error:
             raise CompileError(rule_id, error) from error
 
     shelf_life: dict[int, int] = {}
-    for rule_id, rule in rules:
-        if rule.kind == "data_fact":
-            compiled[rule_id] = run(rule_id, rule, base_data)
+    registered = [(rule_id, rule, kinds.get(rule.kind)) for rule_id, rule in rules]
+    for rule_id, rule, kind in registered:
+        if kind.phase is kinds.CompilationPhase.FACT:
+            compiled[rule_id] = run(rule_id, rule, kind, base_data)
             supplier_countries.update(compiled[rule_id].supplier_countries)
             shelf_life.update(compiled[rule_id].product_shelf_life)
     if shelf_life:
@@ -117,17 +118,17 @@ def compile_rules(base_data: dict, rules: list[tuple[str, schema.Rule]], audit_f
 
     data = base_data
     merged: dict[str, list[dict]] = {}
-    for rule_id, rule in rules:
-        if rule.kind != "data_fact" and kinds.get(rule.kind).changes_data:
-            result = run(rule_id, rule, data)
+    for rule_id, rule, kind in registered:
+        if kind.phase is kinds.CompilationPhase.DATA_CHANGE:
+            result = run(rule_id, rule, kind, data)
             compiled[rule_id] = result
             for key, changes in result.data_changes.items():
                 merged.setdefault(key, []).extend(changes)
             data = dataset.apply_changes(base_data, merged)
 
-    for rule_id, rule in rules:
-        if not kinds.get(rule.kind).changes_data:
-            compiled[rule_id] = run(rule_id, rule, data)
+    for rule_id, rule, kind in registered:
+        if kind.phase is kinds.CompilationPhase.CONSTRAINT:
+            compiled[rule_id] = run(rule_id, rule, kind, data)
 
     return Program(base_data, data, merged, supplier_countries, compiled, [rule_id for rule_id, _ in rules])
 

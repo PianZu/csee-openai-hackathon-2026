@@ -12,7 +12,7 @@ from typing import Literal
 import pydantic
 
 from app import ingest, llm
-from app.rules import kinds, schema
+from app.rules import schema
 
 PROMPT_VERSION = "understand-v6"
 
@@ -118,8 +118,90 @@ reading of the original words and do not ask again.
 """
 
 
+# Frozen vocabulary for the current model contracts. Internal compiler registrations
+# can change independently. Update the model contracts explicitly to expose new kinds.
+KIND_GUIDE = {
+    "min_stock": (
+        "Keep at least N days or N units of stock (safety stock), at the end (default) or start of each week.",
+        "days | units | days_from (percent_of = share of the shelf life, default 100); at",
+    ),
+    "max_stock_on_arrival": (
+        "Never hold more than N days or units of stock: checked in each week in which a new order arrives.",
+        "days | units | days_from (percent_of = share of the shelf life, default 100)",
+    ),
+    "order_limit": (
+        "Limit or block order lines (max_units, 0 = no orders) for suppliers/products/warehouses in some weeks; "
+        "rhythms such as 'only every second week' block the other weeks; optional exception 'unless' low stock.",
+        "max_units; unless",
+    ),
+    "sum_limit": (
+        "A limit on the total quantity, spend (euros) or number of orders of the selected order lines, "
+        "optionally soft with a penalty per unit above the limit.",
+        "measure, op, value, penalty, each (per week/month/supplier/product/warehouse)",
+    ),
+    "order_size_min": (
+        "Each order to a supplier (all lines to one warehouse in one week) has at least N units in total.",
+        "value",
+    ),
+    "line_multiple": (
+        "Each order line is a multiple of N units (pallets, cases).",
+        "multiple",
+    ),
+    "lost_sales_max": (
+        "At most N units of demand may be lost (0 = never run out) for the selected products/warehouses/weeks.",
+        "value, each (per week/month/product/warehouse)",
+    ),
+    "stock_value_max": (
+        "The stock value (units x lowest purchase price) in a warehouse at the end of a week is at most N euros.",
+        "value",
+    ),
+    "warehouse_stock_min": (
+        "The total stock of a warehouse (all products together, or the selected products) at the end of each "
+        "selected week is at least N units. For a minimum per product use min_stock.",
+        "units",
+    ),
+    "total_cost_max": (
+        "The whole plan costs at most N euros.",
+        "value",
+    ),
+    "extra_cost": (
+        "An extra cost that the data does not contain: amount in euros per order, per order line or per unit.",
+        "amount, per",
+    ),
+    "lane_add": (
+        "A supplier can deliver a product (new or changed supply lane) with price, lead time and minimum order.",
+        "price, lead_time_weeks, min_order_quantity",
+    ),
+    "price_change": (
+        "A purchase price changes: new price or percent_change, optionally only for some order weeks.",
+        "price | percent_change",
+    ),
+    "lead_time_change": (
+        "A lead time changes or is corrected.",
+        "lead_time_weeks",
+    ),
+    "moq_change": (
+        "A minimum order quantity changes.",
+        "min_order_quantity | percent_change",
+    ),
+    "demand_change": (
+        "The forecast demand changes for products/warehouses/weeks: new quantity, percent_change or percent_of.",
+        "quantity | percent_change | percent_of",
+    ),
+    "capacity_change": (
+        "A warehouse capacity changes in some weeks: new capacity, percent_of (share available) or percent_change.",
+        "capacity | percent_of | percent_change",
+    ),
+    "data_fact": (
+        "A correction of a value that other rules depend on: a supplier's country (field 'country') or a "
+        "product's shelf life in days (field 'shelf_life').",
+        "field, new_value",
+    ),
+}
+
+
 def _kinds_text() -> str:
-    return "\n".join(f"- {kind.name}: {kind.summary} Params: {kind.params}." for kind in kinds.KINDS.values())
+    return "\n".join(f"- {name}: {summary} Params: {params}." for name, (summary, params) in KIND_GUIDE.items())
 
 
 def _catalog(data: dict) -> str:

@@ -138,6 +138,8 @@ class Params(_Strict):
     new_value: str | None = pydantic.Field(None, description="For data facts: the correct value.")
 
 
+# Public vocabulary for the current JSON and structured-output contracts.
+# Registering an internal compiler does not add a kind here.
 KindName = Literal[
     "min_stock",
     "max_stock_on_arrival",

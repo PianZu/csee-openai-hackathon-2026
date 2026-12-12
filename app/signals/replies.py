@@ -19,22 +19,11 @@ from typing import Literal
 import pydantic
 
 from app import ingest, llm, understand
-from app.rules import schema
+from app.rules import kinds, schema
 from app.signals.sources import Reply
 
 PROMPT_VERSION = "signal-reply-v1"
 Statement = Literal["constraint", "unclear", "no_change", "not_relevant"]
-SUPPLIER_KINDS = {
-    "order_limit",
-    "sum_limit",
-    "order_size_min",
-    "line_multiple",
-    "lane_add",
-    "price_change",
-    "lead_time_change",
-    "moq_change",
-    "extra_cost",
-}
 
 
 class Item(pydantic.BaseModel):
@@ -139,7 +128,8 @@ class ReplyResult(pydantic.BaseModel):
 
 def _own_rule(rule: schema.Rule, supplier: str) -> tuple[schema.Rule | None, str]:
     """The rule restricted to the replying supplier, or None with the reason why it is not the supplier's."""
-    if rule.kind not in SUPPLIER_KINDS:
+    kind = kinds.KINDS.get(rule.kind)
+    if kind is None or not kind.supplier_allowed:
         return None, f"A {rule.kind} rule is not a supplier's to set."
     names = rule.suppliers.names
     if rule.suppliers.countries or rule.suppliers.exclude_names:
