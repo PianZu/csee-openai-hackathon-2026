@@ -218,6 +218,19 @@ def test_render_entry_shows_resolved_products_and_blocked_weeks() -> None:
     assert "orders blocked in weeks 2, 4" in text
 
 
+def test_render_entry_shows_the_weeks_of_a_price_change() -> None:
+    supplier = test_golden.DATA["suppliers"][min(test_golden.DATA["suppliers"])]["name"]
+    later = schema.Rule.model_validate(
+        {"kind": "price_change", "suppliers": {"names": [supplier]}, "weeks": {"from_week": 12},
+         "params": {"percent_change": 10}}
+    )
+    always = schema.Rule.model_validate(
+        {"kind": "price_change", "suppliers": {"names": [supplier]}, "params": {"percent_change": 10}}
+    )
+    assert "weeks 12, 13" in verify.render_entry(test_golden.DATA, later)
+    assert "all plan weeks" in verify.render_entry(test_golden.DATA, always)
+
+
 def test_render_entry_marks_a_data_gap_as_separate_from_the_reading() -> None:
     rule = schema.Rule.model_validate(
         {"kind": "order_limit", "suppliers": {"countries": ["Vietnam"]}, "params": {"max_units": 0}}

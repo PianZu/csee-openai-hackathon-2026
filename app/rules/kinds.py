@@ -464,6 +464,7 @@ def compile_price_change(rule: schema.Rule, resolver: resolve.Resolver) -> Compi
         if weeks is not None:
             change["weeks"] = weeks
         compiled.data_changes.setdefault("price", []).append(change)
+    compiled.scope["weeks"] = weeks
     return compiled
 
 
