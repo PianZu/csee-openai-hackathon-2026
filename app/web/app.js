@@ -349,6 +349,7 @@ function agnesMsg(m) {
     const rules = [...p.new, ...p.removed];
     // The rules and the cost have their own lines on the card; the text keeps the rest (evidence, notes, questions).
     const shown = m.text.split("\n").filter((l) => l.trim() && !/^(I understood the following|New rule R|Remove rule R|Total cost:|Cost parts:|Lost sales:)/.test(l));
+    if (p.unchanged_orders_reason) shown.unshift(p.unchanged_orders_reason);
     const text = shown.join("\n") || "I understood the following. Approve to activate it.";
     const long = text.length > 170;
     const more = openTexts.has(String(m.run));
