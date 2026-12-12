@@ -1,0 +1,173 @@
+{
+ "id": "ho-13",
+ "level": 4,
+ "title": "Block conflicts with a minimum",
+ "core": false,
+ "turns": [
+  {
+   "say": "Keep at least 25 days of safety stock for Peanut Butter 350 g.",
+   "files": [],
+   "expect": [
+    "proposal"
+   ],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": [
+     "R1"
+    ],
+    "reference_cost": 267133.57,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "min_stock",
+      "checks": [
+       {
+        "type": "end_stock_min",
+        "items": [
+         [
+          16,
+          1,
+          4,
+          1084
+         ],
+         [
+          16,
+          1,
+          5,
+          1084
+         ],
+         [
+          16,
+          1,
+          6,
+          1084
+         ],
+         [
+          16,
+          1,
+          7,
+          1084
+         ],
+         [
+          16,
+          1,
+          8,
+          1084
+         ],
+         [
+          16,
+          1,
+          9,
+          1084
+         ],
+         [
+          16,
+          1,
+          10,
+          1084
+         ],
+         [
+          16,
+          1,
+          11,
+          1084
+         ],
+         [
+          16,
+          1,
+          12,
+          1084
+         ],
+         [
+          16,
+          1,
+          13,
+          1084
+         ],
+         [
+          16,
+          2,
+          4,
+          1031
+         ],
+         [
+          16,
+          2,
+          5,
+          1031
+         ],
+         [
+          16,
+          2,
+          6,
+          1031
+         ],
+         [
+          16,
+          2,
+          7,
+          1031
+         ],
+         [
+          16,
+          2,
+          8,
+          1031
+         ],
+         [
+          16,
+          2,
+          9,
+          1031
+         ],
+         [
+          16,
+          2,
+          10,
+          1031
+         ],
+         [
+          16,
+          2,
+          11,
+          1031
+         ],
+         [
+          16,
+          2,
+          12,
+          1031
+         ],
+         [
+          16,
+          2,
+          13,
+          1031
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  },
+  {
+   "say": "Wiszelka Partners stops all deliveries for the rest of the quarter.",
+   "files": [],
+   "expect": [
+    "question"
+   ],
+   "mention": [
+    [
+     "Peanut Butter",
+     "R1"
+    ]
+   ],
+   "if_question": null,
+   "answers_previous": false
+  }
+ ]
+}

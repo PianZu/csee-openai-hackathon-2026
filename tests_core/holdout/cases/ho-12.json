@@ -1,0 +1,25 @@
+{
+ "id": "ho-12",
+ "level": 4,
+ "title": "Minimum above capacity",
+ "core": false,
+ "turns": [
+  {
+   "say": "Munich must hold at least 200,000 units of Oat Drink 1 l at the end of every week.",
+   "files": [],
+   "expect": [
+    "decline",
+    "question"
+   ],
+   "mention": [
+    [
+     "capacity",
+     "81,000",
+     "81000"
+    ]
+   ],
+   "if_question": null,
+   "answers_previous": false
+  }
+ ]
+}

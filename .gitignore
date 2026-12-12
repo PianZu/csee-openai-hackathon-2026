@@ -28,5 +28,10 @@ report.json
 .DS_Store
 Thumbs.db
 __MACOSX/
+
+# Demo build output
 demo/build/
 demo/out/
+
+# Local OpenAI key file
+.key-file

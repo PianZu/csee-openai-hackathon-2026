@@ -1,0 +1,228 @@
+{
+ "id": "ho-19",
+ "level": 2,
+ "title": "Weekly volume cap for a warehouse",
+ "core": false,
+ "turns": [
+  {
+   "say": "Each week, we can place orders for at most 20,000 units in total for the Munich warehouse.",
+   "files": [],
+   "expect": [
+    "proposal"
+   ],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": [
+     "R1"
+    ],
+    "reference_cost": 265550.39,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "sum_limit",
+      "checks": [
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         1
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         2
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         3
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         4
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         5
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         6
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         7
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         8
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         9
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         10
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         11
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         12
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": null,
+        "products": null,
+        "warehouses": [
+         2
+        ],
+        "weeks": [
+         13
+        ],
+        "op": "<=",
+        "value": 20000.0,
+        "penalty": null
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}

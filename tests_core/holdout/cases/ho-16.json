@@ -1,0 +1,25 @@
+{
+ "id": "ho-16",
+ "level": 4,
+ "title": "Vague amount",
+ "core": false,
+ "turns": [
+  {
+   "say": "Keep a bit more stock of drinks than usual.",
+   "files": [],
+   "expect": [
+    "question"
+   ],
+   "mention": [
+    [
+     "how many",
+     "how much",
+     "days",
+     "units"
+    ]
+   ],
+   "if_question": null,
+   "answers_previous": false
+  }
+ ]
+}

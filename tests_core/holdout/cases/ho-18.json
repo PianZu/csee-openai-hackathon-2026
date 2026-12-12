@@ -1,0 +1,173 @@
+{
+ "id": "ho-18",
+ "level": 5,
+ "title": "Demand shock",
+ "core": false,
+ "turns": [
+  {
+   "say": "A heat wave is coming: expect 30% more demand for all drinks in Hamburg in weeks 9 to 12.",
+   "files": [],
+   "expect": [
+    "proposal"
+   ],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": [
+     "R1"
+    ],
+    "reference_cost": 268424.49,
+    "rules": [],
+    "data_changes": {
+     "demand": [
+      {
+       "product": 7,
+       "warehouse": 1,
+       "week": 9,
+       "quantity": 452
+      },
+      {
+       "product": 7,
+       "warehouse": 1,
+       "week": 10,
+       "quantity": 458
+      },
+      {
+       "product": 7,
+       "warehouse": 1,
+       "week": 11,
+       "quantity": 468
+      },
+      {
+       "product": 7,
+       "warehouse": 1,
+       "week": 12,
+       "quantity": 424
+      },
+      {
+       "product": 8,
+       "warehouse": 1,
+       "week": 9,
+       "quantity": 385
+      },
+      {
+       "product": 8,
+       "warehouse": 1,
+       "week": 10,
+       "quantity": 386
+      },
+      {
+       "product": 8,
+       "warehouse": 1,
+       "week": 11,
+       "quantity": 369
+      },
+      {
+       "product": 8,
+       "warehouse": 1,
+       "week": 12,
+       "quantity": 364
+      },
+      {
+       "product": 9,
+       "warehouse": 1,
+       "week": 9,
+       "quantity": 421
+      },
+      {
+       "product": 9,
+       "warehouse": 1,
+       "week": 10,
+       "quantity": 424
+      },
+      {
+       "product": 9,
+       "warehouse": 1,
+       "week": 11,
+       "quantity": 389
+      },
+      {
+       "product": 9,
+       "warehouse": 1,
+       "week": 12,
+       "quantity": 416
+      },
+      {
+       "product": 10,
+       "warehouse": 1,
+       "week": 9,
+       "quantity": 546
+      },
+      {
+       "product": 10,
+       "warehouse": 1,
+       "week": 10,
+       "quantity": 611
+      },
+      {
+       "product": 10,
+       "warehouse": 1,
+       "week": 11,
+       "quantity": 628
+      },
+      {
+       "product": 10,
+       "warehouse": 1,
+       "week": 12,
+       "quantity": 588
+      },
+      {
+       "product": 11,
+       "warehouse": 1,
+       "week": 9,
+       "quantity": 309
+      },
+      {
+       "product": 11,
+       "warehouse": 1,
+       "week": 10,
+       "quantity": 339
+      },
+      {
+       "product": 11,
+       "warehouse": 1,
+       "week": 11,
+       "quantity": 306
+      },
+      {
+       "product": 11,
+       "warehouse": 1,
+       "week": 12,
+       "quantity": 322
+      },
+      {
+       "product": 12,
+       "warehouse": 1,
+       "week": 9,
+       "quantity": 391
+      },
+      {
+       "product": 12,
+       "warehouse": 1,
+       "week": 10,
+       "quantity": 390
+      },
+      {
+       "product": 12,
+       "warehouse": 1,
+       "week": 11,
+       "quantity": 412
+      },
+      {
+       "product": 12,
+       "warehouse": 1,
+       "week": 12,
+       "quantity": 411
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

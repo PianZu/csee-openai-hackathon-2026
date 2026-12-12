@@ -1,0 +1,23 @@
+{
+ "id": "ho-15",
+ "level": 4,
+ "title": "Block leaves a lane without lead time",
+ "core": false,
+ "turns": [
+  {
+   "say": "Brenkhof Produktion is out of business. Do not buy anything from them for the whole plan.",
+   "files": [],
+   "expect": [
+    "data_gap",
+    "question"
+   ],
+   "mention": [
+    [
+     "Body Lotion"
+    ]
+   ],
+   "if_question": null,
+   "answers_previous": false
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+{
+ "id": "ho-09",
+ "level": 3,
+ "title": "Decision in meeting minutes",
+ "core": false,
+ "turns": [
+  {
+   "say": "Here are the minutes from the planning sync. Apply what was decided.",
+   "files": [
+    "planning_sync_minutes.txt"
+   ],
+   "expect": [
+    "proposal"
+   ],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": [
+     "R1"
+    ],
+    "reference_cost": 266262.46,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "min_stock",
+      "checks": [
+       {
+        "type": "end_stock_min",
+        "items": [
+         [
+          16,
+          2,
+          4,
+          800
+         ],
+         [
+          16,
+          2,
+          5,
+          800
+         ],
+         [
+          16,
+          2,
+          6,
+          800
+         ],
+         [
+          16,
+          2,
+          7,
+          800
+         ],
+         [
+          16,
+          2,
+          8,
+          800
+         ],
+         [
+          16,
+          2,
+          9,
+          800
+         ],
+         [
+          16,
+          2,
+          10,
+          800
+         ],
+         [
+          16,
+          2,
+          11,
+          800
+         ],
+         [
+          16,
+          2,
+          12,
+          800
+         ],
+         [
+          16,
+          2,
+          13,
+          800
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}

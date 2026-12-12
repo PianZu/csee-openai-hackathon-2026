@@ -12,3 +12,9 @@ Start with **[`spherecast/SUMMARY.md`](spherecast/SUMMARY.md)**: what to build, 
 | `spherecast/CSEE x Spherecast Challenge Kickoff.pdf` | Kickoff slides (raw) |
 
 The brief, the kit files and the PDFs are the source of truth. Only `SUMMARY.md` is ours to edit.
+
+## Side challenges
+
+| File | What it is |
+|---|---|
+| [`csee/MOVIE_POSTER_CHALLENGE.md`](csee/MOVIE_POSTER_CHALLENGE.md) | CSEE Movie Poster Challenge (optional, deadline Sun 13 Dec, 12:00 CET) |

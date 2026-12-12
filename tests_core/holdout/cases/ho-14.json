@@ -1,0 +1,23 @@
+{
+ "id": "ho-14",
+ "level": 4,
+ "title": "Rule needs a missing country",
+ "core": false,
+ "turns": [
+  {
+   "say": "Do not order from Vietnamese suppliers in weeks 1 to 4.",
+   "files": [],
+   "expect": [
+    "data_gap",
+    "question"
+   ],
+   "mention": [
+    [
+     "Mekoralis"
+    ]
+   ],
+   "if_question": null,
+   "answers_previous": false
+  }
+ ]
+}

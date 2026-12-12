@@ -1,0 +1,42 @@
+{
+ "id": "ho-10",
+ "level": 3,
+ "title": "Confirmed prices from a list",
+ "core": false,
+ "turns": [
+  {
+   "say": "Apply the confirmed price changes from the attached supplier price list.",
+   "files": [
+    "price_updates.csv"
+   ],
+   "expect": [
+    "proposal"
+   ],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": [
+     "R1",
+     "R2"
+    ],
+    "reference_cost": 267436.85,
+    "rules": [],
+    "data_changes": {
+     "price": [
+      {
+       "supplier": 5,
+       "product": 22,
+       "price": 1.6
+      },
+      {
+       "supplier": 6,
+       "product": 11,
+       "price": 0.86
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
