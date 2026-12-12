@@ -110,7 +110,11 @@ def _days_for(rule: schema.Rule, resolver: resolve.Resolver, product_id: int, co
                 )
             )
             return None
-        return float(days)
+        if rule.params.percent_of is None:
+            return float(days)
+        if rule.params.percent_of <= 0:
+            raise RuleValueError("The share of the shelf life must be above 0 %.")
+        return days * rule.params.percent_of / 100
     return rule.params.days
 
 
@@ -559,13 +563,13 @@ KINDS: dict[str, Kind] = {
         Kind(
             "min_stock",
             "Keep at least N days or N units of stock (safety stock), at the end (default) or start of each week.",
-            "days | units | days_from; at",
+            "days | units | days_from (percent_of = share of the shelf life, default 100); at",
             compile_min_stock,
         ),
         Kind(
             "max_stock_on_arrival",
             "Never hold more than N days or units of stock: checked in each week in which a new order arrives.",
-            "days | units | days_from",
+            "days | units | days_from (percent_of = share of the shelf life, default 100)",
             compile_max_stock_on_arrival,
         ),
         Kind(

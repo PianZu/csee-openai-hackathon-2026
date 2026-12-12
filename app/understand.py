@@ -14,7 +14,7 @@ import pydantic
 from app import ingest, llm
 from app.rules import kinds, schema
 
-PROMPT_VERSION = "understand-v4"
+PROMPT_VERSION = "understand-v5"
 
 
 class ProposedRule(pydantic.BaseModel):

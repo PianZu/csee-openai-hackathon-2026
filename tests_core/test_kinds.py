@@ -148,3 +148,16 @@ def test_no_lost_sales_applies_from_the_first_possible_arrival_and_can_be_planne
 def test_a_positive_lost_sales_limit_stays_one_total() -> None:
     checks = _checks({"kind": "lost_sales_max", "products": {"categories": ["Drinks"]}, "params": {"value": 50}})
     assert len(checks) == 1 and checks[0]["value"] == 50 and checks[0]["weeks"] is None
+
+
+def test_max_stock_from_a_share_of_the_shelf_life() -> None:
+    data = test_golden.DATA
+    product_id, product = next(
+        (pid, prod) for pid, prod in sorted(data["products"].items()) if (prod["shelf_life_days"] or 0) >= 100
+    )
+    rule = {"kind": "max_stock_on_arrival", "products": {"names": [product["name"]]}, "params": {"days_from": "shelf_life"}}
+    full = _checks(rule)[0]["items"][0]
+    tenth = _checks({**rule, "params": {"days_from": "shelf_life", "percent_of": 10}})[0]["items"][0]
+    warehouse_id = full[1]
+    assert full[3] == dataset.units_for_days_max(data, product_id, warehouse_id, product["shelf_life_days"])
+    assert tenth[3] == dataset.units_for_days_max(data, product_id, warehouse_id, product["shelf_life_days"] / 10)
