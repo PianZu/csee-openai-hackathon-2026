@@ -10,7 +10,7 @@ import logging
 import threading
 import time
 
-from app import config, data_audit, dataset, explain, ingest, llm, understand
+from app import config, data_audit, dataset, explain, ingest, llm, understand, verify
 from app.planning import model as plan_model
 from app.rules import engine, kinds, resolve, schema
 
@@ -173,7 +173,12 @@ class Agent:
                 "question", "I could not read the rule because the language model did not answer. Please send it again."
             )
         LOGGER.info("Understanding: %s", reading.model_dump_json())
-        if reading.outcome == "rules" and (reading.add or reading.remove_rule_ids):
+        doubt = None
+        if reading.outcome == "rules" and (reading.add or reading.remove_rule_ids) and self.settings.verify:
+            reading, doubt = self._check_reading(reading, text, history, all_documents)
+        if doubt is not None:
+            reply = self._ask("question", doubt, text, history, all_documents, frozenset({("verify", doubt)}))
+        elif reading.outcome == "rules" and (reading.add or reading.remove_rule_ids):
             reply = self._handle_rules(text, history, all_documents, reading)
         elif reading.outcome == "decline":
             reply = self._remember("decline", reading.reason or "I cannot express this rule.", text, history, all_documents)
@@ -192,6 +197,61 @@ class Agent:
         return reply
 
     # Steps -------------------------------------------------------------------------------
+
+    def _sources(self, text: str, history: list[dict], documents: list) -> list[str]:
+        return [text] + [turn["text"] for turn in history] + [s.text for d in documents for s in d.segments]
+
+    def _check_reading(
+        self, reading: understand.Understanding, text: str, history: list[dict], documents: list
+    ) -> tuple[understand.Understanding, str | None]:
+        """Verify the reading; on a mismatch read once more with the findings as feedback.
+
+        Returns the reading to use and, when the mismatch remains, the question for the planner.
+        It never asks on the first mismatch, and never again when the planner answers a question.
+        """
+        sources = self._sources(text, history, documents)
+        active = self._active_for_model()
+
+        def review(candidate: understand.Understanding) -> tuple[list[str], list[str]]:
+            missing_quotes = [p.quote for p in candidate.add if not ingest.quote_found(p.quote, sources)]
+            try:
+                verdict = verify.verify(
+                    self.client, self.data, active, history, text, documents, candidate, self.findings
+                )
+            except llm.LlmError as error:
+                LOGGER.warning("Verify failed, the reading is used unchecked: %s", error)
+                return [], missing_quotes
+            return verdict.findings(), missing_quotes
+
+        findings, missing_quotes = review(reading)
+        if not findings and not missing_quotes:
+            return reading, None
+        LOGGER.info("Verify findings: %s; quotes not found: %s", findings, missing_quotes)
+        try:
+            second = understand.understand(
+                self.client, self.data, active, history, text, documents, verify.feedback(findings, missing_quotes)
+            )
+        except llm.LlmError as error:
+            LOGGER.warning("Second reading failed: %s", error)
+            second = None
+        if second is not None and second.outcome == "rules" and (second.add or second.remove_rule_ids):
+            LOGGER.info("Second reading: %s", second.model_dump_json())
+            reading = second
+            findings, missing_quotes = review(second)
+            if missing_quotes:
+                LOGGER.warning("Quotes still not found verbatim: %s", missing_quotes)
+        answering = self.context is not None and self.context.asked > 0
+        if not findings or answering:
+            return reading, None
+        return reading, self._doubt_text(findings)
+
+    @staticmethod
+    def _doubt_text(findings: list[str]) -> str:
+        return (
+            "I am not sure that I read the rule correctly. "
+            + " ".join(findings)
+            + " Which reading is correct? If my reading is wrong, please state the rule again with the correct value."
+        )
 
     def _active_for_model(self) -> list[dict]:
         return [
@@ -236,11 +296,8 @@ class Agent:
         removed = [stored for stored in self.active if stored.id in reading.remove_rule_ids]
         kept = [stored for stored in self.active if stored.id not in reading.remove_rule_ids]
         added = []
-        sources = [message] + [turn["text"] for turn in history] + [s.text for d in documents for s in d.segments]
         for index, proposed in enumerate(reading.add):
             rule = proposed.rule.model_copy(update={"description": proposed.description or proposed.rule.description})
-            if not ingest.quote_found(proposed.quote, sources):
-                LOGGER.warning("Quote not found verbatim: %r", proposed.quote)
             added.append(
                 schema.StoredRule(
                     id=f"R{self.next_id + index}",
@@ -293,6 +350,7 @@ class Agent:
             self.basic_orders,
             refine_gap=self.settings.refine_gap,
             refine_budget=self._refine_budget(),
+            approved=self.orders,
         )
         if outcome.ok:
             return self._propose(rules, added, removed, notes, outcome, program)

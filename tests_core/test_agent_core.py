@@ -3,7 +3,7 @@
 import base64
 import pathlib
 
-from app import agent, config, ingest
+from app import agent, config, ingest, understand, verify
 from app.rules import engine, schema
 from tests_core import golden_rules, test_golden
 
@@ -68,3 +68,93 @@ def test_precheck_names_the_active_rule_when_floor_is_above_ceiling() -> None:
 def test_precheck_passes_compatible_rules() -> None:
     program, names = _program({"R1": golden_rules.R["ex12_R1"], "R2": golden_rules.R["ex12_R2"]})
     assert _agent()._precheck(program, {"R2"}, names) is None
+
+
+class _FakeLlm:
+    """Returns prepared answers per prompt name, in order, and records the inputs."""
+
+    def __init__(self, answers: dict[str, list]):
+        self.answers = {name: list(values) for name, values in answers.items()}
+        self.inputs: list[tuple[str, str]] = []
+
+    def structured(self, name, instructions, user_input, output):  # pylint: disable=unused-argument
+        self.inputs.append((name, user_input))
+        return self.answers[name].pop(0)
+
+
+MESSAGE = "Keep 30 days of safety stock for all drinks."
+
+
+def _reading(days: int) -> understand.Understanding:
+    rule = {"kind": "min_stock", "products": {"categories": ["Drinks"]}, "params": {"days": days}}
+    return understand.Understanding.model_validate(
+        {
+            "outcome": "rules",
+            "reason": "",
+            "names": [],
+            "add": [{"description": "Drinks: 30 days", "quote": "30 days of safety stock", "rule": rule}],
+            "remove_rule_ids": [],
+        }
+    )
+
+
+def _verdict(problem: bool) -> verify.Verification:
+    problems = [{"field": "values", "planner_says": "30 days", "entry_says": "45 days"}] if problem else []
+    return verify.Verification.model_validate({"entries": [{"entry": 1, "problems": problems}], "missing": []})
+
+
+def test_verify_match_keeps_the_reading() -> None:
+    fake = _FakeLlm({verify.PROMPT_VERSION: [_verdict(False)]})
+    reading, doubt = agent.Agent(config.load(), client=fake)._check_reading(_reading(30), MESSAGE, [], [])
+    assert doubt is None and reading.add[0].rule.params.days == 30
+    assert [name for name, _ in fake.inputs] == [verify.PROMPT_VERSION]
+
+
+def test_verify_mismatch_reads_again_with_feedback() -> None:
+    fake = _FakeLlm(
+        {
+            verify.PROMPT_VERSION: [_verdict(True), _verdict(False)],
+            understand.PROMPT_VERSION: [_reading(30)],
+        }
+    )
+    reading, doubt = agent.Agent(config.load(), client=fake)._check_reading(_reading(45), MESSAGE, [], [])
+    assert doubt is None and reading.add[0].rule.params.days == 30
+    second_input = fake.inputs[1][1]
+    assert "<review>" in second_input and "45 days" in second_input
+
+
+def test_verify_mismatch_twice_asks_with_both_readings() -> None:
+    fake = _FakeLlm(
+        {
+            verify.PROMPT_VERSION: [_verdict(True), _verdict(True)],
+            understand.PROMPT_VERSION: [_reading(45)],
+        }
+    )
+    _, doubt = agent.Agent(config.load(), client=fake)._check_reading(_reading(45), MESSAGE, [], [])
+    assert doubt is not None and "30 days" in doubt and "45 days" in doubt
+
+
+def test_verify_never_asks_again_when_the_planner_answers() -> None:
+    fake = _FakeLlm(
+        {
+            verify.PROMPT_VERSION: [_verdict(True), _verdict(True)],
+            understand.PROMPT_VERSION: [_reading(45)],
+        }
+    )
+    instance = agent.Agent(config.load(), client=fake)
+    instance.context = agent.OpenContext(history=[], documents=[], asked=1)
+    _, doubt = instance._check_reading(_reading(45), "Apply it as written.", [], [])
+    assert doubt is None
+
+
+def test_render_entry_shows_resolved_products_and_blocked_weeks() -> None:
+    rule = schema.Rule.model_validate(
+        {
+            "kind": "order_limit",
+            "suppliers": {"names": [test_golden.DATA["suppliers"][min(test_golden.DATA["suppliers"])]["name"]]},
+            "weeks": {"every_n_weeks": 2, "from_week": 1, "mode": "except"},
+            "params": {"max_units": 0},
+        }
+    )
+    text = verify.render_entry(test_golden.DATA, rule)
+    assert "orders blocked in weeks 2, 4" in text

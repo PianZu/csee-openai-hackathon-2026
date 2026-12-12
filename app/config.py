@@ -34,6 +34,7 @@ class Settings:
     solver_max_seconds: float
     refine_gap: float
     refine_budget: float
+    verify: bool
 
 
 def load() -> Settings:
@@ -54,4 +55,5 @@ def load() -> Settings:
         solver_max_seconds=float(os.environ.get("SOLVER_MAX_SECONDS", "150")),
         refine_gap=float(os.environ.get("REFINE_GAP", "0.01")),
         refine_budget=float(os.environ.get("REFINE_BUDGET", "150")),
+        verify=os.environ.get("AGNES_VERIFY", "1") != "0",
     )

@@ -75,7 +75,7 @@ be copied word for word from the message or the file.
 
 # Rule fields
 - products: `all` for every product; otherwise names (exact product names from the catalog), categories,
-  name_contains (a word in the product name, for groups that the data does not name, like "coconut"),
+  name_contains (a word in the product name, for groups that the data does not name, like "vanilla"),
   supplied_by (supplier names), supplied_from_countries (+ country_match "any" / "all" only if the planner
   said which; else null. Do not ask about this yourself: code checks which products have suppliers in
   several countries and asks the planner together with any data gaps). exclude_* fields remove products ("drinks do not count" -> exclude_categories).
@@ -106,7 +106,7 @@ be copied word for word from the message or the file.
 Active rules stay active. A new rule that adds to an earlier one does not remove it. Put an ID into
 `remove_rule_ids` only when the planner says so (replace, remove, delete, no longer, instead of, change of
 plan). When the planner replaces only part of a rule, remove it and add entries for what stays.
-When the planner corrects data ("supplier X is in Vietnam", "the lead time of X is 3 weeks"), add a
+When the planner corrects data ("supplier X is in Chile", "the lead time of X is 3 weeks"), add a
 data_fact or *_change entry for it, together with the rule entries.
 
 # Answers to your question
@@ -148,6 +148,7 @@ def build_input(
     history: list[dict],
     text: str,
     documents: list[ingest.Document],
+    review: str = "",
 ) -> str:
     """Assemble the user input for the model."""
     parts = ["<catalog>", _catalog(data), "</catalog>", "<active_rules>"]
@@ -159,6 +160,8 @@ def build_input(
         parts.append("</conversation>")
     parts += ["<message>", text, "</message>"]
     parts += [document.render() for document in documents]
+    if review:
+        parts.append(review)
     return "\n".join(parts)
 
 
@@ -169,8 +172,9 @@ def understand(
     history: list[dict],
     text: str,
     documents: list[ingest.Document],
+    review: str = "",
 ) -> Understanding:
-    """Ask the model for its reading of the message."""
+    """Ask the model for its reading of the message; ``review`` is feedback on a previous reading."""
     instructions = INSTRUCTIONS.replace("{kinds}", _kinds_text())
-    user_input = build_input(data, active_rules, history, text, documents)
+    user_input = build_input(data, active_rules, history, text, documents, review)
     return client.structured(PROMPT_VERSION, instructions, user_input, Understanding)
