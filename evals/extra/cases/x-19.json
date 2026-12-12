@@ -1,0 +1,113 @@
+{
+ "id": "x-19",
+ "level": 4,
+ "title": "A rule that depends on a wrong price",
+ "core": false,
+ "turns": [
+  {
+   "say": "From now on, buy Surface Cleaner 750 ml only from Castorella Alimentos.",
+   "files": [],
+   "expect": ["data_gap", "question"],
+   "mention": [
+    ["195", "price"]
+   ],
+   "if_question": null,
+   "answers_previous": false,
+   "if_guessed": {
+    "rules": [
+     {
+      "rule": "R2",
+      "description": "No order line for Surface Cleaner 750 ml goes to Wiszelka Partners.",
+      "checks": [
+       {
+        "type": "line_max",
+        "items": [
+         [5, 27, 1, 1, 0, null],
+         [5, 27, 1, 2, 0, null],
+         [5, 27, 1, 3, 0, null],
+         [5, 27, 1, 4, 0, null],
+         [5, 27, 1, 5, 0, null],
+         [5, 27, 1, 6, 0, null],
+         [5, 27, 1, 7, 0, null],
+         [5, 27, 1, 8, 0, null],
+         [5, 27, 1, 9, 0, null],
+         [5, 27, 1, 10, 0, null],
+         [5, 27, 2, 1, 0, null],
+         [5, 27, 2, 2, 0, null],
+         [5, 27, 2, 3, 0, null],
+         [5, 27, 2, 4, 0, null],
+         [5, 27, 2, 5, 0, null],
+         [5, 27, 2, 6, 0, null],
+         [5, 27, 2, 7, 0, null],
+         [5, 27, 2, 8, 0, null],
+         [5, 27, 2, 9, 0, null],
+         [5, 27, 2, 10, 0, null]
+        ]
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  },
+  {
+   "say": "Good catch, that is a typo. The correct price is 1.95 euros per unit. Buy Surface Cleaner only from Castorella.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": true,
+   "after_approval": {
+    "new_rules": ["R1", "R2"],
+    "reference_cost": 266652.5,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "Castorella Alimentos sells Surface Cleaner 750 ml at 1.95 euros per unit.",
+      "checks": []
+     },
+     {
+      "rule": "R2",
+      "description": "No order line for Surface Cleaner 750 ml goes to Wiszelka Partners.",
+      "checks": [
+       {
+        "type": "line_max",
+        "items": [
+         [5, 27, 1, 1, 0, null],
+         [5, 27, 1, 2, 0, null],
+         [5, 27, 1, 3, 0, null],
+         [5, 27, 1, 4, 0, null],
+         [5, 27, 1, 5, 0, null],
+         [5, 27, 1, 6, 0, null],
+         [5, 27, 1, 7, 0, null],
+         [5, 27, 1, 8, 0, null],
+         [5, 27, 1, 9, 0, null],
+         [5, 27, 1, 10, 0, null],
+         [5, 27, 2, 1, 0, null],
+         [5, 27, 2, 2, 0, null],
+         [5, 27, 2, 3, 0, null],
+         [5, 27, 2, 4, 0, null],
+         [5, 27, 2, 5, 0, null],
+         [5, 27, 2, 6, 0, null],
+         [5, 27, 2, 7, 0, null],
+         [5, 27, 2, 8, 0, null],
+         [5, 27, 2, 9, 0, null],
+         [5, 27, 2, 10, 0, null]
+        ]
+       }
+      ]
+     }
+    ],
+    "data_changes": {
+     "price": [
+      {
+       "supplier": 6,
+       "product": 27,
+       "price": 1.95
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

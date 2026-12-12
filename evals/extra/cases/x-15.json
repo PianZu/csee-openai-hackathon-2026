@@ -1,0 +1,86 @@
+{
+ "id": "x-15",
+ "level": 3,
+ "title": "A longer lead time in a supplier email",
+ "core": false,
+ "turns": [
+  {
+   "say": "Wiszelka sent us this email. Please update the plan accordingly.",
+   "files": ["wiszelka_update.eml"],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 279640.85,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "Wiszelka Partners delivers every product in 6 weeks.",
+      "checks": []
+     }
+    ],
+    "data_changes": {
+     "lead_time": [
+      {
+       "supplier": 5,
+       "product": 10,
+       "lead_time_weeks": 6
+      },
+      {
+       "supplier": 5,
+       "product": 16,
+       "lead_time_weeks": 6
+      },
+      {
+       "supplier": 5,
+       "product": 18,
+       "lead_time_weeks": 6
+      },
+      {
+       "supplier": 5,
+       "product": 21,
+       "lead_time_weeks": 6
+      },
+      {
+       "supplier": 5,
+       "product": 22,
+       "lead_time_weeks": 6
+      },
+      {
+       "supplier": 5,
+       "product": 24,
+       "lead_time_weeks": 6
+      },
+      {
+       "supplier": 5,
+       "product": 25,
+       "lead_time_weeks": 6
+      },
+      {
+       "supplier": 5,
+       "product": 26,
+       "lead_time_weeks": 6
+      },
+      {
+       "supplier": 5,
+       "product": 27,
+       "lead_time_weeks": 6
+      },
+      {
+       "supplier": 5,
+       "product": 29,
+       "lead_time_weeks": 6
+      },
+      {
+       "supplier": 5,
+       "product": 30,
+       "lead_time_weeks": 6
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
