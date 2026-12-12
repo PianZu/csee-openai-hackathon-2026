@@ -23,7 +23,7 @@ class ProductSelector(_Strict):
     categories: list[str] = pydantic.Field(default_factory=list, description="Product categories.")
     name_contains: list[str] = pydantic.Field(
         default_factory=list,
-        description="Words that a product name contains, for groups the data does not name (e.g. 'coconut').",
+        description="Words that a product name contains, for groups the data does not name (e.g. 'vanilla').",
     )
     supplied_by: list[str] = pydantic.Field(
         default_factory=list, description="Supplier names: products that these suppliers deliver."
