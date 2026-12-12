@@ -53,6 +53,9 @@ Audit of `origin/main` (`316d3f8`) against the Spherecast challenge rubric (`doc
 - **Fix:** Add a lightweight Signals panel/tab in `app/web/` if Track B will be shown in the live UI demo.
 
 ### 9. Stale / duplicate documentation on `main`
+
+Addressed in the documentation refresh. [DECISIONS.md](docs/DECISIONS.md) is the one-page submission log, and [RULES.md](docs/RULES.md) and [DESIGN.md](docs/DESIGN.md) describe the production service.
+
 - **Where:** `docs/RULES.md`, `docs/DECISIONS.md` vs `docs/DECISION_LOG.md`, `docs/DESIGN.md`
 - **What happens:**
   - `docs/RULES.md` still documents the legacy LangGraph `rules/` package (`stock_bound`, `line_limit`, `total_limit`) instead of the production `app/rules/` (`min_stock`, `order_limit`, `sum_limit`).

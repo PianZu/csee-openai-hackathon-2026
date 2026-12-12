@@ -1,11 +1,8 @@
-# Bonus track A: calls for the frontend
+# Bonus track A: planner-log findings
 
-Handoff for the chat page. Agnes reads the planner log (`bonus/a_planner_changes/suggestion_log.csv`), finds rules
-that planners follow but never wrote down, and offers them to the planner with the evidence. The backend is on
-branch `feat/track-a-mining` (based on `main` with Agnes 2.0). Background: [`DEMO.md`](DEMO.md) section 3.
+Agnes reads the planner log (`bonus/a_planner_changes/suggestion_log.csv`), finds recurring planner adjustments and offers them with evidence in the planner-log panel at `/`. [Demo reference](DEMO.md#3-bonus-track-a-rules-nobody-wrote-down)
 
-**The one rule for the UI:** a finding is never active by itself. "Propose" only creates an ordinary proposal; the
-rule becomes active when the planner presses the existing **Approve** button (`POST /approve`).
+**Propose** creates an ordinary proposal. In the browser, **Approve** sends the pending `run_id` to `POST /ui/approve`. Direct API callers can use `POST /approve`.
 
 ## The calls
 

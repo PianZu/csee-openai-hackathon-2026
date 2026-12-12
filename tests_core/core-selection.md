@@ -1,6 +1,6 @@
 # Core selection
 
-This page records which core we ship on `main`, how we chose it, and the evidence. Two cores existed:
+This is the historical core-selection record. For later release evidence and fixes, see the [Level 4/5 campaign](level-4-5-results.md). Two cores existed:
 
 - **main** (`fccc471`): LangGraph agent with Langfuse tracing, model `gpt-6-luna`.
 - **2.0** (`e8db0b3`, branch `implementation-2.0`): FastAPI service, one structured "understand" call plus a verify
@@ -100,9 +100,9 @@ Earlier release run on `5211190`: public 17 at 100 % in 33.5 min, slowest call 1
 
 ## Known failures and limits
 
-- **Warehouse-wide minimum (x-23, 0.5 of 1).** "Munich must hold at least 90,000 units in total" is declined
-  because no rule kind holds a total over all products. The reply does not name the real cause (the warehouse
-  capacity of 81,000). Fixing it needs a new rule kind.
+- **Warehouse-wide minimum (x-23, 0.5 of 1 in this run).** "Munich must hold at least 90,000 units in total" was declined
+  because the rule vocabulary at the time could not express a total over all products. The reply omitted the
+  warehouse capacity of 81,000. The later release added `warehouse_stock_min` and capacity diagnostics.
 - The sealed pack informed fixes `d0dad88` and `cb82ff1` (s-08). After that it is regression evidence, not blind
   evidence.
 - Hold-out and sealed expectations come from our own reading of the STARTER_KIT definitions, not from the

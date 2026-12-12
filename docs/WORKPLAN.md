@@ -1,5 +1,7 @@
 # Work plan and repository map
 
+This is the historical build plan. For the production layout and setup, see the [root README](../README.md). For the current rule model, see the [design](DESIGN.md) and [rule format](RULES.md).
+
 Working reference for the team and coding agents. It lists what the repository contains, what the example cases require, the known data gaps, and what we still have to build. The sources of truth are [`spherecast/SUMMARY.md`](spherecast/SUMMARY.md), [`spherecast/STARTER_KIT.md`](spherecast/STARTER_KIT.md) and [`../INTERFACE.md`](../INTERFACE.md).
 
 Status on 11 Dec 2026: only the starter kit is in the repository. The service declines every rule.
@@ -92,8 +94,8 @@ Priorities follow [`spherecast/REQUIREMENTS.md`](spherecast/REQUIREMENTS.md).
 - [ ] **P1 Chat UI** for the demo. Deferred: see [`DEMO.md`](DEMO.md).
 - [ ] **P1 Deliverables**: evaluation (results per level, cost and latency per rule, known failures), one-page decision log, links in the root README. Presentation: see [`DEMO.md`](DEMO.md).
 - [ ] **P2** Full audit of data gaps, cost within 1% of the reference, reworded copies of example cases.
-- [ ] **P3** Bonus track A (switched from B, decision log #14). The pattern finder `app/mining/` and the `/discoveries` endpoints are done; next: the chat panel. See [`DEMO.md`](DEMO.md).
-- [ ] **P3** Bonus track B as well (decision log #15). News judgement, inquiry drafts, reply constraints and the `/signals` endpoints are done (`app/signals/`); next: the chat panel. See [`TRACK_B_API.md`](TRACK_B_API.md).
+- [ ] **P3** Bonus track A (see decision 14 in the [engineering notes](ENGINEERING_NOTES.md)). The pattern finder `app/mining/` and the `/discoveries` endpoints are done; next: the chat panel. See [`DEMO.md`](DEMO.md).
+- [ ] **P3** Bonus track B as well (see decision 15 in the [engineering notes](ENGINEERING_NOTES.md)). News judgement, inquiry drafts, reply constraints and the `/signals` endpoints are done (`app/signals/`); next: the chat panel. See [`TRACK_B_API.md`](TRACK_B_API.md).
 - [ ] **Before the code freeze**: merge `implementation-2.0` into `main`. The final test builds the newest commit of the default branch.
 
 ## 6. Open design decisions

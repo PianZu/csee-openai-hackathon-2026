@@ -1,36 +1,20 @@
-# Demo work (deferred)
+# Agnes demo reference
 
-This file collects the demo work that we put aside so that the team can build a strong core first. The core is the
-part that the final test scores: the HTTP interface, the rule engine, the language layer, the validators and the
-evaluation. Start the items below only when the core passes all example cases under `--cpus=4 --memory=6g`.
-
-The judging weights for these items: design and extensibility 25%, trustworthiness 20%, demo 15%. None of them is
-scored by the final test script.
+See the [demo handoff](spherecast/HANDOFF.md) for the presentation walkthrough and the recorded demo runs. This page describes the chat and the two bonus workflows.
 
 ## 1. Chat UI page
 
-- One static HTML page, served by the same FastAPI service (for example at `GET /`).
-- Panels: chat (text + file upload), the pending proposal with an **Approve** button, the active rules (from
-  `GET /rules`), and the plan difference (changed order lines, cost change).
-- It uses only the six interface calls, so it cannot change behavior that the final test sees.
-- UI polish is not scored. Keep it small.
+- The FastAPI service serves the planner UI at `/`. It shows chat and file uploads, pending proposals, active rules, and plan differences.
+- `GET /ui/state` supplies the browser view. The browser's approve and discard actions include the pending proposal's `run_id` and receive HTTP 409 when the proposal has changed. The judge uses the fixed API in [INTERFACE.md](../INTERFACE.md).
 
-## 2. Model-written explanation prose (hybrid explanations)
+## 2. Plan explanations
 
-The core returns template explanations that code builds from a fact sheet. The deferred upgrade:
-
-1. Code builds the fact sheet (already in the core): the rule, the changed lines (old → new quantity), supplier
-   switches, the cost change and the binding constraint.
-2. The model writes 3 to 6 sentences that use only the fact sheet.
-3. Code checks that every number and every name in the text is in the fact sheet. If the check fails, the reply
-   keeps the template text.
-
-Questions, data gaps and declines always stay templated, so that the words the test script looks for always appear.
+The proposal summarizes the interpreted rule and estimated impact. On approval, Agnes computes the explanation from the plan, including cost, order quantities and lost sales. The UI also explains when the preview keeps the existing order quantities.
 
 ## 3. Bonus track A: rules nobody wrote down
 
 Material: `bonus/a_planner_changes/suggestion_log.csv` (635 suggestions from Dec 2024 to Dec 2026 and what the
-planners did with them). The track switched from B to A (decision log #14).
+planners did with them). The team built Track A first. [Engineering notes](ENGINEERING_NOTES.md)
 
 **Step 1, done: the pattern finder** (`app/mining/`, run `python -m app.mining`). It only counts, so the same log
 always gives the same findings. Four general detectors:
@@ -69,14 +53,12 @@ A finding becomes active only through the usual `POST /approve`; the stored rule
 `planner log: <id>`. `/reset` clears active findings and rejections. `PLANNER_LOG` sets the log path (`""` turns the
 finder off). Tests: `tests_core/test_mining_agent.py`.
 
-**Next (frontend):** a panel in the chat page: findings, evidence, the open question (week picker for a break),
-buttons "Propose" and "Reject". The calls, real example replies and a suggested layout are in
-[`TRACK_A_API.md`](TRACK_A_API.md).
+The planner-log panel shows findings and evidence, offers a week picker for a break, and lets the planner propose or reject a finding. [Track A API](TRACK_A_API.md)
 
 ## 4. Bonus track B: from an outside signal to a rule
 
 Material: `bonus/b_external_signal/` (six news items from the first week of January 2027, one prepared reply from
-each supplier). Track B is built in addition to track A (decision log #15). Code: `app/signals/`, run
+each supplier). The team added Track B after Track A. Code: `app/signals/`, run
 `python -m app.signals --drafts` for the news part.
 
 **Step 1, news.** Code finds what an item names from our data: products (without pack size), categories, supplier
@@ -121,7 +103,7 @@ own through the normal pipeline and becomes active only through `POST /approve`;
 The final test never calls them. Details, real example replies and a suggested panel:
 [`TRACK_B_API.md`](TRACK_B_API.md). Tests: `tests_core/test_signals*.py`.
 
-**Next (frontend):** the panel described in `TRACK_B_API.md`.
+Use the [Track B API walkthrough](TRACK_B_API.md) to demonstrate the workflow. The browser currently provides a dedicated panel for Track A.
 
 ## 5. Demo story and presentation
 
@@ -144,8 +126,7 @@ A suggested story, one step per difficulty level:
 
 Also show:
 
-- **Extensibility:** add a new rule kind live, or show the diff of one kind file (schema, validate, compile,
-  explain). This supports the 25% design criterion.
+- **Extensibility:** show how the compiler registry and shared selectors support new rules, and how the public model schema stays separate. [Rule format](RULES.md)
 - **Coverage matrix:** checker check type and data-change type → rule kind → test case.
 - **Trust:** the self-check that runs the checker on every proposed plan before the system answers.
 

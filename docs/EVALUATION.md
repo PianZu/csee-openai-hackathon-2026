@@ -1,7 +1,7 @@
 # Evaluation
 
 How we tested Agnes, what came out, what one rule costs, and where it still goes wrong.
-Model for all runs: `gpt-6.2-sol`, effort medium (fallback `gpt-5.6-sol`).
+The live evaluations used `gpt-6.2-sol` with medium reasoning effort and `gpt-5.6-sol` as fallback.
 
 ## How we tested
 
@@ -40,11 +40,15 @@ longer time limit. So the hold-out cost scores are a bit optimistic.
 - On the first blind pack we went from 68 % to 100 % with four general fixes (each with a unit test).
 - The history test gave identical plans, and the plan never changed before `/approve`.
 
+The recorded live public-case run was on `f6df94b`. The first-run Level 4/5 confirmation score belongs to `fd0b6c5`. [Release results](../tests_core/level-4-5-results.md)
+
+The later compiler-registry refactor on `316d3f8` passed 144 tests and the key-free Docker judge check. The offline comparison matched 69 model requests and 30 compiled solver models against its parent. [Contract regression](../tests_core/test_rule_registry.py)
+
 ## Cost and time per rule
 
 | | Value |
 |---|---|
-| Model calls per rule | 1 understand + 1 verify, a third only if the two disagree |
+| Model calls per rule | Typically one interpretation and one verification. A discrepancy can trigger a reread and another verification. |
 | Tokens per rule | about 7,200 in and 670 out (mean over 53 turns, empty cache) |
 | Understand call | median 6.6 s, max 16.5 s |
 | Verify call | median 1.6 s, max 4.8 s |
@@ -70,6 +74,7 @@ Seen in our runs:
 - **Busy machine.** If the solver hits its wall-clock limit before its deterministic limit, the plan can
   depend on the machine speed. We saw this on a laptop with other services running, never in the Docker runs.
 - **No rule kind fits.** A rule that needs a concept we have no kind for is declined.
+- **Source quotes in chat.** A quote that remains unmatched after a reread can reach a proposal if the verifier reports no semantic discrepancy. Supplier-reply proposals require a matching quote.
 - **Restart.** State is in memory, so a restart loses the approved rules.
 - Two hold-out failures are fixed: a second question in an answer turn (ho-11), and naming only the first of
   two problems (ho-13). Two hold-out caps (ho-06, ho-19) do not bind in the basic plan, so those tests are weak.

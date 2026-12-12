@@ -2,17 +2,18 @@
 
 Our entry for **"Can Your AI Manage a Supply Chain with All Its Rules?"** by Spherecast: an AI system that learns business rules from a planner in plain language, stores them as data, and applies them to the purchase plan, or asks or declines when it should.
 
-> Status: the production service is Agnes in `app/` (chosen in [`tests_core/core-selection.md`](tests_core/core-selection.md)). The earlier LangGraph core (`agent/`, `interpreter/`, `rules/`, `app/server.py`) stays in the repository but is not used in production; install its packages with `requirements-langgraph.txt`. Rollback commit: `fccc471`.
+> The production service is Agnes in `app/`. See the [core selection](tests_core/core-selection.md) and [latest live release evaluation](tests_core/level-4-5-results.md). The legacy LangGraph implementation uses `requirements-langgraph.txt`.
 
 ## Repository layout
 
 | Path | What it is |
 |---|---|
 | `Dockerfile` | Starts the system on port 8000 (`python -m app.main`). The final test builds and runs it. |
-| `app/` | Agnes: the service, the rule model, the rule engine and the planning model |
+| `app/` | Agnes service, rule compiler registry and CP-SAT planning model |
 | `tests_core/` | Unit tests (`pytest tests_core`), hold-out cases and the core-selection record |
 | `INTERFACE.md` | The fixed interface of the final test: six HTTP calls, case format, scoring |
-| `app/web/`, `app/ui.py` | Planner UI at `/`, served by `app.main`. `app/ui.py` builds its read-only view `GET /ui/state` from the agent's state; the six calls do not depend on it. Includes the panel for the habits found in the planner log (bonus track A) |
+| `app/web/`, `app/ui.py` | Planner UI at `/`, including chat, file uploads, proposal approval and the planner-log panel for Track A |
+| `app/signals/` | Track B workflow for assessing news, drafting inquiries and proposing constraints from supplier replies through the `/signals` API |
 | `service_skeleton/` | Minimal service from the kit that speaks the interface (no AI yet) |
 | `planner/` | Planning program: basic plan with the CP-SAT solver |
 | `data/db.sqlite` | The dataset (30 products, 6 suppliers, 2 warehouses, 13 weeks) |
@@ -38,7 +39,7 @@ python planner/planner.py --db data/db.sqlite --out plan.json
 python tests/checker.py --db data/db.sqlite --plan plan.json
 ```
 
-Run the service and the example cases (second terminal):
+Export `OPENAI_API_KEY`, then start the production service. Run the second command in another terminal.
 
 ```bash
 python -m app.main
@@ -71,10 +72,14 @@ propose → unchanged → approve → reset.
 - [`docs/spherecast/SUMMARY.md`](docs/spherecast/SUMMARY.md): what we have to build, rules, scoring. Start here.
 - [`docs/spherecast/STARTER_KIT.md`](docs/spherecast/STARTER_KIT.md): data model, how the basic plan works, definitions the checker uses
 - [`INTERFACE.md`](INTERFACE.md): the API contract and scoring details
+- [Rule format and extension guide](docs/RULES.md)
+- [Service design and approval flow](docs/DESIGN.md)
+- [Engineering notes](docs/ENGINEERING_NOTES.md)
 
 ## Deliverables
 
 - Evaluation: [`docs/EVALUATION.md`](docs/EVALUATION.md) (results per level, cost and time per rule, known failures)
-- Decision log: [`docs/DECISIONS.md`](docs/DECISIONS.md)
+- [One-page decision log](docs/DECISIONS.md)
+- Demo handoff: [`docs/spherecast/HANDOFF.md`](docs/spherecast/HANDOFF.md)
 - Core selection: [`tests_core/core-selection.md`](tests_core/core-selection.md) (why this core ships, release gates, rollback)
-- Presentation: to be added.
+- Presentation walkthrough: [demo flow](docs/spherecast/HANDOFF.md#demo-flow) and [presentation notes](docs/DEMO.md#5-demo-story-and-presentation)
