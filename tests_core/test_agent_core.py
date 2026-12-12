@@ -375,3 +375,47 @@ def test_a_finding_proposal_measures_the_call_from_its_own_start(monkeypatch: py
     finding = next(found for found in instance.mining.discoveries if found.affects_plan)
     instance.propose_finding(finding.id)
     assert seen == [agent.CALL_BUDGET_SECONDS]
+
+
+def _mixed_country_answer(fallback_match: str | None) -> understand.Understanding:
+    """The reading after the planner answered the mixed-country question with "only when all are there"."""
+    add = [
+        {"description": "Thailand: 45 days", "quote": "45 days",
+         "rule": {"kind": "min_stock", "products": {"supplied_from_countries": ["Thailand"], "country_match": "all"},
+                  "params": {"days": 45}}},
+        {"description": "Others: 20 days", "quote": "20 days",
+         "rule": {"kind": "min_stock",
+                  "products": {"all": True, "exclude_supplied_from_countries": ["Thailand"],
+                               "country_match": fallback_match},
+                  "params": {"days": 20}}},
+        {"description": "Mekoralis is in Malaysia", "quote": "Malaysia",
+         "rule": {"kind": "data_fact", "suppliers": {"names": ["Mekoralis Trading"]},
+                  "params": {"field": "country", "new_value": "Malaysia"}}},
+    ]
+    return understand.Understanding.model_validate(
+        {"outcome": "rules", "reason": "", "names": [], "add": add, "remove_rule_ids": []}
+    )
+
+
+@pytest.mark.parametrize("fallback_match", [None, "all"])
+def test_an_all_answer_leaves_no_mixed_country_product_without_a_rule(
+    monkeypatch: pytest.MonkeyPatch, fallback_match: str | None
+) -> None:
+    instance = _agent()
+    instance.context = agent.OpenContext(history=[], documents=[], asked=1)
+    programs = []
+
+    def precheck(program, new_ids, names):  # pylint: disable=unused-argument
+        programs.append(program)
+        return "decline", "stop before the solve"
+
+    monkeypatch.setattr(instance, "_precheck", precheck)
+    reply = instance._handle_rules("Only when all suppliers are in Thailand.", [], [], _mixed_country_answer(fallback_match))
+    assert reply["type"] == "decline" and len(programs) == 1, reply
+    data = test_golden.DATA
+    names = {product["name"]: product_id for product_id, product in data["products"].items()}
+    thailand = set(programs[0].compiled["R1"].scope["products"])
+    others = set(programs[0].compiled["R2"].scope["products"])
+    mixed = {names["Coconut Water 500 ml"], names["Coconut Milk 400 ml"]}
+    assert not thailand & others and mixed <= others and not mixed & thailand
+    assert thailand | others == set(data["products"])

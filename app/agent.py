@@ -626,7 +626,8 @@ class Agent:
         country_match = self._answered_country_match(reading) if self.context is not None else None
         for index, proposed in enumerate(reading.add):
             rule = proposed.rule.model_copy(update={"description": proposed.description or proposed.rule.description})
-            if country_match and rule.products.supplied_from_countries and rule.products.country_match is None:
+            countries = rule.products.supplied_from_countries or rule.products.exclude_supplied_from_countries
+            if country_match and countries and rule.products.country_match is None:
                 products = rule.products.model_copy(update={"country_match": country_match})
                 rule = rule.model_copy(update={"products": products})
             added.append(
