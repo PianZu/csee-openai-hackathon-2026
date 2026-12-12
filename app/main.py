@@ -208,6 +208,70 @@ def create_app(settings: config.Settings | None = None, start: bool = True) -> f
                 _quietly(session.discarded)
         return {"status": "ok"}
 
+    # Bonus track B: from an outside signal to a rule. Reading news and replies changes nothing;
+    # a candidate from a reply becomes active only through POST /approve.
+
+    @app.get("/signals/news")
+    def signal_news() -> dict:
+        with state.lock:
+            return state.signal_news()
+
+    @app.post("/signals/news/{news_id}/assess")
+    def assess_news(news_id: str) -> dict:
+        with state.lock:
+            try:
+                return state.assess_news(news_id)
+            except KeyError as error:
+                raise fastapi.HTTPException(404, f"No news item {news_id}.") from error
+
+    @app.get("/signals/replies")
+    def signal_replies() -> dict:
+        with state.lock:
+            return state.supplier_replies()
+
+    @app.post("/signals/replies/{reply_id}/read")
+    def read_reply(reply_id: str) -> dict:
+        with state.lock:
+            try:
+                return state.read_reply(reply_id)
+            except KeyError as error:
+                raise fastapi.HTTPException(404, f"No supplier reply {reply_id}.") from error
+
+    @app.post("/signals/candidates/{candidate_id}/propose")
+    def propose_candidate(candidate_id: str) -> dict:
+        ready()
+        with state.lock:
+            try:
+                candidate = state._candidate(candidate_id)  # noqa: SLF001 - 404 before anything is recorded
+            except KeyError as error:
+                raise fastapi.HTTPException(404, f"No candidate {candidate_id}. Read its reply first.") from error
+            # Recorded like a message, so the planner UI links the proposal (and a later approve) to this call.
+            _quietly(session.begin, f"Propose from the reply of {candidate.supplier}: {candidate.description}", [],
+                     "supplier_reply", candidate_id)
+            _quietly(session.step, "reply", "Took the constraint from the supplier's reply", candidate.quote)
+            try:
+                reply = state.propose_candidate(candidate_id)
+            except Exception:  # noqa: BLE001 - always answer with a valid reply.
+                LOGGER.exception("Proposing a candidate failed")
+                state.pending = None
+                reply = {"type": "decline", "text": "An internal error stopped me from proposing this rule. No rule was changed."}
+            finally:
+                state.trace = None
+            _quietly(session.finish, reply)
+            return reply
+
+    @app.post("/signals/candidates/{candidate_id}/reject")
+    def reject_candidate(candidate_id: str) -> dict:
+        with state.lock:
+            had_pending = state.pending is not None
+            try:
+                reply = state.reject_candidate(candidate_id)
+            except KeyError as error:
+                raise fastapi.HTTPException(404, f"No candidate {candidate_id}. Read its reply first.") from error
+            if had_pending and state.pending is None:
+                _quietly(session.discarded)  # the rejected constraint was the open proposal
+            return reply
+
     return app
 
 

@@ -73,7 +73,57 @@ finder off). Tests: `tests_core/test_mining_agent.py`.
 buttons "Propose" and "Reject". The calls, real example replies and a suggested layout are in
 [`TRACK_A_API.md`](TRACK_A_API.md).
 
-## 4. Demo story and presentation
+## 4. Bonus track B: from an outside signal to a rule
+
+Material: `bonus/b_external_signal/` (six news items from the first week of January 2027, one prepared reply from
+each supplier). Track B is built in addition to track A (decision log #15). Code: `app/signals/`, run
+`python -m app.signals --drafts` for the news part.
+
+**Step 1, news.** Code finds what an item names from our data: products (without pack size), categories, supplier
+names, countries with our suppliers there (Siamelle's "TH" counts as Thailand), customers, warehouses, years. One
+structured model call judges the item (`affects_plan`, `watch`, `not_relevant`) with a reason, the suppliers it
+hits and those that may help. Code checks the judgement: unknown names are dropped, the quote must be in the text,
+an effect after the last order week (week of 29 March) or before the plan is only `watch`.
+
+| News | Result |
+|---|---|
+| Drought cuts Thai coconut harvest | `affects_plan`: Lotavana hit; Castorella, Brenkhof, Mekoralis may help |
+| Olive oil prices from April | `watch`: the model said `affects_plan`, code corrected it (1 April is after the last order week) |
+| Packaging rules from 2030 | `watch` |
+| Vendimora loyalty app | `watch`: Vendimora is our customer, but no purchase changes |
+| Cocoa record, German retail sales | `not_relevant` |
+
+**Step 2, inquiry drafts.** Code decides whom to ask and what: the hit supplier (how much, which price), current
+suppliers of the products (can you deliver more; with the planned quantity from the current plan), suppliers of the
+same categories (can you offer it), and for a `watch` item only the current suppliers (does it affect you). The
+texts are templates with facts only: the news title and quote, products, plan period, planned quantities. There is
+no send function and the data has no addresses. The coconut item gives six drafts, one per supplier, exactly the
+six prepared replies.
+
+**Step 3, replies.** One structured model call splits a reply into statements: `constraint` (with rule entries),
+`unclear` (with a question), `no_change`, `not_relevant`. It uses the same rule kinds and field guide as the chat.
+Code checks each one: the quote must be in the reply, a supplier can only set rules for itself and only supplier
+kinds (no demand or safety stock), an unclear statement never becomes a rule. Each constraint is proposed on its
+own through the normal pipeline and becomes active only through `POST /approve`; the stored rule has the source
+`supplier reply: <candidate id>`.
+
+| Reply | Constraints found | Not a rule |
+|---|---|---|
+| Lotavana | 3,000 coconut products in total until end of March; +6 % from 1 February | price before February, other products as usual |
+| Brenkhof | Coconut Milk 1.52 euros from 1 February; multiples of 400; closure 25 Jan to 7 Feb | "no quantity limit" |
+| Castorella | at most 1,500 Coconut Water per week | MOQ and price unchanged; the passata remark |
+| Mekoralis | 2,500 Coconut Chips per month; new Coconut Water lane | Tet "first half of February": question |
+| Wiszelka | new Coconut Milk lane with first order week 3 (one proposal, two entries); winter break 15 to 28 Feb | |
+| Siamelle | none: "nothing useful" | |
+
+**Step 4, calls.** `GET /signals/news`, `POST /signals/news/{id}/assess`, `GET /signals/replies`,
+`POST /signals/replies/{id}/read`, `POST /signals/candidates/{id}/propose`, `POST /signals/candidates/{id}/reject`.
+The final test never calls them. Details, real example replies and a suggested panel:
+[`TRACK_B_API.md`](TRACK_B_API.md). Tests: `tests_core/test_signals*.py`.
+
+**Next (frontend):** the panel described in `TRACK_B_API.md`.
+
+## 5. Demo story and presentation
 
 A suggested story, one step per difficulty level:
 
@@ -87,6 +137,10 @@ A suggested story, one step per difficulty level:
 7. Bonus track A: Agnes shows what she found in two years of planner changes, with the evidence, and the planner
    approves the Mekoralis pallet rule (visible plan change) and sees the honest Wiszelka question (the log proves
    only week 7).
+8. Bonus track B: the coconut news is a risk, the olive oil news only "watch" (code corrected the model). Agnes
+   drafts six inquiries, reads the replies and proposes Lotavana's 3,000 limit; after approve, the plan moves the
+   coconut demand to Castorella (water), Mekoralis (chips) and Brenkhof (milk). The Tet closure becomes a question, Siamelle "nothing
+   useful".
 
 Also show:
 
