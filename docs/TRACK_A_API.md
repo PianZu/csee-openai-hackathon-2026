@@ -142,5 +142,12 @@ rejected here (reply `decline`); the planner removes the rule in the chat instea
 5. Reload `GET /discoveries` after every propose, reject, approve and reset, so the badges stay right.
 6. A collapsed "Not rules" section with the one-offs.
 
-Demo tip: propose Wiszelka with weeks 7 and 8. Week 7 alone changes nothing in the plan (the basic plan orders
-nothing from Wiszelka in week 7), week 8 does.
+Demo tips (measured in the Docker container with the final-test limits):
+
+- **Mekoralis shows the effect on the plan.** Propose → approve: all Mekoralis lines become multiples of 500,
+  cost about +2,300 euros (+0.9 %).
+- **Wiszelka shows the honest question, not a cost.** The log proves the break only for week 7 and asks about
+  weeks 5 to 9. Week 7 alone changes nothing (the basic plan orders nothing from Wiszelka in week 7). Weeks 7 and 8
+  remove the Wiszelka orders of week 8, but the solver moves them to other weeks, so the cost changes by only a few
+  euros (+6 euros after the Mekoralis rule). Show the question and the week picker; do not promise a visible
+  cost change.

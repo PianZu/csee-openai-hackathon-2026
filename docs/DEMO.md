@@ -47,8 +47,8 @@ the reason. Findings on the real log:
 
 | Finding | For / against | Effect on the 2027 plan |
 |---|---|---|
-| Mekoralis Trading: order only in multiples of 500 | 90 / 0 | Yes: plan cost +1.6 % |
-| Wiszelka Partners: no orders in mid-February (week 7) | 9 / 0 | Week 7 only changes nothing; the log cannot tell whether weeks 5 to 9 belong to the break, so Agnes asks. The basic plan orders 9 lines from Wiszelka in week 8. |
+| Mekoralis Trading: order only in multiples of 500 | 90 / 0 | Yes: all Mekoralis lines become multiples of 500, plan cost about +1 % |
+| Wiszelka Partners: no orders in mid-February (week 7) | 9 / 0 | Hardly: week 7 alone changes nothing; the log cannot tell whether weeks 5 to 9 belong to the break, so Agnes asks. With weeks 7 and 8 the solver moves the week-8 orders to other weeks (+6 euros). |
 | Drinks: orders raised by about 16 % in May to July | 30 / 0 | No (outside the plan), shown with a note |
 | Castorella Alimentos: no orders in August | 5 / 0 | No (outside the plan), shown with a note |
 
@@ -85,7 +85,8 @@ A suggested story, one step per difficulty level:
 5. An honest decline: 90 days of safety stock does not fit into the warehouses. The system shows the numbers.
 6. A new concept: the coconut harvest limit → buy elsewhere at a higher price.
 7. Bonus track A: Agnes shows what she found in two years of planner changes, with the evidence, and the planner
-   approves the Mekoralis pallet rule and answers the Wiszelka question.
+   approves the Mekoralis pallet rule (visible plan change) and sees the honest Wiszelka question (the log proves
+   only week 7).
 
 Also show:
 
