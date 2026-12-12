@@ -1,7 +1,9 @@
 """Tests for file ingest and the deterministic prechecks of the agent (no model calls)."""
 
 import base64
+import dataclasses
 import pathlib
+import types
 
 import pytest
 
@@ -288,3 +290,88 @@ def test_precheck_names_the_product_whose_floor_an_order_stop_makes_unreachable(
         assert kind == "question" and product in text and "Munich" in text and "R1" in text
     else:
         assert result is None
+
+
+class _Clock:
+    """A perf_counter that only moves when a test says so."""
+
+    def __init__(self, now: float):
+        self.now = now
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def _floor_rules(count: int) -> tuple[list[schema.StoredRule], dict]:
+    rules = [
+        schema.StoredRule(
+            id=f"R{number}",
+            rule=schema.Rule.model_validate({"kind": "min_stock", "products": {"all": True}, "params": {"days": number}}),
+        )
+        for number in range(1, count + 1)
+    ]
+    return rules, {stored.id: stored for stored in rules}
+
+
+def test_diagnose_stops_when_the_call_budget_runs_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = _Clock(1000.0)
+    monkeypatch.setattr(agent.time, "perf_counter", clock)
+    instance = _agent()
+    instance._message_started = clock.now - 190.0  # the main solve already used most of the call
+    solves = []
+
+    def feasible(rules: list[schema.StoredRule]) -> str:
+        solves.append([stored.id for stored in rules])
+        clock.now += 20.0
+        return "INFEASIBLE" if len(rules) == 6 else "OPTIMAL"
+
+    monkeypatch.setattr(instance, "_feasible", feasible)
+    rules, names = _floor_rules(6)
+    kind, text = instance._diagnose(rules, {"R6"}, names, "INFEASIBLE")
+    # 40 s left: the check of the new rule alone and one rule, then no time for more.
+    assert len(solves) == 2 and clock.now - instance._message_started <= agent.CALL_BUDGET_SECONDS + 20.0
+    assert kind == "question" and "R1" in text and "R2" not in text
+
+
+def test_diagnose_without_time_left_names_all_constraint_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = _Clock(1000.0)
+    monkeypatch.setattr(agent.time, "perf_counter", clock)
+    instance = _agent()
+    instance._message_started = clock.now - agent.CALL_BUDGET_SECONDS
+    monkeypatch.setattr(agent.plan_model.PlanModel, "solve", lambda *args: pytest.fail("no time for a solve"))
+    rules, names = _floor_rules(3)
+    kind, text = instance._diagnose(rules, {"R3"}, names, "UNKNOWN")
+    assert kind == "question" and "R1" in text and "R2" in text and "within the time limit" in text
+
+
+@pytest.mark.parametrize(("used", "expected"), [(None, 150.0), (30.0, 150.0), (200.0, 30.0)])
+def test_a_feasibility_solve_ends_within_the_call_budget(
+    monkeypatch: pytest.MonkeyPatch, used: float | None, expected: float
+) -> None:
+    clock = _Clock(1000.0)
+    monkeypatch.setattr(agent.time, "perf_counter", clock)
+    limits = []
+
+    def solve(self, settings, hint=None):  # pylint: disable=unused-argument
+        limits.append(settings.max_seconds)
+        return types.SimpleNamespace(status="OPTIMAL")
+
+    monkeypatch.setattr(agent.plan_model.PlanModel, "solve", solve)
+    instance = agent.Agent(dataclasses.replace(config.load(), solver_max_seconds=150.0), client=object())
+    instance._message_started = 0.0 if used is None else clock.now - used
+    rules, _ = _floor_rules(1)
+    assert instance._feasible(rules) == "OPTIMAL" and limits == [pytest.approx(expected)]
+
+
+def test_a_finding_proposal_measures_the_call_from_its_own_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = _Clock(1000.0)
+    monkeypatch.setattr(agent.time, "perf_counter", clock)
+    instance = _agent()
+    instance._message_started = 1.0  # a message long ago
+    seen = []
+    monkeypatch.setattr(
+        instance, "_handle_rules", lambda *args, **kwargs: seen.append(instance._call_seconds_left()) or {"text": ""}
+    )
+    finding = next(found for found in instance.mining.discoveries if found.affects_plan)
+    instance.propose_finding(finding.id)
+    assert seen == [agent.CALL_BUDGET_SECONDS]

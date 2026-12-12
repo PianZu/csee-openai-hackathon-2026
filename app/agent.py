@@ -28,6 +28,8 @@ MAX_QUESTIONS = 2
 CALL_BUDGET_SECONDS = 230.0
 DIAGNOSE_TIME = 12.0
 DIAGNOSE_BUDGET_SECONDS = 150.0
+# The shortest wall-clock limit of a diagnosis solve; with less call time left, the solve is skipped.
+DIAGNOSE_MIN_SECONDS = 1.0
 # StoredRule.source of a rule that came from a finding in the planner log (bonus track A).
 LOG_SOURCE = "planner log: "
 REPLY_SOURCE = "supplier reply: "
@@ -309,6 +311,7 @@ class Agent:
 
     def propose_finding(self, finding_id: str, weeks: list[int] | None = None) -> dict:
         """Run a finding through the normal pipeline. With ``weeks`` the planner settles the open question."""
+        self._message_started = time.perf_counter()
         found = self._finding(finding_id)
         status = self._finding_status(finding_id)
         if status == "active":
@@ -468,6 +471,7 @@ class Agent:
 
     def propose_candidate(self, candidate_id: str) -> dict:
         """Run one constraint of a reply through the normal pipeline as a proposal."""
+        self._message_started = time.perf_counter()
         candidate = self._candidate(candidate_id)
         status = self._candidate_status(candidate)
         quote = " ".join(candidate.quote.split())
@@ -779,10 +783,15 @@ class Agent:
             tail = " Should such a product count when at least one of its suppliers is there, or only when all are?"
         return self._ask(kind, f"{lead} {' '.join(messages)}{tail}", message, history, documents, signature)
 
+    def _call_seconds_left(self) -> float:
+        """Seconds of CALL_BUDGET_SECONDS left in this call; a call that set no start counts from now."""
+        if not self._message_started:
+            return CALL_BUDGET_SECONDS
+        return CALL_BUDGET_SECONDS - (time.perf_counter() - self._message_started)
+
     def _refine_budget(self) -> float:
         """Seconds left for the refine solve, keeping the whole call well below the 5-minute limit."""
-        used = time.perf_counter() - self._message_started
-        return max(0.0, min(self.settings.refine_budget, CALL_BUDGET_SECONDS - used))
+        return max(0.0, min(self.settings.refine_budget, self._call_seconds_left()))
 
     def _settings(self, first_solution: bool = False, deterministic_time: float | None = None) -> plan_model.SolverSettings:
         return plan_model.SolverSettings(
@@ -1034,9 +1043,15 @@ class Agent:
         return text if kind == "question" else None
 
     def _feasible(self, rules: list[schema.StoredRule]) -> str:
+        """Status of a short feasibility solve; "UNKNOWN" without a solve when the call has no time left."""
+        left = self._call_seconds_left()
+        if left < DIAGNOSE_MIN_SECONDS:
+            return "UNKNOWN"
         program = engine.compile_rules(self.data, [(stored.id, stored.rule) for stored in rules], self.findings)
         built = plan_model.PlanModel(program.data, program.parts())
-        return built.solve(self._settings(True, DIAGNOSE_TIME), self.basic_orders).status
+        settings = self._settings(True, DIAGNOSE_TIME)
+        settings.max_seconds = min(settings.max_seconds, left)
+        return built.solve(settings, self.basic_orders).status
 
     def _diagnose(
         self, rules: list[schema.StoredRule], new_ids: set[str], names: dict, status: str
@@ -1055,7 +1070,11 @@ class Agent:
             )
         culprits = []
         for stored in constraint_rules:
-            if time.perf_counter() - started > DIAGNOSE_BUDGET_SECONDS:
+            # Out of time: the reply names the culprits found so far, or all constraint rules.
+            if (
+                self._call_seconds_left() < DIAGNOSE_MIN_SECONDS
+                or time.perf_counter() - started > DIAGNOSE_BUDGET_SECONDS
+            ):
                 break
             others = [s for s in rules if s.id != stored.id]
             if self._feasible(others) in ("OPTIMAL", "FEASIBLE"):
