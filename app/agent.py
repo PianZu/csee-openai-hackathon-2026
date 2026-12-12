@@ -14,6 +14,8 @@ from app import config, data_audit, dataset, explain, ingest, llm, understand, v
 from app.mining import discover as mining
 from app.planning import model as plan_model
 from app.rules import engine, kinds, resolve, schema
+from app.signals import replies as supplier_replies
+from app.signals import sources as signal_sources
 
 LOGGER = logging.getLogger(__name__)
 DATA_CODES = ("missing_value", "bad_value")
@@ -26,6 +28,7 @@ DIAGNOSE_TIME = 12.0
 DIAGNOSE_BUDGET_SECONDS = 150.0
 # StoredRule.source of a rule that came from a finding in the planner log (bonus track A).
 LOG_SOURCE = "planner log: "
+REPLY_SOURCE = "supplier reply: "
 
 
 @dataclasses.dataclass
@@ -72,6 +75,9 @@ class Agent:
         self._message_started = 0.0
         self.mining = self._load_mining()
         self.rejected_findings: set[str] = set()
+        self.replies = self._load_replies()
+        self.reply_results: dict[str, supplier_replies.ReplyResult] = {}
+        self.rejected_candidates: set[str] = set()
 
     # Start and reset ------------------------------------------------------------------
 
@@ -100,6 +106,7 @@ class Agent:
         self.pending = None
         self.context = None
         self.rejected_findings = set()
+        self.rejected_candidates = set()
 
     def _load_mining(self) -> mining.MiningResult | None:
         """Read the planner log once. Without a log, the finder is simply off."""
@@ -113,6 +120,14 @@ class Agent:
             return None
         LOGGER.info("Planner log: %d findings, %d one-offs", len(result.discoveries), len(result.one_offs))
         return result
+
+    def _load_replies(self) -> dict[str, signal_sources.Reply]:
+        """Read the prepared supplier replies once. Without the folder, the replies are simply off."""
+        try:
+            return {reply.id: reply for reply in signal_sources.load_replies(self.data["suppliers"])}
+        except Exception:  # noqa: BLE001 - the bonus track must never stop the service.
+            LOGGER.exception("The supplier replies could not be read")
+            return {}
 
     # Calls -------------------------------------------------------------------------------
 
@@ -313,6 +328,110 @@ class Agent:
             self.pending = None
         self.rejected_findings.add(finding_id)
         return {"type": "rejected", "text": f"I will not propose '{found.title}' again. No rule was changed."}
+
+    # Supplier replies (bonus track B) ---------------------------------------------------------
+    # Like a finding: a candidate from a reply is never active by itself. propose_candidate runs
+    # one candidate through the normal pipeline, and only POST /approve activates it.
+
+    def _candidate(self, candidate_id: str) -> supplier_replies.Candidate:
+        reply_id = candidate_id.split("--")[0]
+        for candidate in self.reply_results[reply_id].candidates if reply_id in self.reply_results else []:
+            if candidate.id == candidate_id:
+                return candidate
+        raise KeyError(candidate_id)
+
+    def _candidate_status(self, candidate: supplier_replies.Candidate) -> str:
+        if not candidate.proposable:
+            return {"unclear": "question", "no_change": "nothing_to_do", "not_relevant": "nothing_to_do"}.get(
+                candidate.statement, "nothing_to_do"
+            )
+        source = REPLY_SOURCE + candidate.id
+        if any(stored.source == source for stored in self.active):
+            return "active"
+        if self.pending is not None and any(stored.source == source for stored in self.pending.added):
+            return "proposed"
+        if candidate.id in self.rejected_candidates:
+            return "rejected"
+        return "new"
+
+    def _reply_view(self, reply_id: str) -> dict:
+        reply = self.replies[reply_id]
+        view = {"id": reply.id, "from": reply.sender, "subject": reply.subject, "text": reply.text, "read": False}
+        result = self.reply_results.get(reply_id)
+        if result is not None:
+            view.update(
+                read=True,
+                supplier=result.supplier,
+                summary=result.summary,
+                candidates=[
+                    {
+                        **candidate.model_dump(mode="json", exclude_defaults=True),
+                        "rules": [rule.model_dump(mode="json", exclude_defaults=True) for rule in candidate.rules],
+                        "status": self._candidate_status(candidate),
+                    }
+                    for candidate in result.candidates
+                ],
+                useful=any(candidate.proposable or candidate.statement == "unclear" for candidate in result.candidates),
+            )
+        return view
+
+    def supplier_replies(self) -> dict:
+        return {"replies": [self._reply_view(reply_id) for reply_id in sorted(self.replies)]}
+
+    def read_reply(self, reply_id: str) -> dict:
+        """Find the constraints in one reply (one model call, cached). Changes no rule and no plan."""
+        reply = self.replies[reply_id]
+        if reply_id not in self.reply_results:
+            try:
+                self.reply_results[reply_id] = supplier_replies.read(self.client, reply, self.data)
+            except llm.LlmError as error:
+                LOGGER.error("Reading the reply %s failed: %s", reply_id, error)
+                return {"type": "question", "text": "I could not read the reply because the language model did not answer. Please try again."}
+        return self._reply_view(reply_id)
+
+    def propose_candidate(self, candidate_id: str) -> dict:
+        """Run one constraint of a reply through the normal pipeline as a proposal."""
+        candidate = self._candidate(candidate_id)
+        status = self._candidate_status(candidate)
+        quote = " ".join(candidate.quote.split())
+        heard = f'{candidate.supplier} replied: "{quote}"'
+        if status == "question":
+            return self._reply("question", f"{heard}\n{candidate.question} Tell me the answer as a message, and I will propose the rule.")
+        if status == "nothing_to_do":
+            return self._reply("decline", f"{heard}\nThis changes nothing in the plan, so I propose no rule.")
+        if status == "active":
+            rule_id = next(s.id for s in self.active if s.source == REPLY_SOURCE + candidate_id)
+            return self._reply("decline", f"This is already active as rule {rule_id}. Nothing changed.")
+        # From here on this works like a new message: an open proposal or question is replaced.
+        self.pending = None
+        self.context = None
+        self.rejected_candidates.discard(candidate_id)
+        reading = understand.Understanding(
+            outcome="rules",
+            reason="",
+            names=[],
+            add=[
+                understand.ProposedRule(description=rule.description or candidate.description, quote=candidate.quote, rule=rule)
+                for rule in candidate.rules
+            ],
+            remove_rule_ids=[],
+        )
+        message = f"Rule from the reply of {candidate.supplier}: {candidate.description}"
+        reply = self._handle_rules(message, [], [], reading, source=REPLY_SOURCE + candidate_id)
+        reply["text"] = f"{heard}\n{reply['text']}"
+        reply["candidate"] = candidate_id
+        return reply
+
+    def reject_candidate(self, candidate_id: str) -> dict:
+        candidate = self._candidate(candidate_id)
+        source = REPLY_SOURCE + candidate_id
+        if any(stored.source == source for stored in self.active):
+            rule_id = next(s.id for s in self.active if s.source == source)
+            return self._reply("decline", f"This is already active as rule {rule_id}. Ask me to remove rule {rule_id} instead.")
+        if self.pending is not None and any(stored.source == source for stored in self.pending.added):
+            self.pending = None
+        self.rejected_candidates.add(candidate_id)
+        return {"type": "rejected", "text": f"I will not propose '{candidate.description}'. No rule was changed."}
 
     # Steps -------------------------------------------------------------------------------
 
