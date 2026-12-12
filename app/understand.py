@@ -14,7 +14,7 @@ import pydantic
 from app import ingest, llm
 from app.rules import kinds, schema
 
-PROMPT_VERSION = "understand-v5"
+PROMPT_VERSION = "understand-v6"
 
 
 class ProposedRule(pydantic.BaseModel):
@@ -87,7 +87,9 @@ be copied word for word from the message or the file.
   range (from_week alone = to the end), from_date/to_date (ISO) when the planner gives dates,
   every_n_weeks for a rhythm. mode "except" = the rule applies in all OTHER weeks: "order from A only every
   second week starting in week 1" -> order_limit, max_units 0, every_n_weeks 2, from_week 1, mode except.
-  "Order only in weeks 1, 3, 5" -> weeks [1,3,5], mode except. Leave weeks empty for "always", "this
+  "Order only in weeks 1, 3, 5" -> weeks [1,3,5], mode except. A week restriction that names one supplier
+  limits only that supplier's orders; other suppliers stay free unless the planner says that no other
+  supplier may be used. This reading is clear; do not ask about it. Leave weeks empty for "always", "this
   quarter" or the whole plan.
 - params: the values; leave unused fields null. Days of stock are days of forecast demand; convert weeks to
   days (4 weeks = 28 days). "Safety stock" / "at least N days" -> min_stock with days, at "end".
