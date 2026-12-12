@@ -10,9 +10,27 @@
 </head>
 <body class="v2">
 <div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+<!-- the sphere's gradients and filters, used by every sphere on the page (see SPHERE in app.js) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="sph-a" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d68ec"/><stop offset=".3" stop-color="#3e8ee6"/><stop offset=".47" stop-color="#9cc8e2"/>
+      <stop offset=".56" stop-color="#eaf6ff"/><stop offset=".66" stop-color="#34cff3"/><stop offset=".82" stop-color="#c8e6fa"/><stop offset="1" stop-color="#93b4f2"/>
+    </linearGradient>
+    <radialGradient id="sph-shade" cx="50%" cy="50%" r="50%">
+      <stop offset=".8" stop-color="#2a6fe0" stop-opacity="0"/><stop offset="1" stop-color="#2a6fe0" stop-opacity=".14"/>
+    </radialGradient>
+    <clipPath id="sph-clip"><circle cx="50" cy="50" r="48"/></clipPath>
+    <filter id="sph-fluid" x="-30%" y="-30%" width="160%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency=".015" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+  </defs>
+</svg>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="sphere sm" aria-hidden="true"></span><span class="brand-name">Agnes</span></div>
+    <div class="brand"><span class="sphere sm" aria-hidden="true" data-sphere></span><span class="brand-name">Agnes</span></div>
     <div class="top-right">
       <button class="status" id="rules-btn" type="button" title="Live plan (what GET /plan returns) and the rules Agnes keeps, stored as data. Click for the rules."><span class="dot dot--ok"></span><b class="num" id="live-cost">…</b><span class="sep">·</span><span id="rules-label">No rules yet</span></button>
       <button class="btn btn--quiet icon-btn" id="theme" type="button" aria-label="Switch light and dark">

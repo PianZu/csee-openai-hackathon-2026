@@ -14,8 +14,26 @@ const eur = (v, sign = false) => {
 const int = (v, sign = false) => (v < 0 ? "−" : sign && v > 0 ? "+" : "") + Math.abs(Math.round(v)).toLocaleString("en-US");
 const secs = (s) => (s == null ? "" : s < 10 ? s.toFixed(1) + " s" : Math.round(s) + " s");
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-// Agnes's mark: a soft pearl sphere, the same in the header, on records and on the home screen.
-const MARK = (size = "") => `<span class="sphere ${size}" aria-hidden="true"></span>`;
+// Agnes's mark: a matte sphere, deep blue at the top, a soft white band and cyan below. It drifts slowly (.sl in
+// app.css). Gradients and the fluid filter are defined once in index.html.
+const SPHERE = `<svg viewBox="0 0 100 100" focusable="false">
+  <circle cx="50" cy="50" r="48" fill="#b4dcf7"/>
+  <g clip-path="url(#sph-clip)">
+    <g class="sl">
+      <rect x="-15" y="-15" width="130" height="130" fill="url(#sph-a)"/>
+      <g filter="url(#sph-fluid)">
+        <ellipse cx="50" cy="10" rx="58" ry="22" fill="#0f58e0" opacity=".8"/>
+        <ellipse cx="96" cy="40" rx="12" ry="30" fill="#1b5fe8" opacity=".75"/>
+        <ellipse cx="50" cy="56" rx="54" ry="6" fill="#f4fbff"/>
+        <ellipse cx="56" cy="67" rx="48" ry="7" fill="#18ccf4" opacity=".9"/>
+        <ellipse cx="28" cy="86" rx="28" ry="10" fill="#e6f3ff" opacity=".85"/>
+        <ellipse cx="80" cy="88" rx="22" ry="10" fill="#7f9ff0" opacity=".7"/>
+      </g>
+    </g>
+  </g>
+  <circle cx="50" cy="50" r="48" fill="url(#sph-shade)"/>
+</svg>`;
+const MARK = (size = "") => `<span class="sphere ${size}" aria-hidden="true">${SPHERE}</span>`;
 
 // Demo prompts: the planner's own words from the example cases.
 const TRIES = [
@@ -256,11 +274,9 @@ function threadItems() {
 }
 
 function hello() {
-  const w = S.workspace;
   return `<div class="hello">
     ${MARK("lg")}
     <h1>What should Agnes keep in mind?</h1>
-    <p>${w.products} products, ${w.suppliers} suppliers, ${esc(w.warehouses.join(" and "))}, ${w.weeks} weeks. Say a rule once, or attach the email or PDF it is in.</p>
   </div>`;
 }
 
@@ -933,6 +949,7 @@ function wire() {
   const menu = $("#samples"), mb = $("#samples-btn");
   mb.addEventListener("click", () => { menu.hidden = !menu.hidden; mb.setAttribute("aria-expanded", String(!menu.hidden)); });
   document.addEventListener("click", (e) => { if (!e.target.closest(".menu")) { menu.hidden = true; mb.setAttribute("aria-expanded", "false"); } });
+  $$("[data-sphere]").forEach((el) => { el.innerHTML = SPHERE; });
   $("#reset").addEventListener("click", reset);
   // The composer floats over the end of the thread (the thread blurs away under it), so the thread reserves its height.
   new ResizeObserver(() => document.body.style.setProperty("--dock-h", $(".dock").offsetHeight + "px")).observe($(".dock"));
