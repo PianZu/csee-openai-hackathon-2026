@@ -38,6 +38,9 @@ The run before the verify step and the cost-gap change scored 99.9 %: ex-16 turn
 above the reference cost. With the approved plan as a second hint, the ex-16 gaps are 0.2–1.5 % (all turns score
 full points or close to it).
 
+A local regression after the data-gap fix (warm model cache) scored 100.0 % again (ex-16: 9.98 of 10), with the
+longest reply at 106 s.
+
 ## Results on the hold-out cases
 
 Run locally with the same model and solver settings, on the original data and on the changed-data copy.
