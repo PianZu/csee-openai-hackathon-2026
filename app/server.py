@@ -31,8 +31,7 @@ from app import insights  # noqa: E402
 from app.agent_trace import RunRecorder  # noqa: E402
 from rules import compile as compile_rules, data_quality, engine, feasibility, registry  # noqa: E402
 
-WEB = ROOT / "app" / "web"
-WEB2 = ROOT / "app" / "web2"  # the second design of the planner UI, at /v2
+WEB = ROOT / "app" / "web"  # the planner UI
 SAMPLES = ROOT / "examples" / "documents"
 CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
                  ".js": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8",
@@ -371,14 +370,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         # The planner UI; the final test uses only the JSON calls below.
-        if self.path == "/":
+        if self.path.split("?")[0] in ("/", "/v2", "/v2/"):  # /v2: the old address of this design, for links and demo scripts
             self.send_file(WEB, "index.html")
         elif self.path.startswith("/web/"):
             self.send_file(WEB, self.path[len("/web/"):].split("?")[0])
-        elif self.path.split("?")[0] in ("/v2", "/v2/"):
-            self.send_file(WEB2, "index.html")
-        elif self.path.startswith("/web2/"):
-            self.send_file(WEB2, self.path[len("/web2/"):].split("?")[0])
         elif self.path == "/chat":
             self.send_file(ROOT / "app", "chat.html")
         elif self.path == "/ui/state":
@@ -435,7 +430,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply({"error": "unknown path"}, 404)
 
     def log_message(self, format: str, *arguments) -> None:
-        if not self.path.startswith(("/ui/state", "/web/", "/web2/")):  # the UI polls; keep the log readable
+        if not self.path.startswith(("/ui/state", "/web/")):  # the UI polls; keep the log readable
             print(f"{self.command} {self.path}", flush=True)
 
 

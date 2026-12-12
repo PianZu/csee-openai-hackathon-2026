@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "agnes-ui",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "set -a; . ./.env; set +a; DB_PATH=/private/tmp/claude-502/s/704999493531/scratchpad/db.sqlite PORT=${PORT:-8011} SOLVE_TIME=20 .venv/bin/python app/server.py"],
+      "port": 8011
+    }
+  ]
+}

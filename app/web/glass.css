@@ -1,0 +1,44 @@
+/* Liquid glass for the planner UI, used with restraint: only what floats over the sky is glass (the composer and the chips on
+   the home screen). The cards stay calm, almost white panes, so the
+   sky and the sphere carry the mood and the text stays easy to read. The full-record sheet is solid, not glass.
+   Optional on purpose: to switch it off, remove the <link rel="stylesheet" href="/web/glass.css"> line from
+   index.html (or delete this file). app.css stays the same. */
+
+.v2 {
+  --glass: rgba(255, 255, 255, .55);
+  --glass-strong: rgba(255, 255, 255, .72);
+  --glass-blur: blur(20px) saturate(180%);
+  --glass-rim: linear-gradient(140deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .25) 30%, rgba(255, 255, 255, .08) 60%, rgba(255, 255, 255, .55));
+  --glass-shine: inset 0 1px 0 rgba(255, 255, 255, .85);
+  --pane: rgba(255, 255, 255, .9);
+}
+[data-theme="dark"] body.v2 {
+  --glass: rgba(18, 21, 28, .5);
+  --glass-strong: rgba(18, 21, 28, .7);
+  --glass-blur: blur(24px) saturate(160%);
+  --glass-rim: linear-gradient(140deg, rgba(190, 215, 255, .38), rgba(255, 255, 255, .06) 30%, rgba(255, 255, 255, .02) 60%, rgba(138, 180, 255, .22));
+  --glass-shine: inset 0 1px 0 rgba(255, 255, 255, .08);
+  --pane: rgba(11, 12, 15, .92);
+}
+
+/* glass: what floats */
+.v2 .composer, .v2 .chip, .v2 .try {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border-color: transparent;
+  position: relative;
+}
+.v2 .composer { background: var(--glass-strong); }
+.v2 .composer { box-shadow: var(--glass-shine), var(--shadow); }
+.v2 .chip, .v2 .try { box-shadow: var(--glass-shine), 0 4px 12px -8px rgba(23, 52, 120, .3); }
+
+/* the rim: a 1px gradient border drawn with a mask, so it follows every corner radius */
+.v2 .composer::before, .v2 .chip::before, .v2 .try::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
+  background: var(--glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* panes: the cards, calm and nearly opaque, with a hairline border and one soft shadow */
+.v2 .rec { background: var(--pane); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }

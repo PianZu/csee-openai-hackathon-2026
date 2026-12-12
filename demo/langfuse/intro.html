@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agnes: what we build</title>
+<!-- The intro diagram of the final Langfuse video (record3.py): it builds up beat by beat with the voice.
+     Aura, orb and font as in the app (app/web2). record3.py calls beat(n) at the matching words. -->
+<style>
+  @font-face { font-family: "Geist"; font-weight: 100 900; src: url("../../app/web/fonts/geist-normal-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Geist Mono"; font-weight: 100 900; src: url("../../app/web/fonts/geist-mono-normal-latin.woff2") format("woff2"); }
+  :root { --ink: #16161a; --ink-2: #56565d; --ink-3: #8e8e96; --paper: #fbfbf8; --line: #e3e5dd;
+    --g1: #bfe6c3; --g2: #e7f1c9; --g3: #cfe9de; --green: #1f8a4c; }
+  html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden; }
+  body { font: 15px/1.45 Geist, system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .aura { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .aura i { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .75; }
+  .aura i:nth-child(1) { width: 52vw; height: 52vw; left: -14vw; top: -22vw; background: var(--g1); }
+  .aura i:nth-child(2) { width: 40vw; height: 40vw; right: -10vw; top: 18vh; background: var(--g2); }
+  .aura i:nth-child(3) { width: 46vw; height: 46vw; left: 28vw; bottom: -30vw; background: var(--g3); }
+
+  .stage { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; }
+  .b { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .6s cubic-bezier(.2,.7,.2,1), filter .5s; }
+  .b.on { opacity: 1; transform: none; }
+  .box { position: absolute; background: rgba(255,255,255,.86); border: 1px solid var(--line); border-radius: 22px;
+    box-shadow: 0 1px 2px rgba(20,40,25,.04), 0 22px 50px -26px rgba(20,50,30,.28); padding: 22px 26px; box-sizing: border-box; }
+  .box h3 { margin: 0 0 12px; font-size: 25px; font-weight: 650; letter-spacing: -.02em; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font-size: 17px; font-weight: 500; padding: 6px 12px; border-radius: 999px; background: #f1f3ec; color: var(--ink-2); }
+
+  #data { left: 80px; top: 120px; width: 360px; }
+  #rules { left: 80px; top: 380px; width: 360px; }
+  .rule { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; background: #f6f7f2; margin-top: 10px; }
+  .rule .ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 13px; font-weight: 700;
+    color: #fff; flex: none; letter-spacing: .02em; }
+  .rule b { display: block; font-size: 16px; font-weight: 600; }
+  .rule span { display: block; font-size: 14.5px; color: var(--ink-2); }
+
+  #agnes { position: absolute; left: 560px; top: 150px; width: 320px; text-align: center; }
+  .orb { width: 128px; height: 128px; border-radius: 50%; display: inline-block;
+    background: radial-gradient(circle at 34% 28%, #f1fff0 0 6%, #8ee59a 22%, #2fae55 52%, #11733a 82%, #0b5129 100%);
+    box-shadow: 0 24px 50px -14px rgba(17,115,58,.55), inset 0 -10px 22px rgba(0,0,0,.18); animation: float 6s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-7px); } }
+  #agnes .name { font-size: 34px; font-weight: 650; letter-spacing: -.03em; margin-top: 12px; }
+  #agnes .sub { font-size: 17px; color: var(--ink-3); }
+
+  #steps { position: absolute; left: 520px; top: 430px; width: 400px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .step { font-size: 19px; font-weight: 600; padding: 12px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--line);
+    box-shadow: 0 10px 24px -18px rgba(20,50,30,.35); white-space: nowrap; }
+  .step.lit { background: #e3f5e6; border-color: #9ad5a8; color: #0f5d32; box-shadow: 0 0 0 5px rgba(31,138,76,.12); }
+  .arr { font-size: 20px; color: var(--ink-3); }
+  .dim { filter: opacity(.32); }
+
+  #plan { left: 1010px; top: 300px; width: 350px; }
+  #plan .rows { font: 14.5px/1.7 "Geist Mono", ui-monospace, monospace; color: var(--ink-2); }
+  #ok { position: absolute; left: 1010px; top: 520px; width: 350px; box-sizing: border-box; padding: 16px 22px; border-radius: 18px;
+    background: #e3f5e6; color: #0f5d32; font-size: 22px; font-weight: 650; display: flex; align-items: center; gap: 12px; }
+  #ok .tick { width: 34px; height: 34px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-size: 20px; }
+
+  svg { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; overflow: visible; pointer-events: none; }
+  svg path { fill: none; stroke: #9aa39b; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600;
+    transition: stroke-dashoffset .8s ease; }
+  svg path.on { stroke-dashoffset: 0; }
+
+  #lf { position: absolute; left: 512px; top: 408px; width: 286px; height: 88px; border: 3px solid #141416; border-radius: 20px;
+    box-sizing: border-box; }
+  #lf .tag { position: absolute; left: 14px; top: -17px; background: #141416; color: #fff; font-size: 17px; font-weight: 650;
+    padding: 3px 12px; border-radius: 8px; letter-spacing: -.01em; }
+  #ds { position: absolute; left: 512px; top: 520px; width: 286px; text-align: center; font-size: 17px; font-weight: 600; color: var(--ink); }
+  #ds span { background: #fff; border: 1px solid var(--line); padding: 8px 14px; border-radius: 12px; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="aura"><i></i><i></i><i></i></div>
+<div class="stage">
+  <svg viewBox="0 0 1440 810">
+    <path id="a1" d="M 440 200 C 500 200, 500 300, 560 320"/>
+    <path id="a2" d="M 440 520 C 500 520, 500 470, 540 455"/>
+    <path id="a3" d="M 920 455 C 960 455, 960 375, 1005 375"/>
+    <path id="a4" d="M 1185 465 L 1185 515"/>
+  </svg>
+
+  <div id="agnes" class="b" data-beat="1"><div class="orb"></div><div class="name">Agnes</div><div class="sub">AI planner for purchasing</div></div>
+
+  <div id="data" class="box b" data-beat="2"><h3>Company data</h3>
+    <div class="chips"><span class="chip">30 products</span><span class="chip">6 suppliers</span><span class="chip">2 warehouses</span><span class="chip">stock</span></div></div>
+
+  <div id="rules" class="box b" data-beat="3"><h3>Rules</h3>
+    <div class="rule b" data-beat="3.1"><span class="ic" style="background:#4b6fd6">EML</span><div><b>Email thread</b><span>“Our plant is closed 25 Jan – 7 Feb”</span></div></div>
+    <div class="rule b" data-beat="3.2"><span class="ic" style="background:#d6453d">PDF</span><div><b>Purchasing policy</b><span>“28 days of stock for pantry”</span></div></div>
+    <div class="rule b" data-beat="3.3"><span class="ic" style="background:#1f8a4c">MSG</span><div><b>A quick message</b><span>“Keep four weeks of stock”</span></div></div>
+  </div>
+
+  <div id="steps">
+    <span class="step b" id="s1" data-beat="4.1">Read</span><span class="arr b" data-beat="4.2">→</span>
+    <span class="step b" id="s2" data-beat="4.2">Rule as data</span><span class="arr b" data-beat="4.3">→</span>
+    <span class="step b" id="s3" data-beat="4.3">Solve</span>
+  </div>
+
+  <div id="plan" class="box b" data-beat="4.4"><h3>Purchase plan</h3>
+    <div class="rows">13 weeks · every product<br>what to order, when, where</div></div>
+  <div id="ok" class="b" data-beat="5"><span class="tick">✓</span>Planner approves</div>
+
+  <div id="lf" class="b" data-beat="7"><span class="tag">Langfuse</span></div>
+  <div id="ds" class="b" data-beat="7.1"><span>every step traced · 17 test cases as a dataset</span></div>
+</div>
+<script>
+  const arrows = { 4: ["a1", "a2"], 4.4: ["a3"], 5: ["a4"] };
+  window.beat = n => {
+    document.querySelectorAll(`[data-beat="${n}"]`).forEach(el => el.classList.add("on"));
+    (arrows[n] || []).forEach(id => document.getElementById(id).classList.add("on"));
+    if (n === 6) {  // every rule read exactly right: the first two steps light up, the rest steps back
+      ["s1", "s2"].forEach(id => document.getElementById(id).classList.add("lit"));
+      ["data", "rules", "plan", "ok", "s3"].forEach(id => document.getElementById(id).classList.add("dim"));
+    }
+    window.__log && __log(n === 6 ? "whoosh" : "pop");
+  };
+</script>
+</body>
+</html>

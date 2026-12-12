@@ -1,0 +1,17 @@
+{
+ "_": "Final cut of the Langfuse video (record3.py, make3.py). One line per sentence or beat; record3.py groups them into scenes.",
+ "i1": "We're building Agnes, an AI planner for purchasing.",
+ "i2": "A company has its data: products, suppliers, stock.",
+ "i3": "And it has rules, which arrive as emails, PDFs or a quick message.",
+ "i4": "Agnes reads a rule, turns it into data, and solves a new purchase plan.",
+ "i5": "A planner approves it before anything goes live.",
+ "b1": "So every rule has to be read exactly right.",
+ "b2": "That's why we trace every step in Langfuse, and run our seventeen test cases as a dataset.",
+ "x1": "One test run was green. Our Langfuse experiment wasn't: two cases failed.",
+ "x2": "The trace showed why. A supplier wrote: closed from January twenty-fifth to February seventh.",
+ "x3": "Our date tool got that right: weeks four and five.",
+ "x4": "Then the model flipped the rule, and blocked every other week instead.",
+ "x5": "Its answer still said weeks four and five, so a planner would have approved.",
+ "x6": "It happened about once in twenty runs. One prompt line fixed it: three of sixty, down to zero, and the score rose from point eight eight to point nine nine.",
+ "end": "Now every change runs the dataset first."
+}

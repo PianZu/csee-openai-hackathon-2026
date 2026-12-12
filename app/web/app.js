@@ -1,6 +1,7 @@
-// Agnes planner UI: a full-screen chat. It talks to the same calls as the final test (POST /message, POST /approve,
-// POST /reset) and reads GET /ui/state, a read-only view of the session. It decides nothing: every answer of Agnes
-// opens a modal with the steps that led to it, what each step read and what it found.
+// Agnes planner UI: a calm home with one question, then a thread of records. Every answer of Agnes is a record with
+// "What happened", the steps that led to it; each step opens on the right with what it read and what it found.
+// It talks to the same calls as the final test (POST /message, POST /approve, POST /reset) and reads GET /ui/state,
+// a read-only view of the session. It decides nothing.
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -13,6 +14,8 @@ const eur = (v, sign = false) => {
 const int = (v, sign = false) => (v < 0 ? "−" : sign && v > 0 ? "+" : "") + Math.abs(Math.round(v)).toLocaleString("en-US");
 const secs = (s) => (s == null ? "" : s < 10 ? s.toFixed(1) + " s" : Math.round(s) + " s");
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+// Agnes's mark: a soft pearl sphere, the same in the header, on records and on the home screen.
+const MARK = (size = "") => `<span class="sphere ${size}" aria-hidden="true"></span>`;
 
 // Demo prompts: the planner's own words from the example cases.
 const TRIES = [
@@ -55,6 +58,7 @@ const ICON = {
   q: I('<path d="M6 6a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2V10"/><circle cx="8" cy="12.5" r=".6" fill="currentColor"/>'),
   stop: I('<circle cx="8" cy="8" r="6"/><path d="m4 12 8-8"/>'),
   cpu: I('<rect x="4" y="4" width="8" height="8" rx="1.5"/><path d="M6 1.5v2.5M10 1.5v2.5M6 12v2.5M10 12v2.5M1.5 6H4M1.5 10H4M12 6h2.5M12 10h2.5"/>'),
+  info: I('<circle cx="8" cy="8" r="6"/><path d="M8 7.2v3.6M8 5.2h.01"/>'),
   steps: I('<circle cx="4" cy="4" r="1.5"/><circle cx="4" cy="12" r="1.5"/><path d="M4 5.5v5M7.5 4h6M7.5 12h6M7.5 8h4"/>'),
 };
 
@@ -109,7 +113,8 @@ function allRules() {
 function render() {
   $("#live-cost").textContent = eur(S.live.summary.cost);
   const n = S.live.rules.length;
-  $("#rules-label").textContent = n ? plural(n, "active rule") : "No rules yet";
+  $("#rules-label").textContent = n ? plural(n, "rule") : "No rules yet";
+  document.body.classList.toggle("home", !S.log.length && !sending && !S.busy);
   renderThread();
   if (modal) renderModal();
   $("#send").disabled = !!sending || S.busy;
@@ -122,28 +127,109 @@ function setHtml(el, html) {
   return true;
 }
 
-// The thread is keyed: a message that did not change keeps its element, so only new messages animate.
+// ---------------------------------------------------------------- morph
+// The page is rendered as HTML strings, but a record must not be rebuilt on every poll: that restarts every
+// animation and makes finished records pop up at once. morph() patches the live DOM towards the new HTML instead.
+// Elements with data-k keep their identity (a step stays the same element from "queued" to "now" to "done", so
+// its colours transition); elements that are really new fade and slide in, one after the other.
+const EASE = "cubic-bezier(.2, .7, .2, 1)";
+const ENTERS = ".tl, .step-list, .rec, .rec-head, .rules";
+const keyOf = (n) => (n.nodeType === 1 ? n.getAttribute("data-k") : null);
+const sameKind = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && keyOf(a) === keyOf(b);
+
+function morph(el, html) {
+  if (el.dataset.html === html) return false;
+  el.dataset.html = html;
+  const t = document.createElement("template");
+  t.innerHTML = html;
+  const entering = [];
+  patchKids(el, t.content, entering);
+  entering.slice(0, 12).forEach((n, i) => {
+    if (n.parentElement?.matches(".rec") && !n.matches(".rec-head")) {
+      // A new block of a record (the answer, its numbers, its buttons) grows open instead of pushing in at once.
+      const h = n.getBoundingClientRect().height;
+      const gap = parseFloat(getComputedStyle(n.parentElement).rowGap) || 0;
+      n.style.overflow = "clip";
+      n.animate([{ height: "0px", marginTop: -gap + "px", opacity: 0 }, { height: h + "px", marginTop: "0px", opacity: 1 }],
+        { duration: 560, easing: EASE, delay: 120 + i * 90, fill: "backwards" })
+        .finished.then(() => { n.style.overflow = ""; }, () => {});
+    } else {
+      n.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+        { duration: 420, easing: EASE, delay: i * 70, fill: "backwards" });
+    }
+  });
+  return true;
+}
+function patchNode(a, b, entering) {
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+  for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  patchKids(a, b, entering);
+}
+function patchKids(a, b, entering) {
+  const keyed = new Map();
+  for (const n of a.childNodes) { const k = keyOf(n); if (k) keyed.set(k, n); }
+  const want = [...b.childNodes];
+  want.forEach((nb, i) => {
+    const k = keyOf(nb);
+    let na = k ? keyed.get(k) : a.childNodes[i];
+    if (na && !sameKind(na, nb)) na = null;
+    if (na) patchNode(na, nb, entering);
+    else {
+      na = document.importNode(nb, true);
+      if (na.nodeType === 1 && a.nodeType === 1 && a.matches(ENTERS)) entering.push(na);
+    }
+    if (a.childNodes[i] !== na) a.insertBefore(na, a.childNodes[i] || null);
+  });
+  while (a.childNodes.length > want.length) a.lastChild.remove();
+}
+
+// Keep the newest message in view while it grows, if the reader is at the bottom.
+function stickToBottom(ms) {
+  const chat = $("#chat");
+  const until = performance.now() + ms;
+  chat.style.scrollBehavior = "auto";
+  const step = () => {
+    chat.scrollTop = chat.scrollHeight;
+    if (performance.now() < until) requestAnimationFrame(step);
+    else chat.style.scrollBehavior = "";
+  };
+  requestAnimationFrame(step);
+}
+
+// The thread is keyed: a message keeps its element for its whole life. "Agnes is working" turns into the answer in
+// place: the steps run through while it works; when it is done they fold away and the answer grows in.
 function renderThread() {
   const thread = $("#thread");
+  const chat = $("#chat");
+  const atBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120;
   const items = threadItems();
-  const keys = new Set(items.map((i) => i.key));
   const existing = new Map($$(":scope > .item", thread).map((el) => [el.dataset.key, el]));
-  existing.forEach((el, key) => { if (!keys.has(key)) el.remove(); });
-  let prev = null, added = false;
+  const used = new Set();
+  let prev = null, changed = false;
   for (const item of items) {
     let el = existing.get(item.key);
+    if (!el && item.alias && existing.has(item.alias) && !used.has(existing.get(item.alias))) {
+      el = existing.get(item.alias);
+      el.dataset.key = item.key;
+    }
     if (!el) {
       el = document.createElement("div");
       el.className = "item fresh";
       el.dataset.key = item.key;
-      added = true;
+      el.innerHTML = item.html;
+      el.dataset.html = item.html;
+      changed = true;
+    } else {
+      if (morph(el, item.html)) changed = true;
     }
-    setHtml(el, item.html);
+    used.add(el);
     const want = prev ? prev.nextSibling : thread.firstChild;
     if (want !== el) thread.insertBefore(el, want);
     prev = el;
   }
-  if (added) requestAnimationFrame(() => { $("#chat").scrollTop = $("#chat").scrollHeight; });
+  existing.forEach((el) => { if (!used.has(el)) el.remove(); });
+  if (changed && atBottom) stickToBottom(900);
 }
 
 function threadItems() {
@@ -152,17 +238,18 @@ function threadItems() {
     if (m.role === "planner" && m.type) {
       items.push({ key: "e" + i, html: `<div class="event"><span class="dot" style="--c:${m.type === "approved" ? "var(--ok)" : "var(--ink-3)"}"></span>${esc(m.text)}${m.type === "approved" ? " · now live" : " · the live plan did not change"}</div>` });
     } else if (m.role === "planner") {
-      items.push({ key: "p" + m.run, html: youMsg(m.text, m.files, m.run) });
+      items.push({ key: "p" + m.run, alias: "sending", html: youMsg(m.text, m.files, m.run) });
     } else {
-      items.push({ key: "a" + m.run, html: agnesMsg(m) });
+      // Same key as the working record of this run: the record turns into the answer instead of being replaced.
+      items.push({ key: "a" + m.run, alias: "a-sending", html: agnesMsg(m) });
     }
   }
   const run = S.busy ? S.run : null;
   if (sending && !run) {
     items.push({ key: "sending", html: youMsg(sending.text, sending.files.map((f) => f.name)) });
-    items.push({ key: "w-sending", html: workingMsg(null) });
-  } else if (run) {
-    items.push({ key: "w" + run.id, html: workingMsg(run) });
+    items.push({ key: "a-sending", html: workingMsg(null) });
+  } else if (run && !replyOf(run.id)) {
+    items.push({ key: "a" + run.id, alias: "a-sending", html: workingMsg(run) });
   }
   if (!items.length) items.push({ key: "hello", html: hello() });
   return items;
@@ -170,14 +257,15 @@ function threadItems() {
 
 function hello() {
   const w = S.workspace;
-  const start = new Date(w.planning_start + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   return `<div class="hello">
-    <div class="brand-mark" style="width:44px;height:44px;border-radius:12px;font-size:22px">A</div>
+    ${MARK("lg")}
     <h1>What should Agnes keep in mind?</h1>
-    <p>Tell Agnes a business rule the way you would tell a colleague, or attach the email, PDF or CSV it is in. Agnes shows you every step it takes, and nothing goes live before you approve.</p>
-    <p class="muted" style="font-size:13px;max-width:none">${w.products} products · ${w.suppliers} suppliers · ${esc(w.warehouses.join(" and "))} · ${w.weeks} weeks from ${start}</p>
-    <div class="tries">${TRIES.map((t, i) => `<button class="try" type="button" data-try="${i}"><span class="kind">${t.files ? ICON.doc.replace("<svg", '<svg width="12" height="12"') : ""}${t.kind}${t.files ? " · " + esc(t.files[0]) : ""}</span><span class="say">${esc(t.say)}</span></button>`).join("")}</div>
+    <p>${w.products} products, ${w.suppliers} suppliers, ${esc(w.warehouses.join(" and "))}, ${w.weeks} weeks. Say a rule once, or attach the email or PDF it is in.</p>
   </div>`;
+}
+
+function triesHtml() {
+  return TRIES.map((t, i) => `<button class="try" type="button" data-try="${i}">${t.files ? ICON.doc : ""}${esc(t.kind)}</button>`).join("");
 }
 
 function fileChip(name, run, removable) {
@@ -190,42 +278,77 @@ function youMsg(text, names, run) {
   return `<div class="msg msg--you">${f ? `<div class="files">${f}</div>` : ""}${text ? `<div class="bubble">${esc(text)}</div>` : ""}</div>`;
 }
 
+const clock = (t) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+// The steps fold: open while Agnes works, folded under "What happened" once the answer is there.
+const openRuns = new Set();
+const openTexts = new Set();  // answers shown in full after "Show more"
+function timeline(run, steps, open = true) {
+  return `<div class="tl-wrap${open ? " open" : ""}" data-k="tlwrap"${open ? "" : " inert"}><div class="tl-in"><ol class="tl" data-k="tl">${steps.map((s) => `<li class="step ${s.state}${s.final ? " final" : ""}" data-k="${s.key}">
+    <button class="tl-row" type="button" ${run && s.detail ? `data-open-run="${run.id}" data-at="${s.key}"` : "disabled"}>
+      <span class="ic">${s.icon}</span>
+      <span class="tl-main"><span class="tl-name">${esc(s.name)}${s.detail ? '<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>' : ""}</span>
+        <span class="tl-res">${esc(s.res || "")}</span></span>
+      <span class="tl-time">${s.state === "now" && !s.final ? '<span class="loadbar"></span>' : s.time ? secs(s.time) : ""}</span>
+    </button></li>`).join("")}</ol></div></div>`;
+}
+
 function agnesMsg(m) {
   const outcome = outcomeOf(m.run);
   const run = S.runs[m.run];
   const p = S.proposals[m.run];
-  const steps = run ? runSteps(run, outcome).filter((s) => !s.final).length : 0;
-  let body;
+  const k = KIND[outcome] || KIND[m.type] || KIND.proposal;
+  const steps = run ? runSteps(run, outcome) : [];
+  const count = steps.filter((s) => !s.final).length;
+  // Lean card: the answer (short, "Show more" for the rest), one line of numbers while it waits for approval, the
+  // rules as data, and the buttons. The pill already says the outcome, so no box repeats it.
+  let body = "";
   if (m.type === "proposal" && p) {
-    body = `<p class="agnes-text">${esc(m.text.split("\n\n")[0].replace(/^I understood: /, ""))}</p>${proposalCard(p, outcome)}`;
+    const c = p.compare;
+    const pct = c.cost_before ? (c.cost_delta / c.cost_before) * 100 : 0;
+    const rules = [...p.new, ...p.removed];
+    const text = m.text.split("\n\n")[0].replace(/^I understood: /, "");
+    const long = text.length > 170;
+    const more = openTexts.has(String(m.run));
+    body = `<div class="answer" data-k="text"><p class="agnes-text${long && !more ? " clamp" : ""}">${esc(text)}</p>${long ? `<button class="more" type="button" data-more="${m.run}">${more ? "Show less" : "Show more"}</button>` : ""}</div>
+      ${outcome === "proposal" ? `<div class="sum" data-k="sum"><b>${eur(c.cost_delta, true)}</b>
+        <span>${Math.abs(pct) < 0.05 ? "no change" : `${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)} %`} · ${eur(c.cost_before)} → ${eur(c.cost_after)}</span>
+        <span>${int(c.lines.after)} order lines, was ${int(c.lines.before)}</span></div>` : ""}
+      <ul class="rules" data-k="rules">${rules.map((r) => `<li><button type="button" data-rule="${esc(r.id)}"><span class="rid">${esc(r.id)}</span><span>${esc(r.description)}</span>${p.removed.includes(r) ? '<span class="pill pill--err">Removed</span>' : `<span class="rtype">${TYPE_NAMES[r.type] || esc(r.type)}</span>`}</button></li>`).join("")}</ul>`;
   } else {
-    const k = KIND[m.type] || KIND.proposal;
-    body = `<div><span class="pill ${k.pill}">${k.label}</span></div><p class="agnes-text">${esc(m.text)}</p>`;
+    body = `<p class="agnes-text" data-k="text">${esc(m.text)}</p>`;
   }
-  const link = run ? `<button class="steps-link" type="button" data-open-run="${m.run}">${ICON.steps}How Agnes got there · ${plural(steps, "step")} · ${secs(m.seconds)}</button>` : "";
-  return `<div class="msg msg--agnes"><div class="avatar">A</div><div class="agnes-body">${body}${link}</div></div>`;
+  const info = {
+    question: "Agnes asks instead of guessing. The live plan did not change.",
+    data_gap: "Agnes reports what the data lacks. The live plan did not change.",
+    decline: "No plan can keep this rule. The live plan did not change.",
+  }[outcome] || "";
+  const actions = outcome === "proposal" ? `<div class="rec-actions" data-k="actions"><button class="btn btn--primary" type="button" data-action="approve">Approve and go live</button><button class="btn" type="button" data-action="discard">Discard</button><span class="hold">Live plan stays at ${eur(S.live.summary.cost)} until you approve</span></div>` : "";
+  return `<article class="rec rec--${outcome}">
+    <header class="rec-head" data-k="head">${MARK("sm")}<b>Agnes</b><span class="pill ${k.pill}">${k.label}</span>
+      <span class="rec-meta">${clock(m.at)}</span></header>
+    ${body}
+    ${info ? `<p class="info" data-k="info">${ICON.info}${info}</p>` : ""}
+    ${run ? `<div class="wh" data-k="wh"><button class="wh-toggle" type="button" data-toggle-run="${m.run}" aria-expanded="${openRuns.has(String(m.run))}">
+        <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+        <span>What happened</span><span class="wh-meta">${plural(count, "step")} · ${secs(m.seconds)}</span></button>
+      <button class="link" type="button" data-open-run="${m.run}">Open the full record<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5"/></svg></button></div>
+    ${timeline(run, steps, openRuns.has(String(m.run)))}` : ""}
+    ${actions}
+  </article>`;
 }
 
-// While Agnes works, its steps pop up live in the chat. Only steps not shown before slide in.
-let liveSeen = { run: null, n: 0 };
+// While Agnes works, its steps come in live: morph() keeps the rows on screen and slides only new ones in.
 function workingMsg(run) {
   const steps = run ? runSteps(run, null) : [];
-  if (liveSeen.run !== run?.id) liveSeen = { run: run?.id, n: 0 };
-  const seen = liveSeen.n;
-  liveSeen.n = Math.max(seen, steps.filter((s) => !s.final).length);
   const done = steps.filter((s) => !s.final).length;
   const rows = steps.length ? steps : [{ key: "x", icon: ICON.think, state: "now", name: "Reading your message", res: "Sending it to Agnes" }];
-  return `<div class="msg msg--agnes"><div class="avatar">A</div><div class="agnes-body">
-    <div class="live card">
-      <div class="live-head"><span class="spin"></span><span class="shimmer">Agnes is working</span>
-        <span class="meta">${run ? `${plural(done, "step")} · ${secs(S.now - run.started)}` : ""}</span>
-        ${run ? `<button class="btn btn--quiet live-open" type="button" data-open-run="${run.id}">Details</button>` : ""}</div>
-      <ol class="live-steps">${rows.map((s, i) => `<li class="step ${s.state}${!s.final && i >= seen ? " enter" : ""}">
-        <button class="live-row" type="button" ${run && s.detail ? `data-open-run="${run.id}" data-at="${s.key}"` : "disabled"}>
-          <span class="ic">${s.icon}</span><span class="step-name">${esc(s.name)}</span><span class="step-res">${esc(s.res || "")}</span>
-          <span class="step-time">${s.state === "now" && !s.final ? '<span class="loadbar"></span>' : s.time ? secs(s.time) : ""}</span>
-        </button></li>`).join("")}</ol>
-    </div></div></div>`;
+  return `<article class="rec rec--working">
+    <header class="rec-head" data-k="head"><span class="spin" aria-hidden="true"></span><b class="shimmer">Agnes is working</b>
+      <span class="rec-meta">${run ? `${plural(done, "step")} · ${secs(S.now - run.started)}` : ""}</span></header>
+    <div class="wh" data-k="wh"><span>What happens</span>${run ? `<button class="link" type="button" data-open-run="${run.id}">Open the full record<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5"/></svg></button>` : ""}</div>
+    ${timeline(run, rows)}
+  </article>`;
 }
 
 function proposalCard(p, outcome) {
@@ -324,8 +447,8 @@ function runSteps(run, outcome) {
     if (final) steps.push({ key: "final", icon: final[0], state: final[1], name: final[2], res: final[3], final: true, detail: () => dFinal(run, outcome, p) });
   } else {
     const have = new Set((run.steps || []).map((s) => s.key));
-    if (!have.has("conflicts")) steps.push({ key: "q1", icon: ICON.shield, state: "queued", name: "Check conflicts and capacity", res: "Next, with numbers", final: true });
-    if (!have.has("solve")) steps.push({ key: "q2", icon: ICON.grid, state: "queued", name: "Solve the whole plan", res: "Next, with CP-SAT", final: true });
+    if (!have.has("conflicts")) steps.push({ key: "sconflicts", icon: ICON.shield, state: "queued", name: "Check conflicts and capacity", res: "Next, with numbers", final: true });
+    if (!have.has("solve")) steps.push({ key: "ssolve", icon: ICON.grid, state: "queued", name: "Solve the whole plan", res: "Next, with CP-SAT", final: true });
   }
   return steps;
 }
@@ -340,7 +463,7 @@ function openModal(next) {
   $("#m-body").innerHTML = "";
   $("#m-body").dataset.kind = "";
   renderModal();
-  $(".modal-head [data-close]").focus();
+  $(".modal-box").focus();  // focus the sheet itself: Tab reaches the close button, and no ring shows on open
 }
 function closeModal() {
   modal = null;
@@ -368,12 +491,9 @@ function renderModal() {
       body.dataset.kind = "run";
       body.className = "modal-body";
       body.innerHTML = `<div class="steps"><ol class="step-list" id="m-steps" role="tablist" aria-orientation="vertical"></ol><div class="sources" id="m-sources"></div></div><div class="detail" id="m-detail" role="tabpanel"></div>`;
-      modal.seen = run.ended ? stepsNow.length : 0;
       modal.detailKey = "";
     }
-    const seen = modal.seen;
-    modal.seen = Math.max(seen, stepsNow.filter((s) => !s.final).length);
-    setHtml($("#m-steps"), stepsNow.map((s, i) => `<li class="step ${s.state}${!s.final && i >= seen ? " enter" : ""}">
+    morph($("#m-steps"), stepsNow.map((s) => `<li class="step ${s.state}${s.final ? " final" : ""}" data-k="${s.key}">
       <button class="step-btn" type="button" role="tab" data-step="${s.key}" aria-selected="${modal.sel === s.key}" ${s.detail ? "" : "disabled"}>
         <span class="ic">${s.icon}</span>
         <span class="step-main"><span class="step-name">${esc(s.name)}</span><span class="step-res">${esc(s.res || "")}</span></span>
@@ -517,7 +637,7 @@ function dResolve(e, p) {
   const issues = S.issues || [];
   if (!live(e)) {
     body.push(sec("Data checks", `${plural(issues.length, "known issue")} in the database`,
-      (e.reply ? "" : notes.length ? notes.map((n) => `<div class="callout callout--warn" style="margin-bottom:8px">${esc(n)}</div>`).join("") : `<div class="callout callout--ok" style="margin-bottom:8px">None of the known data issues affects this rule.</div>`)
+      (e.reply ? "" : notes.length ? notes.map((n) => `<div class="callout callout--warn">${esc(n)}</div>`).join("") : `<div class="callout callout--ok">None of the known data issues affects this rule.</div>`)
       + `<ul class="list">${issues.map((i) => `<li><span class="dot" style="--c:var(--warn)"></span><span>${esc(i.text[0].toUpperCase() + i.text.slice(1))}</span></li>`).join("")}</ul>`));
   }
   if (added.length) body.push(`<details><summary>Stored entries as JSON · what GET /rules returns after approval</summary><pre class="json">${jsonHtml(added)}</pre></details>`);
@@ -530,7 +650,7 @@ function dConflicts(s) {
   return { icon: ICON.shield, tone: bad ? "note" : "done", title: "Checked conflicts and capacity", sub: "rules/feasibility.py · numbers, no model",
     body: `<p class="why">Fast checks with numbers before the solver runs. A minimum stock above a maximum stock for the same product and week means two rules contradict each other, so Agnes asks which one wins. Minimum stocks that add up to more than a warehouse holds make the rule impossible, so Agnes declines it.</p>
       ${kv([["Rules checked", esc((r.checked || []).join(", ") || "–")], ["Result", bad ? `<span class="pill pill--warn">${r.conflict_with?.length ? "Conflict with " + esc(r.conflict_with.join(", ")) : "Impossible"}</span>` : '<span class="pill pill--ok">No conflict</span>'], ["Time", secs((s.ended ?? S.now) - s.started)]])}
-      ${bad ? sec("What it found", "", r.findings.map((f) => `<div class="callout callout--warn">${esc(f)}</div>`).join("")) : ""}` };
+      ${bad ? sec("What it found", "", `<div class="callout callout--warn">${r.findings.length > 1 ? `<ul class="found">${r.findings.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : esc(r.findings[0])}</div>`) : ""}` };
 }
 
 function dSolve(s, p) {
@@ -814,6 +934,8 @@ function wire() {
   mb.addEventListener("click", () => { menu.hidden = !menu.hidden; mb.setAttribute("aria-expanded", String(!menu.hidden)); });
   document.addEventListener("click", (e) => { if (!e.target.closest(".menu")) { menu.hidden = true; mb.setAttribute("aria-expanded", "false"); } });
   $("#reset").addEventListener("click", reset);
+  // The composer floats over the end of the thread (the thread blurs away under it), so the thread reserves its height.
+  new ResizeObserver(() => document.body.style.setProperty("--dock-h", $(".dock").offsetHeight + "px")).observe($(".dock"));
   $("#rules-btn").addEventListener("click", () => openModal({ type: "rules" }));
   $("#theme").addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -833,6 +955,18 @@ function wire() {
     if (tryBtn) return useTry(TRIES[+tryBtn.dataset.try]);
     const step = t.closest("[data-step]");
     if (step && modal?.type === "run") { modal.sel = step.dataset.step; modal.follow = false; return renderModal(); }
+    const more = t.closest("[data-more]");
+    if (more) {
+      const id = more.dataset.more;
+      openTexts.has(id) ? openTexts.delete(id) : openTexts.add(id);
+      return render();
+    }
+    const fold = t.closest("[data-toggle-run]");
+    if (fold) {
+      const id = fold.dataset.toggleRun;
+      openRuns.has(id) ? openRuns.delete(id) : openRuns.add(id);
+      return render();
+    }
     const run = t.closest("[data-open-run]");
     if (run) return openModal({ type: "run", run: +run.dataset.openRun, follow: !run.dataset.at, sel: run.dataset.at });
     const file = t.closest("[data-file][data-run]");
@@ -854,6 +988,7 @@ function wire() {
       if (next) { e.preventDefault(); modal.sel = next; modal.follow = false; renderModal(); $(`[data-step="${next}"]`)?.focus(); }
     }
   });
+  $("#tries").innerHTML = triesHtml();
   api("/ui/samples").then((r) => {
     menu.innerHTML = r.samples.map((n) => `<button type="button" role="menuitem" data-sample="${esc(n)}">${ICON.doc}${esc(n)}<small>${n.split(".").pop().toUpperCase()}</small></button>`).join("");
     $$("[data-sample]", menu).forEach((b) => b.addEventListener("click", async () => {
