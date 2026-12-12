@@ -1,0 +1,94 @@
+{
+ "id": "ho-20",
+ "level": 5,
+ "title": "Monthly supplier cap",
+ "core": false,
+ "turns": [
+  {
+   "say": "Brenkhof Produktion can deliver at most 2,000 units of Oat Drink 1 l per month. Buy the rest from Wiszelka Partners.",
+   "files": [],
+   "expect": [
+    "proposal"
+   ],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": [
+     "R1"
+    ],
+    "reference_cost": 266182.88,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "sum_limit",
+      "checks": [
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": [
+         2
+        ],
+        "products": [
+         10
+        ],
+        "warehouses": null,
+        "weeks": [
+         1,
+         2,
+         3,
+         4
+        ],
+        "op": "<=",
+        "value": 2000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": [
+         2
+        ],
+        "products": [
+         10
+        ],
+        "warehouses": null,
+        "weeks": [
+         5,
+         6,
+         7,
+         8
+        ],
+        "op": "<=",
+        "value": 2000.0,
+        "penalty": null
+       },
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": [
+         2
+        ],
+        "products": [
+         10
+        ],
+        "warehouses": null,
+        "weeks": [
+         9,
+         10,
+         11,
+         12,
+         13
+        ],
+        "op": "<=",
+        "value": 2000.0,
+        "penalty": null
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}

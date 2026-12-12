@@ -8,3 +8,4 @@ plan.json
 .env
 .env.*
 docs
+.key-file
