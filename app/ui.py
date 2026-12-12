@@ -283,12 +283,32 @@ def rule_view(data: dict, stored, program) -> dict:
     }
 
 
+def unchanged_orders_reason(comparison: dict, added: list) -> str | None:
+    """Describe no order changes using the checked comparison, without inferring from cost."""
+    lines = comparison["lines"]
+    if any(lines[key] for key in ("added", "removed", "changed")):
+        return None
+    if len(added) == 1 and added[0].rule.kind == "lost_sales_max":
+        params = added[0].rule.params
+        limit = params.value if params.value is not None else params.units
+        scoped = [product for product in comparison["products"] if product["in_scope"]]
+        if (limit == 0 and not comparison["all_products"] and scoped
+                and len(scoped) == comparison["focus_products"]
+                and all(product["lost_before"] == 0 for product in scoped)):
+            return (
+                "The current plan already has zero lost sales for the products covered by this rule. "
+                "No orders need to change."
+            )
+    return "The current orders already satisfy these rules, so no orders need to change."
+
+
 def proposal_view(session: Session, agent: agent_module.Agent, pending) -> dict:
     data = pending.program.data
     scope = agent._scope_products(pending)  # noqa: SLF001 - the same scope the explanation uses
     with session.lock:
         views = dict(session.rule_views)
     removed = [views.get(stored.id) or rule_view(agent.data, stored, None) for stored in pending.removed]
+    comparison = compare(data, agent.orders, pending.orders, agent.check, pending.check, scope)
     return _jsonable({
         "new": [rule_view(agent.data, stored, pending.program) for stored in pending.added],
         "removed": removed,
@@ -296,7 +316,8 @@ def proposal_view(session: Session, agent: agent_module.Agent, pending) -> dict:
         "notes": pending.notes,
         "solve": {"cost": pending.check["cost"]},
         "explanation": "\n".join(explain.cost_change(agent.check, pending.check)),
-        "compare": compare(data, agent.orders, pending.orders, agent.check, pending.check, scope),
+        "compare": comparison,
+        "unchanged_orders_reason": unchanged_orders_reason(comparison, pending.added),
     })
 
 

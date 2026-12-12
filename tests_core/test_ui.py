@@ -6,12 +6,13 @@ planner log (bonus track A) with short solver times; the tests reuse that propos
 
 import base64
 import dataclasses
+import types
 from pathlib import Path
 
 import pytest
 from fastapi import testclient
 
-from app import config, main
+from app import config, main, ui
 
 MEKORALIS = "rounding-mekoralis-trading-500"
 STALE = {"detail": "The proposal changed; reload."}
@@ -122,3 +123,27 @@ def test_the_judge_approve_with_an_empty_body_still_works(proposed) -> None:
     assert response.status_code == 200 and "orders" in response.json()
     assert [rule["id"] for rule in client.get("/rules").json()["rules"]] == ["R1"]
     assert client.post("/approve", json={}).status_code == 200
+
+
+def test_unchanged_orders_explanation_uses_line_and_loss_facts():
+    rule = types.SimpleNamespace(kind="lost_sales_max", params=types.SimpleNamespace(value=0, units=None))
+    comparison = {
+        "lines": {"added": 0, "removed": 0, "changed": 0},
+        "products": [{"in_scope": True, "lost_before": 0}, {"in_scope": True, "lost_before": 0}],
+        "all_products": False,
+        "focus_products": 2,
+        "cost_delta": 0,
+    }
+    added = [types.SimpleNamespace(rule=rule)]
+    assert "zero lost sales" in ui.unchanged_orders_reason(comparison, added)
+    comparison["lines"]["changed"] = 1
+    assert ui.unchanged_orders_reason(comparison, added) is None
+
+    comparison["lines"]["changed"] = 0
+    comparison["focus_products"] = 3
+    assert ui.unchanged_orders_reason(comparison, added) == (
+        "The current orders already satisfy these rules, so no orders need to change."
+    )
+    comparison["focus_products"] = 2
+    comparison["products"][0]["lost_before"] = 1
+    assert "zero lost sales" not in ui.unchanged_orders_reason(comparison, added)

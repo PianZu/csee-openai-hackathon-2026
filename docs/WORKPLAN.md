@@ -93,6 +93,7 @@ Priorities follow [`spherecast/REQUIREMENTS.md`](spherecast/REQUIREMENTS.md).
 - [ ] **P1 Deliverables**: evaluation (results per level, cost and latency per rule, known failures), one-page decision log, links in the root README. Presentation: see [`DEMO.md`](DEMO.md).
 - [ ] **P2** Full audit of data gaps, cost within 1% of the reference, reworded copies of example cases.
 - [ ] **P3** Bonus track A (switched from B, decision log #14). The pattern finder `app/mining/` and the `/discoveries` endpoints are done; next: the chat panel. See [`DEMO.md`](DEMO.md).
+- [ ] **P3** Bonus track B as well (decision log #15). News judgement, inquiry drafts, reply constraints and the `/signals` endpoints are done (`app/signals/`); next: the chat panel. See [`TRACK_B_API.md`](TRACK_B_API.md).
 - [ ] **Before the code freeze**: merge `implementation-2.0` into `main`. The final test builds the newest commit of the default branch.
 
 ## 6. Open design decisions
