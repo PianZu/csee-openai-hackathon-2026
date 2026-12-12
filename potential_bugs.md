@@ -48,6 +48,8 @@ Audit of `origin/main` (`316d3f8`) against the Spherecast challenge rubric (`doc
 - **Fix:** Maintain an approval counter on `Agent` (reset in `reset()`) and stamp `approved_turn` on newly added rules inside `approve()`.
 
 ### 8. Bonus Track B is not wired into the Web UI
+
+Addressed on `feat/track-b-ui`: the header button "News and replies" opens a panel with the news assessments, inquiry drafts, supplier replies and their constraints. Propose and Reject call the `/signals` endpoints; the proposal appears in the chat with the usual Approve.
 - **Where:** `app/web/app.js`, `app/main.py` (lines 214–274)
 - **What happens:** Track B endpoints (`/signals/news`, `/signals/news/{id}/assess`, `/signals/replies`, `/signals/replies/{id}/read`, `/signals/candidates/{id}/propose|reject`) are implemented and tested on the backend, but `app/web/app.js` only integrates Track A (`/discoveries`).
 - **Fix:** Add a lightweight Signals panel/tab in `app/web/` if Track B will be shown in the live UI demo.

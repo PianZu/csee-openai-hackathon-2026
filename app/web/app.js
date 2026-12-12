@@ -59,6 +59,7 @@ const PART_NAMES = {
   remaining_stock_value: "Value of stock left at the end", penalties: "Rule penalties",
 };
 const LOG_SOURCE = "planner log: ";
+const REPLY_SOURCE = "supplier reply: ";  // app/agent.py REPLY_SOURCE
 const KIND = {
   proposal: { label: "Proposal", pill: "pill--accent" },
   question: { label: "Question", pill: "pill--warn" },
@@ -87,9 +88,19 @@ const ICON = {
   steps: I('<circle cx="4" cy="4" r="1.5"/><circle cx="4" cy="12" r="1.5"/><path d="M4 5.5v5M7.5 4h6M7.5 12h6M7.5 8h4"/>'),
   check: I('<path d="M3 3.5h10v9H3z"/><path d="m5.5 8 1.8 1.8L10.5 6.5"/>'),
   log: I('<path d="M2.5 13.5h11"/><path d="M4 11V8M7 11V5M10 11V7M13 11V3.5"/>'),
+  news: I('<path d="M3 3.5h8v9H4a1 1 0 0 1-1-1z"/><path d="M11 6h2v5.5a1 1 0 0 1-2 0zM5 6h4M5 8.5h4M5 11h2"/>'),
+  mail: I('<rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="m2.5 4.5 5.5 4 5.5-4"/>'),
+  back: I('<path d="M12.5 8h-9M7 4.5 3.5 8 7 11.5"/>'),
+};
+// Where a call came from, when it was not typed in the chat: a habit from the planner log or a supplier reply.
+const ORIGIN = {
+  finding: { icon: ICON.log, label: "From the planner log", first: "Taking the habit from the planner log" },
+  supplier_reply: { icon: ICON.mail, label: "From a supplier reply", first: "Taking the constraint from the supplier's reply" },
 };
 
-let S = null;          // last /ui/state
+let S = null;          // the state on screen: the last /ui/state, or an earlier chat kept in the browser
+let LIVE = null;       // the last /ui/state
+let VIEW = null;       // id of the earlier chat on screen, null for the current one
 let sending = null;    // text of a POST /message in flight
 let files = [];        // attachments for the next message: {name, content_base64, size}
 let modal = null;      // {type: "run", run, sel, follow, seen} | {type: "file", run, name} | {type: "rules"} | {type: "rule", id}
@@ -105,7 +116,8 @@ async function api(path, body) {
 }
 async function refresh() {
   try {
-    S = await api("/ui/state");
+    LIVE = await api("/ui/state");
+    if (!VIEW) S = LIVE;  // an earlier chat stays on screen until you go back
     render();
   } catch (error) {
     console.error(error);
@@ -134,6 +146,7 @@ function runOfRule(id) {
 }
 function sourceText(r) {
   if (r.source?.startsWith(LOG_SOURCE)) return "From the planner log";
+  if (r.source?.startsWith(REPLY_SOURCE)) return "From a supplier reply";
   if (r.source === "file") return "From an attached file";
   return "From a message";
 }
@@ -144,17 +157,26 @@ function allRules() {
 
 // ---------------------------------------------------------------- render
 function render() {
-  $("#live-cost").textContent = S.ready ? eur(S.live.summary.cost) : "Starting…";
   const n = S.live.rules.length;
-  $("#rules-label").textContent = n ? plural(n, "rule") : "No rules yet";
-  const d = S.discoveries;
+  $("#rules-label").textContent = `What Agnes keeps in mind: ${n ? plural(n, "rule") : "no rules yet"}`;
+  $("#rules-count").textContent = String(n);
+  $("#rules-count").hidden = !n;
+  // the memory menu next to the paper clip: the active rules, each opens its entry
+  $("#memory-menu").innerHTML = `<p class="menu-head">What Agnes keeps in mind</p>` + (n
+    ? S.live.rules.map((r) => `<button type="button" role="menuitem" data-rule="${esc(r.id)}"><span class="pill">${esc(r.id)}</span><span class="mem-text">${esc(r.description)}</span></button>`).join("")
+    : `<p class="menu-empty">No rules</p>`);
+  const d = LIVE.discoveries;
   $("#habits-btn").hidden = !d?.available;
   if (d?.available) {
     const open = d.discoveries.filter((x) => x.status === "new" && x.affects_plan).length;
-    $("#habits-label").textContent = `${plural(d.discoveries.length, "habit")} in the log`;
-    $("#habits-btn").classList.toggle("has-new", open > 0);
+    $("#habits-label").textContent = `Habits from the planner log${open ? `, ${open} new` : ""}`;
+    badge("habits", open);
   }
+  renderSignalsButton();
+  if (S.ready && !SIG.loaded && !SIG.loading && !S.busy && !sending) loadSignals();
   document.body.classList.toggle("home", !S.log.length && !sending && !S.busy);
+  document.body.classList.toggle("viewing", !!VIEW);
+  renderSide();
   renderThread();
   if (modal) renderModal();
   $("#send").disabled = !!sending || S.busy;
@@ -278,7 +300,7 @@ function threadItems() {
     if (m.role === "planner" && m.type) {
       items.push({ key: "e" + i, html: `<div class="event"><span class="dot" style="--c:${m.type === "approved" ? "var(--ok)" : "var(--ink-3)"}"></span>${esc(m.text)}${m.type === "approved" ? " · now live" : " · the live plan did not change"}</div>` });
     } else if (m.role === "planner") {
-      items.push({ key: "p" + m.run, alias: "sending", html: youMsg(m.text, m.files, m.run, m.kind === "finding") });
+      items.push({ key: "p" + m.run, alias: "sending", html: youMsg(m.text, m.files, m.run, m.kind) });
     } else {
       // Same key as the working record of this run: the record turns into the answer instead of being replaced.
       items.push({ key: "a" + m.run, alias: "a-sending", html: agnesMsg(m) });
@@ -286,7 +308,7 @@ function threadItems() {
   }
   const run = S.busy ? S.run : null;
   if (sending && !run) {
-    items.push({ key: "sending", html: youMsg(sending.text, sending.files.map((f) => f.name), null, sending.habit) });
+    items.push({ key: "sending", html: youMsg(sending.text, sending.files.map((f) => f.name), null, sending.origin) });
     items.push({ key: "a-sending", html: workingMsg(null) });
   } else if (run && !replyOf(run.id)) {
     items.push({ key: "a" + run.id, alias: "a-sending", html: workingMsg(run) });
@@ -304,7 +326,8 @@ function hello() {
 
 function triesHtml() {
   return TRIES.map((t, i) => `<button class="try" type="button" data-try="${i}">${t.files ? ICON.doc : ""}${esc(t.kind)}</button>`).join("")
-    + `<button class="try" type="button" data-open-habits>${ICON.log}Habits from the planner log</button>`;
+    + `<button class="try" type="button" data-open-habits>${ICON.log}Habits from the planner log</button>`
+    + `<button class="try" type="button" data-open-signals>${ICON.news}News and supplier replies</button>`;
 }
 
 function fileChip(name, run, removable) {
@@ -312,9 +335,10 @@ function fileChip(name, run, removable) {
   return `<span class="file-chip" ${attrs} ${run ? 'role="button" tabindex="0"' : ""}>${ICON.doc}${esc(name)}${removable != null ? `<button type="button" class="x" data-rm="${removable}" aria-label="Remove ${esc(name)}">×</button>` : ""}</span>`;
 }
 
-function youMsg(text, names, run, habit) {
+function youMsg(text, names, run, kind) {
   const f = (names || []).map((n) => fileChip(n, run)).join("");
-  const from = habit ? `<div class="from-log">${ICON.log}From the planner log</div>` : "";
+  const o = ORIGIN[kind];
+  const from = o ? `<div class="from-log">${o.icon}${o.label}</div>` : "";
   return `<div class="msg msg--you">${from}${f ? `<div class="files">${f}</div>` : ""}${text ? `<div class="bubble">${esc(text)}</div>` : ""}</div>`;
 }
 
@@ -331,6 +355,16 @@ function timeline(run, steps, open = true) {
         <span class="tl-res">${esc(s.res || "")}</span></span>
       <span class="tl-time">${s.state === "now" && !s.final ? '<span class="loadbar"></span>' : s.time ? secs(s.time) : ""}</span>
     </button></li>`).join("")}</ol></div></div>`;
+}
+
+// The cost of a proposal at a glance: the change in big, its share as a small chip, the new plan cost below.
+// Order lines and the cost parts are in the full record.
+function costSum(c, pct) {
+  const flat = Math.abs(pct) < 0.05;
+  const tone = flat ? "" : pct > 0 ? " up" : " down";
+  return `<div class="sum" data-k="sum">
+    <div class="sum-top"><b>${eur(c.cost_delta, true)}</b><span class="sum-pct${tone}">${flat ? "No change" : `${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)} %`}</span></div>
+    <span class="sum-sub">Plan cost ${eur(c.cost_after)}</span></div>`;
 }
 
 function agnesMsg(m) {
@@ -354,9 +388,7 @@ function agnesMsg(m) {
     const long = text.length > 170;
     const more = openTexts.has(String(m.run));
     body = `<div class="answer" data-k="text"><p class="agnes-text${long && !more ? " clamp" : ""}">${esc(text)}</p>${long ? `<button class="more" type="button" data-more="${m.run}">${more ? "Show less" : "Show more"}</button>` : ""}</div>
-      ${outcome === "proposal" ? `<div class="sum" data-k="sum"><b>${eur(c.cost_delta, true)}</b>
-        <span>${Math.abs(pct) < 0.05 ? "no change" : `${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)} %`} · ${eur(c.cost_before)} → ${eur(c.cost_after)}</span>
-        <span>${int(c.lines.after)} order lines, was ${int(c.lines.before)}</span></div>` : ""}
+      ${outcome === "proposal" ? costSum(c, pct) : ""}
       <ul class="rules" data-k="rules">${rules.map((r) => `<li><button type="button" data-rule="${esc(r.id)}"><span class="rid">${esc(r.id)}</span><span>${esc(r.description)}</span>${p.removed.includes(r) ? '<span class="pill pill--err">Removed</span>' : `<span class="rtype">${TYPE_NAMES[r.type] || esc(r.type)}</span>`}</button></li>`).join("")}</ul>`;
   } else {
     body = `<p class="agnes-text" data-k="text">${esc(m.text)}</p>`;
@@ -385,7 +417,8 @@ function agnesMsg(m) {
 function workingMsg(run) {
   const steps = run ? runSteps(run, null) : [];
   const done = steps.filter((s) => !s.final).length;
-  const first = sending?.habit ? { icon: ICON.log, name: "Taking the habit from the planner log" } : { icon: ICON.think, name: "Reading your message" };
+  const o = ORIGIN[sending?.origin];
+  const first = o ? { icon: o.icon, name: o.first } : { icon: ICON.think, name: "Reading your message" };
   const rows = steps.length ? steps : [{ key: "x", ...first, state: "now", res: S.ready ? "Sending it to Agnes" : "Agnes is still solving the basic plan" }];
   return `<article class="rec rec--working">
     <header class="rec-head" data-k="head"><span class="spin" aria-hidden="true"></span><b class="shimmer">Agnes is working</b>
@@ -438,6 +471,10 @@ function runSteps(run, outcome) {
     } else if (s.key === "finding") {
       steps.push({ ...base, icon: ICON.log, state: "done", name: "Took the habit from the planner log",
         res: r.evidence ? `${r.evidence.support} for, ${r.evidence.against} against` : "", time: 0, detail: () => dFinding(s) });
+    } else if (s.key === "reply") {
+      const c = candidateOf(run.finding);
+      steps.push({ ...base, icon: ICON.mail, state: "done", name: "Took the constraint from the supplier's reply",
+        res: c?.supplier || "No model: the rule entries come from the read reply", time: 0, detail: () => dReplyStep(s, run) });
     } else if (s.key === "understand") {
       const k = (r.rules || []).length + (r.remove || []).length;
       const name = live ? "Reading your message" : r.error ? "Model call failed" : "Read the rule";
@@ -553,8 +590,15 @@ function renderModal() {
     const d = dHabits();
     $("#m-title").textContent = d.title;
     $("#m-sub").textContent = d.sub;
-    const open = $("details.oneoffs", body)?.open;
-    if (setHtml(body, d.body) && open) $("details.oneoffs", body).open = true;
+    keepOpen(body, d.body);
+  } else if (modal.type === "signals") {
+    box.classList.add("small");
+    body.dataset.kind = "signals";
+    body.className = "modal-body single";
+    const d = dSignals();
+    $("#m-title").textContent = d.title;
+    $("#m-sub").textContent = d.sub;
+    keepOpen(body, d.body);
   } else {
     box.classList.add("small");
     if (body.dataset.kind === modal.type + (modal.id || modal.name || "")) return;
@@ -570,6 +614,14 @@ function renderModal() {
     d.mount?.(body);
   }
 }
+
+// Re-render a panel without closing what the planner opened: every <details data-k> keeps its state.
+function keepOpen(body, html) {
+  const open = $$("details[data-k]", body).filter((x) => x.open).map((x) => x.dataset.k);
+  if (setHtml(body, html)) open.forEach((k) => { const x = $(`details[data-k="${CSS.escape(k)}"]`, body); if (x) x.open = true; });
+}
+// A short card shows only what the planner acts on; the rest folds under a summary line.
+const fold = (key, summary, body, cls = "") => `<details class="fold${cls ? " " + cls : ""}" data-k="${esc(key)}"><summary>${summary}</summary><div class="fold-body">${body}</div></details>`;
 
 function showDetail(el, d) {
   if (!d) { el.innerHTML = `<p class="why">Agnes is still working on this step.</p>`; return; }
@@ -801,6 +853,7 @@ function dRule(r) {
     body: `<p style="margin:0;font-size:16px">${esc(r.description)}</p>
       ${r.source_text ? `<p class="quote">“${esc(r.source_text)}”</p>` : ""}
       ${habit ? `<p class="why">Found in the planner log: ${esc(habit.title)} (${habit.evidence.support} for, ${habit.evidence.against} against).</p>` : ""}
+      ${r.source?.startsWith(REPLY_SOURCE) ? `<div class="tags"><button class="btn" type="button" data-open-reply="${esc(r.source.slice(REPLY_SOURCE.length).split("--")[0])}">${ICON.mail.replace("<svg", '<svg width="14" height="14"')} Open the supplier's reply</button></div>` : ""}
       ${run && (run.files || []).length ? `<div class="tags">${run.files.map((f) => `<button class="btn" type="button" data-file="${esc(f)}" data-run="${run.id}">${ICON.doc.replace("<svg", '<svg width="14" height="14"')} Open ${esc(f)}</button>`).join("")}</div>` : ""}
       ${sec("What the solver enforces", "the rule kind and its values", `<p class="why" style="white-space:pre-wrap">${esc(r.text)}</p>`)}
       ${sc ? sec("What it covers in the data", r.checks != null ? plural(r.checks, "check") + " in the final test's terms" : "", kv([["Products", sc.products ? (sc.products.length === sc.all_products ? "all products" : esc(sc.products.slice(0, 10).join(", ")) + (sc.products.length > 10 ? ` <span class="muted">and ${sc.products.length - 10} more</span>` : "")) : '<span class="muted">all</span>'],
@@ -810,7 +863,8 @@ function dRule(r) {
 
 function dRules() {
   const rules = S.live.rules;
-  return { title: rules.length ? plural(rules.length, "active rule") : "No rules yet", sub: "Stored as data · GET /rules returns them",
+  // Agnes's memory, but not a fuzzy one: each rule is a data entry the planner approved, open to read and remove.
+  return { title: "What Agnes keeps in mind", sub: `${rules.length ? plural(rules.length, "rule") : "No rules yet"} · stored as data, nothing learned · GET /rules returns them`,
     body: rules.length ? rules.map((r) => `<button class="box" type="button" data-rule="${esc(r.id)}" style="border:0;text-align:left;cursor:pointer"><div class="box-head"><span class="pill">${esc(r.id)} · ${TYPE_NAMES[r.type] || esc(r.type)}</span><span class="muted" style="font-weight:400">${esc(sourceText(r).toLowerCase())}</span></div>${esc(r.description)}</button>`).join("")
       : `<p class="why">The live plan is the basic plan: the cheapest plan without rules. Tell Agnes a rule in the chat.</p>` };
 }
@@ -928,15 +982,18 @@ function habitCard(h) {
     actions = `${run ? `<button class="btn btn--primary" type="button" data-habit-show="${run.id}">Show the proposal</button>` : ""}
       <button class="btn" type="button" data-habit-reject="${esc(h.id)}" ${busy ? "disabled" : ""}>Reject</button>`;
   } else if (h.status === "active") {
-    actions = `<span class="prop-state"><span class="dot dot--ok"></span>Live as ${active ? `<button type="button" class="linkish" data-rule="${esc(active.id)}">${esc(active.id)}</button>` : "a rule"}. Remove it in the chat (“remove rule ${esc(active?.id || "R1")}”).</span>`;
+    actions = `<span class="prop-state"><span class="dot dot--ok"></span>Live as ${active ? `<button type="button" class="linkish" data-rule="${esc(active.id)}">${esc(active.id)}</button>` : "a rule"}</span>`;
   }
-  return `<article class="habit${h.affects_plan ? "" : " habit--off"}">
-    <header class="habit-head"><h3>${esc(h.title)}</h3><span class="pill ${pill}">${esc(label)}</span></header>
-    <div class="habit-count"><b>${e.support} for, ${e.against} against</b><span>${Math.round(e.share * 100)} % · ${esc((e.years || []).join(", "))}${h.plan_weeks?.length ? ` · plan ${esc(weeksText(h.plan_weeks))}` : ""}</span></div>
-    <p class="why">${esc(e.summary)}</p>
+  const more = `<p class="why">${esc(e.summary)}</p>
     ${comments.length ? `<div class="tags">${comments.map(([c, n]) => `<span class="tag">“${esc(c)}” · ${n}</span>`).join("")}</div>` : ""}
     ${h.note ? `<p class="info">${ICON.info}${esc(h.note)}</p>` : ""}
-    ${h.question ? `<div class="callout callout--warn">${esc(h.question)}${picked ? `<div class="weeks" role="group" aria-label="Weeks to block">${offeredWeeks(h).map((w) => `<label class="wk"><input type="checkbox" data-habit-week="${esc(h.id)}" value="${w}" ${picked.has(w) ? "checked" : ""} ${h.status === "proposed" || h.status === "active" ? "disabled" : ""}><span>W${w}</span></label>`).join("")}</div><small class="muted">Ticked: ${picked.size ? esc(weeksText([...picked].sort((a, b) => a - b))) : "none"}. Propose sends these weeks.</small>` : ""}</div>` : ""}
+    ${h.question ? `<div class="callout callout--warn">${esc(h.question)}</div>` : ""}
+    ${h.status === "active" ? `<p class="info">${ICON.info}Remove it in the chat (“remove rule ${esc(active?.id || "R1")}”).</p>` : ""}`;
+  return `<article class="habit${h.affects_plan ? "" : " habit--off"}">
+    <header class="habit-head"><h3>${esc(h.title)}</h3><span class="pill ${pill}">${esc(label)}</span></header>
+    <div class="habit-count"><b>${e.support} for, ${e.against} against</b><span>${h.plan_weeks?.length ? `plan ${esc(weeksText(h.plan_weeks))}` : "not in this plan"}</span></div>
+    ${picked ? `<div class="weeks" role="group" aria-label="Weeks to block"><span class="wk-label">Block</span>${offeredWeeks(h).map((w) => `<label class="wk"><input type="checkbox" data-habit-week="${esc(h.id)}" value="${w}" ${picked.has(w) ? "checked" : ""} ${h.status === "proposed" || h.status === "active" ? "disabled" : ""}><span>W${w}</span></label>`).join("")}</div>` : ""}
+    ${fold("habit-" + h.id, "Evidence", more)}
     ${actions ? `<div class="habit-actions">${actions}</div>` : ""}
   </article>`;
 }
@@ -948,11 +1005,9 @@ function dHabits() {
       body: `<p class="why">This service has no planner log, so there are no habits to show.</p>` };
   }
   const list = d.discoveries || [];
-  return { title: `Agnes found ${plural(list.length, "habit")} in the planner log`,
-    sub: `${d.explained} of ${d.changed_or_rejected} planner changes follow them · ${int(d.rows)} rows read`,
-    body: `<p class="why">Planners changed or rejected ${d.changed_or_rejected} of Agnes's suggestions in the last two years. Agnes looked for rules behind these changes that nobody wrote down. Nothing here is active: <b>Propose</b> turns a habit into a normal proposal with the usual checks, and it goes live only when you approve it.</p>
-      <div class="habits">${list.map(habitCard).join("")}</div>
-      ${(d.one_offs || []).length ? `<details class="oneoffs"><summary>Not rules · ${plural(d.one_offs.length, "one-off")} Agnes did not turn into a rule</summary>
+  return { title: "Habits from the planner log", sub: "",
+    body: `<div class="habits">${list.map(habitCard).join("")}</div>
+      ${(d.one_offs || []).length ? `<details class="oneoffs" data-k="oneoffs"><summary>Not rules · ${plural(d.one_offs.length, "one-off")} Agnes did not turn into a rule</summary>
         <ul class="list">${d.one_offs.map((o) => `<li><span class="dot" style="--c:var(--ink-3)"></span><span><b>“${esc(o.label)}”</b> · ${plural(o.rows.length, "row")}<br><span class="muted">${esc(o.reason)}</span></span></li>`).join("")}</ul></details>` : ""}` };
 }
 
@@ -961,7 +1016,7 @@ async function proposeHabit(id) {
   if (!h || sending || S.busy) return;
   const weeks = asksWeeks(h) ? [...chosenWeeks(h)].sort((a, b) => a - b) : null;
   closeModal();
-  sending = { text: `Propose the habit from the planner log: ${h.title}${weeks ? ` (weeks ${weeks.join(", ")})` : ""}`, files: [], habit: true };
+  sending = { text: `Propose the habit from the planner log: ${h.title}${weeks ? ` (weeks ${weeks.join(", ")})` : ""}`, files: [], origin: "finding" };
   render();
   poll(true);
   setTimeout(refresh, 200);
@@ -983,6 +1038,309 @@ async function rejectHabit(id) {
     toast(reply.text, reply.type === "rejected" ? "var(--ink-3)" : "var(--warn)");
   } catch (error) {
     toast("The habit could not be rejected: " + error.message, "var(--err)");
+  }
+}
+
+// ---------------------------------------------------------------- news and supplier replies (bonus track B)
+// Agnes reads news items (bonus/b_external_signal/), says which hit the purchase plan, drafts inquiries to suppliers
+// and reads their prepared replies. Reading changes nothing, and drafts are never sent: there is no send call. A
+// constraint from a reply is never active by itself: "Propose" makes it an ordinary proposal, which goes live only with
+// the usual Approve (POST /approve). Calls: GET /signals/news, POST /signals/news/{id}/assess, GET /signals/replies,
+// POST /signals/replies/{id}/read, POST /signals/candidates/{id}/propose and /reject (docs/TRACK_B_API.md).
+// These calls take the agent's lock, so they wait while a message is solved. The panel loads them on demand, never
+// on the poll.
+const SIG = { loaded: false, loading: false, again: false, news: [], replies: [], view: "news", working: new Set() };
+const RELEVANCE = {
+  affects_plan: ["Risk for the plan", "pill--err"], watch: ["Watch", "pill--warn"], not_relevant: ["Not relevant", ""],
+};
+const ROLE = {
+  hit: "Hit by the news", current: "Sells us these products", new_source: "Could offer them", hit_check: "Asked whether it is affected",
+};
+const CAND_STATUS = {
+  new: ["New", "pill--accent"], proposed: ["Waiting for your approval", "pill--warn"], active: ["Active", "pill--ok"],
+  rejected: ["Rejected", ""], question: ["Agnes asks", "pill--warn"], nothing_to_do: ["No rule", ""],
+};
+const STATEMENT = { no_change: "No change", not_relevant: "Not relevant for the plan" };
+
+async function loadSignals() {
+  if (SIG.loading) { SIG.again = true; return; }
+  SIG.loading = true;
+  try {
+    const [n, r] = await Promise.all([api("/signals/news"), api("/signals/replies")]);
+    SIG.news = n.news || [];
+    SIG.replies = r.replies || [];
+    SIG.loaded = true;
+  } catch (error) {
+    console.error(error);
+  } finally {
+    SIG.loading = false;
+    renderSignalsButton();
+    if (modal?.type === "signals") renderModal();
+    if (SIG.again) { SIG.again = false; loadSignals(); }
+  }
+}
+
+function renderSignalsButton() {
+  const risks = SIG.news.filter((n) => n.assessment?.relevance === "affects_plan").length;
+  const open = SIG.replies.flatMap((r) => r.candidates || []).filter((c) => c.status === "new").length;
+  $("#signals-label").textContent = `News and supplier replies${risks + open ? `, ${risks + open} to look at` : ""}`;
+  badge("signals", risks + open);
+}
+
+// The header shows icons only. A red count on the icon says how much waits for the planner: new habits that touch
+// the plan, or news risks and new constraints from supplier replies.
+function badge(name, count) {
+  const el = $(`#${name}-badge`);
+  el.hidden = !count;
+  el.textContent = count > 9 ? "9+" : String(count || "");
+  $(`#${name}-btn`).classList.toggle("has-new", count > 0);
+}
+
+const replyIdOf = (supplier) => "reply_" + String(supplier || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+const replyById = (id) => SIG.replies.find((r) => r.id === id);
+// The supplier of a reply: known once read; before that, the supplier whose name gives the reply id.
+const replySupplier = (r) => r.supplier || Object.values(S.workspace.names.suppliers || {}).find((n) => replyIdOf(n) === r.id) || r.from;
+function candidateOf(id) {
+  for (const r of SIG.replies) for (const c of r.candidates || []) if (c.id === id) return { ...c, supplier: c.supplier || r.supplier, reply: r.id };
+  return null;
+}
+
+// Mark each quote in the text, so the planner sees where a judgement or a rule comes from. Spaces and line breaks may
+// differ; a quote shortened with "..." is matched piece by piece. A quote that is not found is simply not marked.
+function highlight(text, quotes) {
+  const raw = String(text ?? "");
+  const ranges = [];
+  for (const q of quotes) {
+    for (const piece of String(q || "").split(/\.\.\.|…/)) {
+      const words = piece.trim().split(/\s+/).filter(Boolean);
+      if (words.join(" ").length < 12) continue;
+      const m = new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+")).exec(raw);
+      if (m) ranges.push([m.index, m.index + m[0].length]);
+    }
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  let out = "", at = 0;
+  for (const [s, e] of ranges) {
+    if (s < at) continue;
+    out += esc(raw.slice(at, s)) + `<mark>${esc(raw.slice(s, e))}</mark>`;
+    at = e;
+  }
+  return out + esc(raw.slice(at));
+}
+
+const chips = (items) => (items || []).map((x) => `<span class="tag">${esc(typeof x === "string" ? x : x.name)}</span>`).join("");
+const working = (label) => `<span class="sig-working"><span class="spin" aria-hidden="true"></span>${esc(label)}</span>`;
+
+function dSignals() {
+  const title = "News and supplier replies";
+  const sub = "";
+  if (!SIG.loaded) return { title, sub, body: `<p class="why">${SIG.loading ? "Loading the news and the replies… (this waits while Agnes solves a plan)" : "The news could not be loaded."}</p>` };
+  const view = SIG.view;
+  const tabs = `<div class="seg" role="tablist">
+    <button type="button" role="tab" data-sig-view="news" aria-selected="${view === "news"}">${ICON.news}News · ${SIG.news.length}</button>
+    <button type="button" role="tab" data-sig-view="replies" aria-selected="${view !== "news"}">${ICON.mail}Supplier replies · ${SIG.replies.length}</button></div>`;
+  let body;
+  if (view === "news") body = newsView();
+  else if (view.startsWith("reply:")) body = replyView(replyById(view.slice(6)));
+  else body = repliesView();
+  return { title, sub, body: tabs + body };
+}
+
+function newsView() {
+  const open = SIG.news.filter((n) => !n.assessed).length;
+  const all = SIG.working.has("all");
+  return `${open ?`<div class="habit-actions">${all ? working("Assessing the news one by one…") : `<button class="btn btn--primary" type="button" data-sig-assess-all ${SIG.working.size ? "disabled" : ""}>Assess all ${plural(open, "item")}</button>`}</div>` : ""}
+    <div class="habits">${SIG.news.map(newsCard).join("")}</div>`;
+}
+
+function newsCard(n) {
+  const a = n.assessment;
+  const [label, pill] = a ? RELEVANCE[a.relevance] || [a.relevance, ""] : ["Not assessed", ""];
+  const busy = SIG.working.has("news:" + n.id);
+  let body = "";
+  if (!n.assessed) {
+    body = `<div class="habit-actions">${busy ? working("Agnes reads the item…") : `<button class="btn" type="button" data-sig-assess="${esc(n.id)}" ${SIG.working.has("all") ? "disabled" : ""}>Assess</button>`}</div>`;
+  } else {
+    const corrected = a.model_relevance && a.model_relevance !== a.relevance;
+    const drafts = n.drafts || [];
+    const more = `<p class="why">${esc(a.reason)}</p>
+      ${corrected ? `<p class="info">${ICON.shield}The model said “${esc((RELEVANCE[a.model_relevance] || [a.model_relevance])[0])}”, code changed it to “${esc(label)}”.</p>` : ""}
+      ${(a.notes || []).map((x) => `<div class="callout callout--warn">${esc(x)}</div>`).join("")}
+      ${(a.suppliers || []).length || (a.alternatives || []).length || (a.products || []).length ? `<dl class="kv">
+        ${(a.suppliers || []).length ? `<dt>Hit</dt><dd class="tags">${chips(a.suppliers)}</dd>` : ""}
+        ${(a.alternatives || []).length ? `<dt>May help</dt><dd class="tags">${chips(a.alternatives)}</dd>` : ""}
+        ${(a.products || []).length ? `<dt>Products</dt><dd class="tags">${chips(a.products)}</dd>` : ""}</dl>` : ""}
+      ${fold("text-" + n.id, "The news item", `<pre class="text-view">${highlight(n.text, [a.quote])}</pre>`)}`;
+    body = `${drafts.length ? fold("drafts-" + n.id, `${ICON.mail}<span>${plural(drafts.length, "inquiry draft")} to suppliers</span><span class="draft-badge">Not sent</span>`, `<div class="drafts">${drafts.map(draftCard).join("")}</div>`, "fold--cta") : ""}
+      ${fold("news-" + n.id, "Evidence", more)}`;
+  }
+  return `<article class="habit${a && a.relevance === "not_relevant" ? " habit--off" : ""}">
+    <header class="habit-head"><h3>${esc(n.title)}</h3><span class="pill ${pill}">${esc(label)}</span></header>
+    ${body}
+  </article>`;
+}
+
+function draftCard(d) {
+  const rid = replyIdOf(d.supplier);
+  const reply = replyById(rid);
+  return `<div class="draft">
+    <div class="draft-head"><span class="draft-who"><b>${esc(d.supplier)}</b> <span class="muted">${esc(ROLE[d.role] || d.role)}</span></span>
+      ${reply ? `<button class="btn btn--quiet" type="button" data-open-reply="${esc(rid)}">${ICON.mail.replace("<svg", '<svg width="14" height="14"')} Reply</button>` : `<span class="muted">No reply yet</span>`}</div>
+    ${fold("draft-" + d.id, "Draft", `<div class="draft-subject"><span class="muted">Subject</span> ${esc(d.subject)}</div><pre class="text-view">${esc(d.text)}</pre>`)}
+  </div>`;
+}
+
+function repliesView() {
+  return `<div class="habits">${SIG.replies.map((r) => {
+      const cands = r.candidates || [];
+      const constraints = cands.filter((c) => c.statement === "constraint");
+      const busy = SIG.working.has("reply:" + r.id);
+      const count = r.read ? (r.useful ? `${plural(constraints.length, "constraint")}${cands.some((c) => c.statement === "unclear") ? " · 1 question" : ""}` : "Nothing useful") : "Not read yet";
+      return `<article class="habit row-card${r.read && !r.useful ? " habit--off" : ""}">
+        <header class="habit-head"><h3>${esc(replySupplier(r))}</h3><span class="pill ${r.read ? (r.useful ? "pill--accent" : "") : ""}">${esc(count)}</span>
+          ${busy ? working("Reading…") : `<button class="btn ${r.read ? "" : "btn--primary"}" type="button" data-open-reply="${esc(r.id)}">${r.read ? "Open" : "Read"}</button>`}</header>
+      </article>`;
+    }).join("")}</div>`;
+}
+
+function replyView(r) {
+  if (!r) return `<p class="why">This reply is not available.</p>`;
+  const back = `<button class="btn btn--quiet sig-back" type="button" data-sig-view="replies">${ICON.back.replace("<svg", '<svg width="14" height="14"')} All replies</button>`;
+  const title = `<h3 class="sig-title">${esc(replySupplier(r))}</h3>`;
+  const mail = (marks) => fold("mail-" + r.id, `The reply · ${esc(r.subject)}`, `<p class="muted" style="margin:0;font-size:var(--text-sm)">${esc(r.from)}</p><pre class="text-view">${marks}</pre>`);
+  if (!r.read) {
+    const busy = SIG.working.has("reply:" + r.id);
+    return `${back}${title}<div class="habit-actions">${busy ? working("Agnes reads the reply…") : `<button class="btn btn--primary" type="button" data-open-reply="${esc(r.id)}">Read the reply</button>`}</div>
+      ${mail(esc(r.text))}`;
+  }
+  const cands = r.candidates || [];
+  const constraints = cands.filter((c) => c.statement === "constraint");
+  const unclear = cands.filter((c) => c.statement === "unclear");
+  const other = cands.filter((c) => c.statement !== "constraint" && c.statement !== "unclear");
+  return `${back}${title}
+    ${r.useful ? "" : `<div class="callout">Nothing useful in this reply.</div>`}
+    ${constraints.length ? `<div class="habits">${constraints.map(candCard).join("")}</div>` : ""}
+    ${unclear.map((c) => `<div class="callout callout--warn">${esc(c.question || c.description)}<br><small class="muted">Answer in the chat, and Agnes proposes the rule.</small></div>`).join("")}
+    ${mail(highlight(r.text, cands.map((c) => c.quote)))}
+    ${other.length ? fold("norule-" + r.id, `No rule · ${plural(other.length, "statement")}`, `<ul class="list">${other.map((c) => `<li><span class="dot" style="--c:var(--ink-3)"></span><span><b>${esc(STATEMENT[c.statement] || c.statement)}</b> · ${esc(c.description)}</span></li>`).join("")}</ul>`) : ""}`;
+}
+
+function candCard(c) {
+  const [label, pill] = CAND_STATUS[c.status] || [c.status, ""];
+  const busy = !!sending || S.busy;
+  const active = S.live.rules.find((r) => r.source === REPLY_SOURCE + c.id);
+  const run = Object.values(S.runs).filter((r) => r.kind === "supplier_reply" && r.finding === c.id).pop();
+  let actions = "";
+  if (c.status === "new" || c.status === "rejected") {
+    actions = `<button class="btn btn--primary" type="button" data-cand-propose="${esc(c.id)}" ${busy ? "disabled" : ""}>Propose</button>
+      ${c.status === "new" ? `<button class="btn" type="button" data-cand-reject="${esc(c.id)}" ${busy ? "disabled" : ""}>Reject</button>` : ""}`;
+  } else if (c.status === "proposed") {
+    actions = `${run ? `<button class="btn btn--primary" type="button" data-habit-show="${run.id}">Show the proposal</button>` : ""}
+      <button class="btn" type="button" data-cand-reject="${esc(c.id)}" ${busy ? "disabled" : ""}>Reject</button>`;
+  } else if (c.status === "active") {
+    actions = `<span class="prop-state"><span class="dot dot--ok"></span>Live as ${active ? `<button type="button" class="linkish" data-rule="${esc(active.id)}">${esc(active.id)}</button>` : "a rule"}</span>`;
+  }
+  const kinds = [...new Set((c.rules || []).map((r) => TYPE_NAMES[r.kind] || r.kind))];
+  const more = `${c.quote ? `<p class="quote">“${esc(c.quote)}”</p>` : ""}
+    ${(c.notes || []).map((x) => `<p class="info">${ICON.info}${esc(x)}</p>`).join("")}
+    ${c.status === "active" ? `<p class="info">${ICON.info}Remove it in the chat (“remove rule ${esc(active?.id || "R1")}”).</p>` : ""}`;
+  return `<article class="habit cand">
+    <header class="habit-head"><h3>${esc(c.description)}</h3><span class="pill ${pill}">${esc(label)}</span></header>
+    ${fold("cand-" + c.id, "Source", more)}
+    ${actions ? `<div class="habit-actions">${actions}${kinds.length ? `<span class="grow"></span>${kinds.map((k) => `<span class="tag">${esc(k)}</span>`).join("")}` : ""}</div>` : ""}
+  </article>`;
+}
+
+function dReplyStep(s, run) {
+  const c = candidateOf(run.finding);
+  const rid = (run.finding || "").split("--")[0];
+  return { icon: ICON.mail, title: "Took the constraint from the supplier's reply", sub: "app/signals/replies.py · read before, no new model call",
+    body: `<p class="why">Agnes read this supplier's reply earlier and split it into statements. Code checked that the quote is in the reply and that a supplier sets rules only for itself. The rule entries go through exactly the same checks as a rule from a message, and nothing is live before you approve.</p>
+      ${s.detail ? `<p class="quote">“${esc(s.detail)}”</p>` : ""}
+      ${c ? kv([["Supplier", esc(c.supplier)], ["Statement", esc(c.description)]]) : ""}
+      ${(c?.rules || []).length ? sec("Rule entries", "data, not code", `<pre class="json">${jsonHtml(c.rules)}</pre>`) : ""}
+      ${rid ? `<div class="tags"><button class="btn" type="button" data-open-reply="${esc(rid)}">${ICON.mail.replace("<svg", '<svg width="14" height="14"')} Open the reply</button></div>` : ""}` };
+}
+
+async function assessNews(id) {
+  const key = "news:" + id;
+  if (SIG.working.has(key)) return;
+  SIG.working.add(key);
+  renderModal();
+  try {
+    const reply = await api(`/signals/news/${encodeURIComponent(id)}/assess`, {});
+    if (reply.type) toast(reply.text, "var(--warn)");
+    else SIG.news = SIG.news.map((n) => (n.id === id ? reply : n));
+  } catch (error) {
+    toast("The news item could not be assessed: " + error.message, "var(--err)");
+  } finally {
+    SIG.working.delete(key);
+    renderSignalsButton();
+    if (modal?.type === "signals") renderModal();
+  }
+}
+
+async function assessAll() {
+  if (SIG.working.size) return;
+  SIG.working.add("all");
+  try {
+    for (const n of SIG.news.filter((x) => !x.assessed)) await assessNews(n.id);
+  } finally {
+    SIG.working.delete("all");
+    await loadSignals();  // the server lists risks first
+  }
+}
+
+async function openReply(id) {
+  SIG.view = "reply:" + id;
+  if (modal?.type !== "signals") openModal({ type: "signals" });
+  else renderModal();
+  const r = replyById(id);
+  if (!r || r.read || SIG.working.has("reply:" + id)) return;
+  const key = "reply:" + id;
+  SIG.working.add(key);
+  renderModal();
+  try {
+    const reply = await api(`/signals/replies/${encodeURIComponent(id)}/read`, {});
+    if (reply.type) toast(reply.text, "var(--warn)");
+    else SIG.replies = SIG.replies.map((x) => (x.id === id ? reply : x));
+  } catch (error) {
+    toast("The reply could not be read: " + error.message, "var(--err)");
+  } finally {
+    SIG.working.delete(key);
+    renderSignalsButton();
+    if (modal?.type === "signals") renderModal();
+  }
+}
+
+async function proposeCandidate(id) {
+  const c = candidateOf(id);
+  if (!c || sending || S.busy) return;
+  closeModal();
+  sending = { text: `Propose from the reply of ${c.supplier}: ${c.description}`, files: [], origin: "supplier_reply" };
+  render();
+  poll(true);
+  setTimeout(refresh, 200);
+  try {
+    await api(`/signals/candidates/${encodeURIComponent(id)}/propose`, {});
+  } catch (error) {
+    toast("The constraint could not be proposed: " + error.message, "var(--err)");
+  } finally {
+    sending = null;
+    await refresh();
+    poll(false);
+    loadSignals();
+  }
+}
+
+async function rejectCandidate(id) {
+  try {
+    const reply = await api(`/signals/candidates/${encodeURIComponent(id)}/reject`, {});
+    await refresh();
+    await loadSignals();
+    toast(reply.text, reply.type === "rejected" ? "var(--ink-3)" : "var(--warn)");
+  } catch (error) {
+    toast("The constraint could not be rejected: " + error.message, "var(--err)");
   }
 }
 
@@ -1036,6 +1394,7 @@ async function approve() {
   await refresh();
   if (modal?.type === "run") { modal.detailKey = ""; renderModal(); }
   toast(`${ids.join(", ") || "The change"} is live. GET /plan returns the approved plan.`);
+  loadSignals();  // candidate statuses and the planned quantities in the drafts follow the live plan
 }
 
 async function discard() {
@@ -1049,15 +1408,19 @@ async function discard() {
   await refresh();
   if (modal?.type === "run") { modal.detailKey = ""; renderModal(); }
   toast("Proposal discarded. The live plan did not change.", "var(--ink-3)");
+  loadSignals();
 }
 
 async function reset() {
-  if (!confirm("Start a new session? All rules are removed and the plan goes back to the basic plan.")) return;
+  if (!confirm("Start a new session? All rules are removed and the plan goes back to the basic plan. This chat stays in the list.")) return;
+  archiveChat();
+  showChat(null);
   await api("/reset", {});
   files = []; renderFiles();
   habitWeeks.clear();
   if (modal) closeModal();
   await refresh();
+  loadSignals();
   toast("New session: no rules, basic plan.");
 }
 
@@ -1102,26 +1465,85 @@ function toast(text, color = "var(--ok)") {
   toastTimer = setTimeout(() => t.classList.remove("show"), 3800);
 }
 
+// ---------------------------------------------------------------- sidebar and earlier chats
+// The service keeps one session and POST /reset wipes it. So the browser keeps each chat before a new session starts
+// and can show it again, read only: its rules are not active any more.
+const CHATS_KEY = "agnes-chats";
+let CHATS = (() => { try { return JSON.parse(localStorage.getItem(CHATS_KEY)) || []; } catch { return []; } })();
+function saveChats() {
+  for (;;) {
+    try { localStorage.setItem(CHATS_KEY, JSON.stringify(CHATS)); return; }
+    catch { if (!CHATS.length) return; CHATS.pop(); }  // full: drop the oldest
+  }
+}
+const chatTitle = (st) => (st.log.find((m) => m.role === "planner" && !m.type)?.text || "New chat").replace(/\s+/g, " ").trim().slice(0, 90);
+function archiveChat() {
+  if (!LIVE?.log.some((m) => m.role === "planner")) return;
+  CHATS.unshift({ id: Date.now(), title: chatTitle(LIVE), at: Date.now(), state: { ...LIVE, busy: false } });
+  CHATS = CHATS.slice(0, 30);
+  saveChats();
+}
+function showChat(id) {
+  const chat = id ? CHATS.find((c) => c.id === id) : null;
+  const next = chat ? chat.id : null;
+  if (next === VIEW) return;
+  VIEW = next;
+  closeMenus();
+  if (modal) closeModal();
+  $("#thread").innerHTML = "";  // another conversation: build it fresh instead of morphing the old one
+  S = chat ? chat.state : LIVE;
+  render();
+  requestAnimationFrame(() => { $("#chat").scrollTop = VIEW ? 0 : $("#chat").scrollHeight; });
+}
+function renderSide() {
+  const current = LIVE?.log.length ? chatTitle(LIVE) : "New chat";
+  const item = (id, title, on, tip) => `<button class="chat-item${on ? " on" : ""}" type="button" data-chat="${id}" title="${esc(tip)}">${esc(title)}</button>`;
+  const html = item("", current, !VIEW, "The current chat")
+    + CHATS.map((c) => item(c.id, c.title, VIEW === c.id, `${c.title}\n${new Date(c.at).toLocaleString()}`)).join("");
+  const list = $("#chat-list");
+  if (list.dataset.html !== html) { list.innerHTML = html; list.dataset.html = html; }
+}
+function setSide(open) {
+  document.body.classList.toggle("side-closed", !open);
+  const t = $("#side-toggle");
+  t.setAttribute("aria-expanded", String(open));
+  t.title = t.ariaLabel = open ? "Collapse the sidebar" : "Open the sidebar";
+  localStorage.setItem("agnes-side", open ? "open" : "closed");
+}
+
+function closeMenus() {
+  $$(".menu-list").forEach((l) => { l.hidden = true; });
+  $$("[data-menu]").forEach((b) => b.setAttribute("aria-expanded", "false"));
+}
+
 function wire() {
   $("#composer").addEventListener("submit", (e) => { e.preventDefault(); send($("#text").value, files); });
   $("#text").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send($("#text").value, files); }
   });
   $("#text").addEventListener("input", autosize);
-  $("#attach").addEventListener("click", () => $("#file-input").click());
+  $("#upload").addEventListener("click", () => { closeMenus(); $("#file-input").click(); });
   $("#file-input").addEventListener("change", async (e) => {
     for (const f of e.target.files) await addFile(f);
     e.target.value = "";
     renderFiles();
   });
-  const menu = $("#samples"), mb = $("#samples-btn");
-  mb.addEventListener("click", () => { menu.hidden = !menu.hidden; mb.setAttribute("aria-expanded", String(!menu.hidden)); });
-  document.addEventListener("click", (e) => { if (!e.target.closest(".menu")) { menu.hidden = true; mb.setAttribute("aria-expanded", "false"); } });
+  // the two composer menus: attach (upload or a sample document) and Agnes's memory (the active rules)
+  const menu = $("#samples");
+  $$("[data-menu]").forEach((b) => b.addEventListener("click", () => {
+    const list = $("#" + b.dataset.menu), open = list.hidden;
+    closeMenus();
+    list.hidden = !open;
+    b.setAttribute("aria-expanded", String(open));
+  }));
+  document.addEventListener("click", (e) => { if (!e.target.closest(".menu") || e.target.closest("[role=menuitem]")) closeMenus(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus(); });
   $$("[data-sphere]").forEach((el) => { el.innerHTML = SPHERE; });
   $("#reset").addEventListener("click", reset);
   // The composer floats over the end of the thread (the thread blurs away under it), so the thread reserves its height.
   new ResizeObserver(() => document.body.style.setProperty("--dock-h", $(".dock").offsetHeight + "px")).observe($(".dock"));
-  $("#rules-btn").addEventListener("click", () => openModal({ type: "rules" }));
+  setSide(localStorage.getItem("agnes-side") !== "closed");
+  $("#side-toggle").addEventListener("click", () => setSide(document.body.classList.contains("side-closed")));
   $("#theme").addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
@@ -1145,7 +1567,21 @@ function wire() {
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    if (t.closest("[data-open-habits]")) return openModal({ type: "habits" });
+    const ch = t.closest("[data-chat]");
+    if (ch) return showChat(ch.dataset.chat ? +ch.dataset.chat : null);
+    if (t.closest("[data-open-habits]")) { showChat(null); return openModal({ type: "habits" }); }
+    if (t.closest("[data-open-signals]")) { showChat(null); SIG.view = "news"; loadSignals(); return openModal({ type: "signals" }); }
+    const sv = t.closest("[data-sig-view]");
+    if (sv) { SIG.view = sv.dataset.sigView; return renderModal(); }
+    const sn = t.closest("[data-sig-assess]");
+    if (sn) return assessNews(sn.dataset.sigAssess);
+    if (t.closest("[data-sig-assess-all]")) return assessAll();
+    const so = t.closest("[data-open-reply]");
+    if (so) return openReply(so.dataset.openReply);
+    const sp = t.closest("[data-cand-propose]");
+    if (sp) return proposeCandidate(sp.dataset.candPropose);
+    const sr = t.closest("[data-cand-reject]");
+    if (sr) return rejectCandidate(sr.dataset.candReject);
     const action = t.closest("[data-action]");
     if (action) return action.dataset.action === "approve" ? approve() : discard();
     const tryBtn = t.closest("[data-try]");
@@ -1200,7 +1636,7 @@ function wire() {
     $$("[data-sample]", menu).forEach((b) => b.addEventListener("click", async () => {
       await addSample(b.dataset.sample);
       renderFiles();
-      menu.hidden = true;
+      closeMenus();
       $("#text").focus();
     }));
   });

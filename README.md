@@ -12,8 +12,8 @@ Our entry for **"Can Your AI Manage a Supply Chain with All Its Rules?"** by Sph
 | `app/` | Agnes service, rule compiler registry and CP-SAT planning model |
 | `tests_core/` | Unit tests (`pytest tests_core`), hold-out cases and the core-selection record |
 | `INTERFACE.md` | The fixed interface of the final test: six HTTP calls, case format, scoring |
-| `app/web/`, `app/ui.py` | Planner UI at `/`, including chat, file uploads, proposal approval and the planner-log panel for Track A |
-| `app/signals/` | Track B workflow for assessing news, drafting inquiries and proposing constraints from supplier replies through the `/signals` API |
+| `app/web/`, `app/ui.py` | Planner UI at `/`, including chat, file uploads, proposal approval, the planner-log panel for Track A and the news and supplier-reply panel for Track B |
+| `app/signals/` | Track B workflow for assessing news, drafting inquiries and proposing constraints from supplier replies through the `/signals` API, shown in the planner UI |
 | `service_skeleton/` | Minimal service from the kit that speaks the interface (no AI yet) |
 | `planner/` | Planning program: basic plan with the CP-SAT solver |
 | `data/db.sqlite` | The dataset (30 products, 6 suppliers, 2 warehouses, 13 weeks) |

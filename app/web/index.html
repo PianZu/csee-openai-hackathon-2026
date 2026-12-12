@@ -28,36 +28,54 @@
     </filter>
   </defs>
 </svg>
+<div class="shell">
+<aside class="side" id="side" aria-label="Sidebar">
+  <div class="side-top">
+    <span class="brand"><span class="sphere sm" aria-hidden="true" data-sphere></span><span class="brand-name side-text">Agnes</span></span>
+    <button class="side-icon" id="side-toggle" type="button" title="Collapse the sidebar" aria-label="Collapse the sidebar" aria-expanded="true">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11"/></svg>
+    </button>
+  </div>
+  <nav class="side-nav">
+    <button class="side-item side-new" id="reset" type="button" title="New session: all rules are removed, this chat is kept in the list"><span class="plus"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg></span><span class="side-text">New session</span></button>
+    <button class="side-item" id="habits-btn" type="button" hidden data-open-habits title="Rules the planners follow but never wrote down, found in the planner log (bonus track A). Nothing here is active before you approve."><svg class="status-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 13.5h11"/><path d="M4 11V8M7 11V5M10 11V7M13 11V3.5"/></svg><span class="side-text" aria-hidden="true">Habits</span><span class="sr-only" id="habits-label">Habits</span><span class="badge" id="habits-badge" hidden></span></button>
+    <button class="side-item" id="signals-btn" type="button" data-open-signals title="News that may hit the plan, inquiry drafts to suppliers and their replies. Nothing here is active before you approve."><svg class="status-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5h8v9H4a1 1 0 0 1-1-1z"/><path d="M11 6h2v5.5a1 1 0 0 1-2 0zM5 6h4M5 8.5h4M5 11h2"/></svg><span class="side-text" aria-hidden="true">News and replies</span><span class="sr-only" id="signals-label">News and replies</span><span class="badge" id="signals-badge" hidden></span></button>
+  </nav>
+  <div class="side-chats">
+    <p class="side-head">Chats</p>
+    <div class="chat-list" id="chat-list"></div>
+  </div>
+  <div class="side-foot">
+    <button class="side-item" id="theme" type="button" title="Switch light and dark" aria-label="Switch light and dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg><span class="side-text" aria-hidden="true">Light and dark</span></button>
+  </div>
+</aside>
 <div class="app">
-  <header class="top">
-    <div class="brand"><span class="sphere sm" aria-hidden="true" data-sphere></span><span class="brand-name">Agnes</span></div>
-    <div class="top-right">
-      <button class="status" id="habits-btn" type="button" hidden data-open-habits title="Rules the planners follow but never wrote down, found in the planner log (bonus track A). Nothing here is active before you approve."><svg class="status-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 13.5h11"/><path d="M4 11V8M7 11V5M10 11V7M13 11V3.5"/></svg><span id="habits-label">Habits</span></button>
-      <button class="status" id="rules-btn" type="button" title="Live plan (what GET /plan returns) and the rules Agnes keeps, stored as data. Click for the rules."><span class="dot dot--ok"></span><b class="num" id="live-cost">…</b><span class="sep">·</span><span id="rules-label">No rules yet</span></button>
-      <button class="btn btn--quiet icon-btn" id="theme" type="button" aria-label="Switch light and dark">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>
-      </button>
-      <button class="btn btn--quiet" id="reset" type="button">New session</button>
-    </div>
-  </header>
 
   <main class="chat" id="chat">
     <div class="thread" id="thread" aria-live="polite"></div>
   </main>
 
   <footer class="dock">
+    <div class="viewing-bar" id="viewing-bar"><span>Earlier chat · read only · its rules are not active</span><button class="btn" type="button" data-chat="">Back to the current chat</button></div>
     <form class="composer" id="composer">
       <div class="composer-files" id="pending-files"></div>
       <label class="sr-only" for="text">Message to Agnes</label>
       <textarea id="text" rows="1" placeholder="Teach Agnes a rule…"></textarea>
       <div class="composer-row">
         <input type="file" id="file-input" multiple hidden>
-        <button type="button" class="btn btn--quiet icon-btn" id="attach" title="Attach files" aria-label="Attach files">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m13.5 7.5-5.4 5.4a3.3 3.3 0 0 1-4.7-4.7l5.6-5.6a2.2 2.2 0 0 1 3.1 3.1l-5.5 5.5a1.1 1.1 0 0 1-1.6-1.6l5-5"/></svg>
-        </button>
         <div class="menu">
-          <button type="button" class="btn btn--quiet" id="samples-btn" aria-haspopup="true" aria-expanded="false">Documents</button>
-          <div class="menu-list" id="samples" role="menu" hidden></div>
+          <button type="button" class="btn btn--quiet icon-btn" id="attach" title="Attach files" aria-label="Attach files" aria-haspopup="true" aria-expanded="false" data-menu="attach-menu">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m13.5 7.5-5.4 5.4a3.3 3.3 0 0 1-4.7-4.7l5.6-5.6a2.2 2.2 0 0 1 3.1 3.1l-5.5 5.5a1.1 1.1 0 0 1-1.6-1.6l5-5"/></svg>
+          </button>
+          <div class="menu-list" id="attach-menu" role="menu" hidden>
+            <button type="button" role="menuitem" id="upload"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10.5V2.5M4.5 6 8 2.5 11.5 6"/><path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"/></svg>Upload from your computer</button>
+            <p class="menu-head">Documents</p>
+            <div class="menu-group" id="samples"></div>
+          </div>
+        </div>
+        <div class="menu">
+          <button type="button" class="status" id="rules-btn" title="What Agnes keeps in mind: the approved rules, stored as data" aria-haspopup="true" aria-expanded="false" data-menu="memory-menu"><svg class="status-ic rules-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><!-- brain from Lucide (ISC license) --><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg><span class="sr-only" id="rules-label">No active rules</span><span class="rules-count" id="rules-count" hidden></span></button>
+          <div class="menu-list memory" id="memory-menu" role="menu" hidden></div>
         </div>
         <span class="grow"></span>
         <button type="submit" class="send" id="send" aria-label="Send">
@@ -68,6 +86,7 @@
     <div class="tries" id="tries"></div>
     <p class="dock-note">Nothing goes live before you approve.</p>
   </footer>
+</div>
 </div>
 
 <div class="modal" id="modal" hidden>
