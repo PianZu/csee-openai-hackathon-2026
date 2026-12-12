@@ -10,7 +10,7 @@ Agnes turns a planner's words into typed rule entries. CP-SAT computes the purch
 4. **Solve and check.** CP-SAT previews the plan with all proposed and active constraints. The starter checker validates the plan and the engine checks additional constraints such as warehouse-wide stock floors. Agnes offers proposals only for plans that pass.
 5. **Approve.** The pending proposal contains the preview plan and proposed rule set. Approval makes them live and returns the explanation from computed cost, order and lost-sales differences. Browser approval and discard include the proposal's `run_id` to catch stale tabs. The judge uses the fixed approval endpoint.
 
-See the [judge interface](../INTERFACE.md), [rule format](RULES.md) and [known limits](EVALUATION.md#known-failures).
+See the [judge interface](../INTERFACE.md), [rule format](RULES.md) and [known limits](EVALUATION.md#4-known-failures).
 
 ## Reproducibility and extension
 
