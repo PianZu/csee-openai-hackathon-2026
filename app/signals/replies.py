@@ -57,9 +57,7 @@ class ReplyReading(pydantic.BaseModel):
 
 def _rule_guide() -> str:
     """The rule kinds and fields, shared with the reading of planner messages."""
-    text = understand.INSTRUCTIONS.replace("{kinds}", understand._kinds_text())  # pylint: disable=protected-access
-    start, end = text.index("# Rule kinds"), text.index("# Active rules and changes")
-    return text[start:end].strip()
+    return understand.rule_guide()
 
 
 INSTRUCTIONS = """You are Agnes, an AI supply chain manager. The company asked a supplier about its deliveries,

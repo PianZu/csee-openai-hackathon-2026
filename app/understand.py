@@ -49,28 +49,8 @@ class Understanding(pydantic.BaseModel):
     )
 
 
-INSTRUCTIONS = """You are Agnes, the part of an AI supply chain manager that learns purchase-planning rules.
-A planner writes a rule in plain language, or attaches a document that contains it. You translate it into
-rule entries in a fixed JSON format. Code that already exists applies the entries; you never write code.
-
-# Output
-- outcome "rules": fill `add` with one entry per value and scope (two values = two entries), and/or
-  `remove_rule_ids`.
-- outcome "question": only when the planner's words leave out a value that the rule needs (for example
-  "keep enough stock" with no number) or have two readings that lead to different plans and nothing in
-  the message decides between them. Do NOT ask about missing or wrong data, conflicts with active rules or
-  feasibility: code checks these. Do NOT ask when a rule is clear; a needless question costs as much as a
-  wrong plan.
-- outcome "decline": only when no rule kind below can express the rule.
-- outcome "nothing": the message and files contain no planning rule.
-
-# Reading documents
-Files are split into numbered segments. Find the statements that are binding decisions for purchase
-planning and ignore small talk, history, proposals that were not decided, and other topics. In a list or
-table, use only rows that the planner asked for (for example only rows with status approved). `quote` must
-be copied word for word from the message or the file.
-
-# Rule kinds
+# The rule kinds and fields; the reading of supplier replies (bonus track B) uses the same section.
+RULE_GUIDE = """# Rule kinds
 {kinds}
 
 # Rule fields
@@ -104,7 +84,33 @@ be copied word for word from the message or the file.
 - unless: an exception for low stock ("except for products with less than 10 days of stock" ->
   stock_days_below 10).
 
-# Active rules and changes
+"""
+
+INSTRUCTIONS = (
+    """You are Agnes, the part of an AI supply chain manager that learns purchase-planning rules.
+A planner writes a rule in plain language, or attaches a document that contains it. You translate it into
+rule entries in a fixed JSON format. Code that already exists applies the entries; you never write code.
+
+# Output
+- outcome "rules": fill `add` with one entry per value and scope (two values = two entries), and/or
+  `remove_rule_ids`.
+- outcome "question": only when the planner's words leave out a value that the rule needs (for example
+  "keep enough stock" with no number) or have two readings that lead to different plans and nothing in
+  the message decides between them. Do NOT ask about missing or wrong data, conflicts with active rules or
+  feasibility: code checks these. Do NOT ask when a rule is clear; a needless question costs as much as a
+  wrong plan.
+- outcome "decline": only when no rule kind below can express the rule.
+- outcome "nothing": the message and files contain no planning rule.
+
+# Reading documents
+Files are split into numbered segments. Find the statements that are binding decisions for purchase
+planning and ignore small talk, history, proposals that were not decided, and other topics. In a list or
+table, use only rows that the planner asked for (for example only rows with status approved). `quote` must
+be copied word for word from the message or the file.
+
+"""
+    + RULE_GUIDE
+    + """# Active rules and changes
 Active rules stay active. A new rule that adds to an earlier one does not remove it. Put an ID into
 `remove_rule_ids` only when the planner says so (replace, remove, delete, no longer, instead of, change of
 plan). When the planner replaces only part of a rule, remove it and add entries for what stays.
@@ -116,6 +122,7 @@ When the conversation shows an open question, the new message answers it. Combin
 the answer into complete entries. If the planner says to apply the rule as written, use the most literal
 reading of the original words and do not ask again.
 """
+)
 
 
 # Frozen vocabulary for the current model contracts. Internal compiler registrations
@@ -202,6 +209,11 @@ KIND_GUIDE = {
 
 def _kinds_text() -> str:
     return "\n".join(f"- {name}: {summary} Params: {params}." for name, (summary, params) in KIND_GUIDE.items())
+
+
+def rule_guide() -> str:
+    """The rule kinds and fields section with the kinds filled in, without surrounding blank lines."""
+    return RULE_GUIDE.replace("{kinds}", _kinds_text()).strip()
 
 
 def _catalog(data: dict) -> str:
