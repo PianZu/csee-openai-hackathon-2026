@@ -5,7 +5,7 @@ import pathlib
 
 import pytest
 
-from app import agent, config, ingest, understand, verify
+from app import agent, config, dataset, ingest, understand, verify
 from app.rules import engine, schema
 from tests_core import golden_rules, test_golden
 
@@ -238,3 +238,28 @@ def test_render_entry_marks_a_data_gap_as_separate_from_the_reading() -> None:
     text = verify.render_entry(test_golden.DATA, rule)
     assert "data problem" in text and "judge the selection as written" in text
     assert '"countries":["Vietnam"]' in text
+
+
+def _warehouse_floor(units: int, weeks: dict) -> dict:
+    return {"kind": "warehouse_stock_min", "warehouses": ["Munich"], "weeks": weeks, "params": {"units": units}}
+
+
+def test_precheck_declines_a_warehouse_floor_above_capacity() -> None:
+    munich = next(w for w in test_golden.DATA["warehouses"].values() if w["name"] == "Munich")
+    program, names = _program({"R1": _warehouse_floor(munich["capacity"] + 1, {"from_week": 5})})
+    kind, text = _agent()._precheck(program, {"R1"}, names)
+    assert kind == "decline" and "capacity" in text and f"{munich['capacity']:,}" in text
+
+
+@pytest.mark.parametrize(("weeks", "declined"), [({"weeks": [1]}, True), ({"from_week": 5}, False)])
+def test_precheck_declines_a_warehouse_floor_before_the_first_arrival(weeks: dict, declined: bool) -> None:
+    data = test_golden.DATA
+    munich = next(wid for wid, w in data["warehouses"].items() if w["name"] == "Munich")
+    fixed = sum(dataset.checker.simulate(data, {})["end_stock"][pid, munich, 1] for pid in data["products"])
+    program, names = _program({"R1": _warehouse_floor(fixed + 1, weeks)})
+    result = _agent()._precheck(program, {"R1"}, names)
+    if declined:
+        kind, text = result
+        assert kind == "decline" and "lead time" in text and "week 1" in text and f"{fixed:,}" in text
+    else:
+        assert result is None

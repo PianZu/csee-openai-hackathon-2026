@@ -147,6 +147,7 @@ KindName = Literal[
     "line_multiple",
     "lost_sales_max",
     "stock_value_max",
+    "warehouse_stock_min",
     "total_cost_max",
     "extra_cost",
     "lane_add",

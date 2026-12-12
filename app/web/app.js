@@ -49,7 +49,7 @@ const TRIES = [
 const TYPE_NAMES = {
   min_stock: "Minimum stock", max_stock_on_arrival: "Maximum stock", order_limit: "Order limit", sum_limit: "Total limit",
   order_size_min: "Order minimum", line_multiple: "Order multiple", lost_sales_max: "Lost sales limit",
-  stock_value_max: "Stock value limit", total_cost_max: "Cost limit", extra_cost: "Extra cost", lane_add: "New supplier lane",
+  stock_value_max: "Stock value limit", warehouse_stock_min: "Warehouse stock minimum", total_cost_max: "Cost limit", extra_cost: "Extra cost", lane_add: "New supplier lane",
   price_change: "Price change", lead_time_change: "Lead time change", moq_change: "Minimum order change",
   demand_change: "Demand change", capacity_change: "Capacity change", data_fact: "Data correction",
 };

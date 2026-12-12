@@ -34,14 +34,51 @@ class Program:
 
     def checker_rules(self, rule_ids: list[str] | None = None) -> list[dict]:
         """Return the rules in the checker's format ({"rule", "checks"})."""
-        return [
-            {"rule": rule_id, "description": "", "checks": self.compiled[rule_id].checks}
-            for rule_id in (rule_ids or self.order)
-            if self.compiled[rule_id].checks
-        ]
+        rules = []
+        for rule_id in rule_ids or self.order:
+            checks = [check for check in self.compiled[rule_id].checks if check["type"] not in kinds.OWN_CHECK_TYPES]
+            if checks:
+                rules.append({"rule": rule_id, "description": "", "checks": checks})
+        return rules
+
+    def check_plan(self, orders: list[dict]) -> dict:
+        """Check a plan with the final test's checker, then the checks the checker does not know."""
+        check = dataset.checker.check_plan(self.base_data, orders, self.checker_rules(), self.data_changes or None)
+        own = {
+            rule_id: [c for c in self.compiled[rule_id].checks if c["type"] in kinds.OWN_CHECK_TYPES]
+            for rule_id in self.order
+        }
+        if not any(own.values()):
+            return check
+        lines, _ = dataset.checker.read_orders(self.data, orders)
+        simulation = dataset.checker.simulate(self.data, lines)
+        for rule_id, checks in own.items():
+            if not checks:
+                continue
+            violations = [text for c in checks for text in _own_violations(self.data, simulation, c)]
+            result = check["rules"].setdefault(rule_id, {"obeyed": True, "violation_count": 0, "violations": []})
+            result["obeyed"] = result["obeyed"] and not violations
+            result["violation_count"] += len(violations)
+            result["violations"] = (result["violations"] + violations)[:10]
+        check["all_rules_obeyed"] = all(result["obeyed"] for result in check["rules"].values())
+        return check
 
     def issues(self, rule_id: str) -> list[resolve.Issue]:
         return self.compiled[rule_id].issues
+
+
+def _own_violations(data: dict, simulation: dict, check: dict) -> list[str]:
+    """Violations of a check the checker does not know, against the checker's own simulation."""
+    if check["type"] != kinds.WAREHOUSE_STOCK_MIN:
+        raise ValueError(f"Unknown own check type {check['type']!r}")
+    products = check.get("products") or sorted(data["products"])
+    violations = []
+    for warehouse_id, week, units in check["items"]:
+        total = sum(simulation["end_stock"][product_id, warehouse_id, week] for product_id in products)
+        if total < units:
+            name = data["warehouses"][warehouse_id]["name"]
+            violations.append(f"{name} holds {total:,} units at the end of week {week}, below the minimum {units:,}.")
+    return violations
 
 
 class CompileError(Exception):
@@ -143,9 +180,7 @@ def solve(
                 result = second
     solved = None
     if result.has_plan:
-        check = dataset.checker.check_plan(
-            program.base_data, result.orders, program.checker_rules(), program.data_changes or None
-        )
+        check = program.check_plan(result.orders)
         solved = PlanOutcome(result, check)
     ordered = [candidates[0], solved, *candidates[1:]]
     available = [outcome for outcome in ordered if outcome is not None and outcome.check is not None]
@@ -165,9 +200,7 @@ def _hint_outcome(program: Program, hint: list[dict] | None) -> PlanOutcome | No
     """Return the hint as a plan when it obeys all rules and no rule adds a cost the checker does not see."""
     if not hint or any(compiled.extra_costs for compiled in program.compiled.values()):
         return None
-    check = dataset.checker.check_plan(
-        program.base_data, hint, program.checker_rules(), program.data_changes or None
-    )
+    check = program.check_plan(hint)
     if not (check["valid"] and check["all_rules_obeyed"]):
         return None
     return PlanOutcome(plan_model.SolveResult("FEASIBLE", list(hint), check["cost"], None, 0.0), check)

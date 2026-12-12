@@ -2,7 +2,8 @@
 
 Each kind is a small compile function over the general rule parts (selectors, weeks,
 params, unless). Supporting a new concept means adding one entry here; the solver
-already understands every checker check type.
+already understands every checker check type. Checks in OWN_CHECK_TYPES are not
+checker check types: the engine verifies them itself and keeps them from the checker.
 """
 
 import dataclasses
@@ -13,6 +14,8 @@ from app import data_audit, dataset
 from app.rules import resolve, schema
 
 DATA_CHANGE_KEYS = ("lane", "price", "lead_time", "min_order_quantity", "demand", "capacity")
+WAREHOUSE_STOCK_MIN = "warehouse_end_stock_min"
+OWN_CHECK_TYPES = (WAREHOUSE_STOCK_MIN,)
 
 
 @dataclasses.dataclass
@@ -166,6 +169,24 @@ def compile_max_stock_on_arrival(rule: schema.Rule, resolver: resolve.Resolver) 
     compiled = Compiled()
     items = _stock_items(rule, resolver, compiled, maximum=True)
     compiled.checks.append({"type": "start_stock_max_on_arrival", "items": items})
+    return compiled
+
+
+def compile_warehouse_stock_min(rule: schema.Rule, resolver: resolve.Resolver) -> Compiled:
+    """A floor on the total end stock of a warehouse (all products, or the selected ones) in each selected week."""
+    _require(rule, "units")
+    if rule.params.units < 0:
+        raise RuleValueError("A minimum stock cannot be negative.")
+    compiled = Compiled()
+    products = _product_filter(rule, resolver, compiled)
+    if products is not None:
+        _check_nonempty(products, "products", rule, compiled)
+    warehouses = _warehouses(rule, resolver)
+    weeks = resolver.weeks(rule.weeks)
+    _check_nonempty(weeks, "weeks", rule, compiled)
+    items = [[warehouse_id, week, rule.params.units] for warehouse_id in warehouses for week in weeks]
+    compiled.checks.append({"type": WAREHOUSE_STOCK_MIN, "products": products, "items": items})
+    compiled.scope = {"products": products, "warehouses": warehouses, "weeks": weeks}
     return compiled
 
 
@@ -673,6 +694,13 @@ KINDS: dict[str, Kind] = {
             "The stock value (units x lowest purchase price) in a warehouse at the end of a week is at most N euros.",
             "value",
             compile_stock_value_max,
+        ),
+        Kind(
+            "warehouse_stock_min",
+            "The total stock of a warehouse (all products together, or the selected products) at the end of each "
+            "selected week is at least N units. For a minimum per product use min_stock.",
+            "units",
+            compile_warehouse_stock_min,
         ),
         Kind("total_cost_max", "The whole plan costs at most N euros.", "value", compile_total_cost_max),
         Kind(

@@ -633,6 +633,9 @@ class Agent:
     ) -> tuple[str, str] | None:
         """Find conflicts that are provable without a solve: stock floors vs capacity and vs stock ceilings."""
         data = program.data
+        floor_conflict = self._warehouse_floor_conflict(program, new_ids)
+        if floor_conflict is not None:
+            return "decline", floor_conflict
         end_floor: dict[tuple, tuple[int, str]] = {}
         start_floor: dict[tuple, tuple[int, str]] = {}
         ceiling: dict[tuple, tuple[int, str]] = {}
@@ -684,6 +687,55 @@ class Agent:
                     f"above the maximum stock when an order arrives ({ceiling_units:,} units), so no order can arrive "
                     "and the minimum cannot be kept. Which rule should apply to these products?"
                 )
+        return None
+
+    @staticmethod
+    def _warehouse_floor_conflict(program: engine.Program, new_ids: set[str]) -> str | None:
+        """Text of a new warehouse-wide stock floor that no plan can reach: above capacity, or before any order arrives."""
+        data = program.data
+        baseline = None
+        for rule_id in sorted(new_ids):
+            for check in program.compiled[rule_id].checks:
+                if check["type"] != kinds.WAREHOUSE_STOCK_MIN:
+                    continue
+                products = check.get("products") or sorted(data["products"])
+                arrivals = [dataset.first_arrival_week(data, product_id) for product_id in products]
+                first = min((week for week in arrivals if week is not None), default=None)
+                short = []
+                for warehouse_id, week, units in check["items"]:
+                    warehouse = data["warehouses"][warehouse_id]
+                    capacity = dataset.checker.capacity_in_week(warehouse, week)
+                    if units > capacity:
+                        return (
+                            f"I cannot apply this rule: it asks for at least {units:,} units in {warehouse['name']} at "
+                            f"the end of week {week}, but the warehouse capacity is {capacity:,} units. No plan can "
+                            "obey it, so I decline it; no rule was changed."
+                        )
+                    if first is not None and week >= first:
+                        continue
+                    if baseline is None:
+                        baseline = dataset.checker.simulate(data, {})
+                    fixed = sum(baseline["end_stock"][product_id, warehouse_id, week] for product_id in products)
+                    if fixed < units:
+                        short.append((warehouse["name"], week, fixed, units))
+                if short:
+                    weeks_text = "; ".join(
+                        f"{name}, end of week {week}: at most {fixed:,} units, minimum {units:,}"
+                        for name, week, fixed, units in short
+                    )
+                    if first is None:
+                        timing = "No new order can arrive within the plan"
+                    else:
+                        lead = first - data["weeks"][0]
+                        timing = (
+                            f"The shortest lead time is {lead} week(s), so the first new order arrives in week {first}"
+                        )
+                    later = f" I can apply it from week {first} on if you want." if first is not None else ""
+                    return (
+                        f"I cannot apply this rule: {timing}. Before that, the stock comes only from the starting stock "
+                        f"and the open orders, which is too little ({weeks_text}). No plan can obey it, so I decline "
+                        f"it; no rule was changed.{later}"
+                    )
         return None
 
     def _floor_above_ceiling(

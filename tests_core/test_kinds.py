@@ -209,3 +209,27 @@ def test_only_from_the_sole_supplier_is_a_note_not_an_error() -> None:
     other = data["suppliers"][next(sid for sid in sorted(data["suppliers"]) if (sid, product_id) not in data["lanes"])]
     with pytest.raises(engine.CompileError):
         _issue_codes({**rule, "suppliers": {"names": [other["name"]]}})
+
+
+def _warehouse_floor(units: int, weeks: dict) -> dict:
+    return {"kind": "warehouse_stock_min", "warehouses": ["Munich"], "weeks": weeks, "params": {"units": units}}
+
+
+def _munich_total(orders: list[dict], week: int) -> int:
+    data = test_golden.DATA
+    lines, _ = dataset.checker.read_orders(data, orders)
+    end_stock = dataset.checker.simulate(data, lines)["end_stock"]
+    munich = next(wid for wid, warehouse in data["warehouses"].items() if warehouse["name"] == "Munich")
+    return sum(end_stock[product_id, munich, week] for product_id in data["products"])
+
+
+def test_a_warehouse_floor_is_planned_and_verified_outside_the_checker() -> None:
+    basic = engine.solve(test_golden.compile_turn({}), plan_model.SolverSettings(4, 1.0))
+    last = test_golden.DATA["weeks"][-1]
+    units = _munich_total(basic.result.orders, last) + 5000
+    program = test_golden.compile_turn({"R1": _warehouse_floor(units, {"from_week": last})})
+    assert program.checker_rules() == []
+    assert not program.check_plan(basic.result.orders)["all_rules_obeyed"]
+    outcome = engine.solve(program, plan_model.SolverSettings(4, 2.0), basic.result.orders)
+    assert outcome.ok
+    assert _munich_total(outcome.result.orders, last) >= units
