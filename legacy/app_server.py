@@ -23,12 +23,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "planner")]
+LEGACY = Path(__file__).resolve().parent
+ROOT = LEGACY.parent
+# legacy/ comes first: its top-level `rules` package must win over planner/rules.py.
+sys.path[:0] = [str(LEGACY), str(ROOT), str(ROOT / "planner")]
 import planner  # noqa: E402
 from agent import graph, tracing  # noqa: E402
-from app import insights  # noqa: E402
-from app.agent_trace import RunRecorder  # noqa: E402
+import app_insights as insights  # noqa: E402
+from app_agent_trace import RunRecorder  # noqa: E402
 from rules import compile as compile_rules, data_quality, engine, feasibility, registry  # noqa: E402
 
 WEB = ROOT / "app" / "web"  # the planner UI

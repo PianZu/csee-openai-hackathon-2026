@@ -1,12 +1,14 @@
 import io
 import json
+import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from interpreter import DEFAULT_MODEL, interpret_message
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "legacy"))  # the old interpreter lives in legacy/
+from interpreter import DEFAULT_MODEL, interpret_message  # noqa: E402
+
 DB = ROOT / "data/db.sqlite"
 
 

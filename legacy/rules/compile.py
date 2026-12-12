@@ -1,7 +1,7 @@
 """From the model's rule spec to a stored rule: resolve the scope, keep the params of the type, validate,
 and check the data values the rule depends on.
 
-Spec (what the model fills in; see agent/graph.py for the schema):
+Spec (what the model fills in; see legacy/agent/graph.py for the schema):
     {"type", "description", "source", "products": {...}, "suppliers": {...}, "warehouses": [ids],
      "weeks": {...}, "params": {...}}
 Raises NeedsAnswer (question / data_gap / decline) instead of guessing.

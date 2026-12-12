@@ -1,7 +1,7 @@
 """Find missing and wrong values in the data with general checks, so a rule that needs one can report it.
 
 A gap that no rule needs never stops a plan: the issues only matter when a rule depends on the value
-(see rules/compile.py). Nothing here is specific to one dataset.
+(see legacy/rules/compile.py). Nothing here is specific to one dataset.
 """
 
 import statistics

@@ -30,7 +30,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "planner"), str(ROOT / "tests"), str(ROOT / "evals")]
+sys.path[:0] = [str(ROOT / "legacy"), str(ROOT), str(ROOT / "planner"), str(ROOT / "tests"), str(ROOT / "evals")]
 import checker  # noqa: E402
 from golden_rules import BLOCK, DAYS, UNITS, rule  # noqa: E402
 

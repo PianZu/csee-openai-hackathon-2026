@@ -60,7 +60,7 @@ def replay_solver(solve, database: Path, directory: Path, version: str):
 
 
 def main(directory: Path) -> None:
-    sys.path.insert(0, str(ROOT))
+    sys.path[:0] = [str(ROOT / "legacy"), str(ROOT)]
     import ortools
     from agent.workflow import interpret
     from service_skeleton import server
