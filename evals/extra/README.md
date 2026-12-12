@@ -60,7 +60,7 @@ python tests/run_tests.py --cases evals/extra/cases --only x-07,x-19 --url ...  
 - **Cross-check:** every reference plan is checked with `tests/checker.py` against the case's own checks and data changes, and the checker's cost must equal the solver's. If not, the build stops.
 
 ```bash
-python evals/extra/build_cases.py --jobs 3     # solves only new or changed turns
+python evals/extra/build_cases.py --jobs 3     # solves only new or changed turns (~10 min per solve with 3 in parallel)
 ```
 
 ## Limits
@@ -68,3 +68,5 @@ python evals/extra/build_cases.py --jobs 3     # solves only new or changed turn
 - The reference costs come from **our** rule engine, not from Spherecast. If our engine misreads a rule in the same way as the golden spec, the case does not catch it; the independent checks catch most of that.
 - Our references are probably a little more expensive than Spherecast's would be (no exact optimum), so the cost score here is slightly too kind.
 - `mention` words are our guess of what a good question names.
+- Rules that only change data (x-14, x-15, x-29, x-31, x-32, ...) have no hard check, as in the final test: a system that ignores them loses only cost score, or breaks a basic constraint (x-15, x-32). We checked that each rule changes the plan: a system that ignores a new rule does not get full points, except in the turns that remove a rule.
+- Some references of the long case are further from the optimum (bound up to ~3% lower), so a good plan can even beat them there.

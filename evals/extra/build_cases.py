@@ -211,16 +211,16 @@ MONTHS = [weeks_range(1, 4), weeks_range(5, 8), weeks_range(9, 13)]
 L1 = R("R1", "Each Personal Care product has at least 15 days of stock at the end of each week.",
        [end_stock_min_days(PERSONAL, BOTH, 15)],
        [rule("stock_bound", "Personal Care 15 days", DAYS(15), {"categories": ["Personal Care"]})])
-L2 = R("R2", "No order goes to Castorella Alimentos in weeks 5 and 6.",
-       [line_max([6], 0, weeks=[5, 6])],
-       [rule("line_limit", "No Castorella weeks 5-6", BLOCK, suppliers={"ids": [6]}, weeks={"weeks": [5, 6]})])
+L2 = R("R2", "No order goes to Castorella Alimentos in weeks 4 and 5.",
+       [line_max([6], 0, weeks=[4, 5])],
+       [rule("line_limit", "No Castorella weeks 4-5", BLOCK, suppliers={"ids": [6]}, weeks={"weeks": [4, 5]})])
 L3 = R("R3", "Each order line to Lotavana Foods is a multiple of 250 units.",
        [multiple(250, suppliers=[1])],
        [rule("line_limit", "Lotavana multiple of 250", {"multiple": 250}, suppliers={"ids": [1]})])
-L4 = R("R4", "From week 7, all Brenkhof Produktion prices are 5% higher.", [],
-       [rule("data_change", "Brenkhof +5% from week 7", {"field": "price", "mode": "change_percent", "value": 5},
+L4 = R("R4", "From week 7, all Brenkhof Produktion prices are 20% higher.", [],
+       [rule("data_change", "Brenkhof +20% from week 7", {"field": "price", "mode": "change_percent", "value": 20},
              suppliers={"ids": [2]}, weeks={"from_week": 7})],
-       price_change(2, 5, weeks_range(7, 13)))
+       price_change(2, 20, weeks_range(7, 13)))
 L5 = R("R5", "Each Personal Care product has at least 20 days of stock in Munich at the end of each week.",
        [end_stock_min_days(PERSONAL, [2], 20)],
        [rule("stock_bound", "Personal Care 20 days Munich", DAYS(20), {"categories": ["Personal Care"]}, warehouses=[2])])
@@ -493,14 +493,14 @@ CASE_LIST = [
                     [rule("stock_value_limit", "Munich stock value at most 60,000", {"max_value": 60000}, warehouses=[2])])],
                  ["R1"])]},
     {"id": "x-31", "level": 2, "title": "A new supplier offer", "turns": [
-        proposal("Castorella Alimentos now also offers Peanut Butter 350 g: 2.05 euros per unit, 3 weeks lead time, "
+        proposal("Castorella Alimentos now also offers Peanut Butter 350 g: 1.40 euros per unit, 3 weeks lead time, "
                  "minimum order 300 units.",
-                 [R("R1", "Castorella Alimentos offers Peanut Butter 350 g at 2.05 euros, 3 weeks lead time, "
+                 [R("R1", "Castorella Alimentos offers Peanut Butter 350 g at 1.40 euros, 3 weeks lead time, "
                           "minimum order 300 units.", [],
                     [rule("data_change", "Castorella offers Peanut Butter",
-                          {"field": "new_lane", "price": 2.05, "lead_time_weeks": 3, "min_order_quantity": 300},
+                          {"field": "new_lane", "price": 1.40, "lead_time_weeks": 3, "min_order_quantity": 300},
                           {"ids": [16]}, suppliers={"ids": [6]})],
-                    {"lane": [{"supplier": 6, "product": 16, "price": 2.05, "lead_time_weeks": 3,
+                    {"lane": [{"supplier": 6, "product": 16, "price": 1.40, "lead_time_weeks": 3,
                                "min_order_quantity": 300}]})],
                  ["R1"])]},
     {"id": "x-32", "level": 1, "title": "A higher minimum order quantity", "turns": [
@@ -523,9 +523,9 @@ CASE_LIST = [
     # --- long case: ten turns ---
     {"id": "x-28", "level": "long", "title": "Ten rules, a replacement, a removal and data changes", "turns": [
         proposal("Keep 15 days of safety stock for all Personal Care products.", [L1], ["R1"]),
-        proposal("Castorella Alimentos is closed in weeks 5 and 6. Do not order from them then.", [L1, L2], ["R2"]),
+        proposal("Castorella Alimentos is closed in weeks 4 and 5. Do not order from them then.", [L1, L2], ["R2"]),
         proposal("Every order line to Lotavana Foods must be a multiple of 250 units.", [L1, L2, L3], ["R3"]),
-        proposal("Brenkhof Produktion raises its prices by 5% from week 7.", [L1, L2, L3, L4], ["R4"]),
+        proposal("Brenkhof Produktion raises its prices by 20% from week 7.", [L1, L2, L3, L4], ["R4"]),
         proposal("Replace the Personal Care rule: 20 days in Munich, 10 days in Hamburg.",
                  [L2, L3, L4, L5, L6], ["R5", "R6"]),
         proposal("In weeks 1 to 4, spend at most 150,000 euros on purchases in total.",
@@ -684,6 +684,12 @@ def main() -> None:
                       f"bound {result.get('bound', 0):,.2f} ({result.get('seconds')} s)", flush=True)
                 references[key] = result
                 REFERENCES.write_text(json.dumps(references, indent=0) + "\n")
+
+    used = {solve_key([s for r in turn["_rules"] for s in r["specs"]])
+            for case in CASE_LIST for turn in case["turns"] if "_rules" in turn}
+    if not only and set(references) - used:
+        references = {key: value for key, value in references.items() if key in used}
+        REFERENCES.write_text(json.dumps(references, indent=0) + "\n")
 
     CASES.mkdir(exist_ok=True)
     for case in CASE_LIST:

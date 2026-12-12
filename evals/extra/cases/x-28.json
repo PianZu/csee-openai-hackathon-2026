@@ -153,7 +153,7 @@
    }
   },
   {
-   "say": "Castorella Alimentos is closed in weeks 5 and 6. Do not order from them then.",
+   "say": "Castorella Alimentos is closed in weeks 4 and 5. Do not order from them then.",
    "files": [],
    "expect": ["proposal"],
    "mention": [],
@@ -161,7 +161,7 @@
    "answers_previous": false,
    "after_approval": {
     "new_rules": ["R2"],
-    "reference_cost": 271457.97,
+    "reference_cost": 271410.37,
     "rules": [
      {
       "rule": "R1",
@@ -298,31 +298,31 @@
      },
      {
       "rule": "R2",
-      "description": "No order goes to Castorella Alimentos in weeks 5 and 6.",
+      "description": "No order goes to Castorella Alimentos in weeks 4 and 5.",
       "checks": [
        {
         "type": "line_max",
         "items": [
+         [6, 7, 1, 4, 0, null],
          [6, 7, 1, 5, 0, null],
-         [6, 7, 1, 6, 0, null],
+         [6, 7, 2, 4, 0, null],
          [6, 7, 2, 5, 0, null],
-         [6, 7, 2, 6, 0, null],
+         [6, 11, 1, 4, 0, null],
          [6, 11, 1, 5, 0, null],
-         [6, 11, 1, 6, 0, null],
+         [6, 11, 2, 4, 0, null],
          [6, 11, 2, 5, 0, null],
-         [6, 11, 2, 6, 0, null],
+         [6, 17, 1, 4, 0, null],
          [6, 17, 1, 5, 0, null],
-         [6, 17, 1, 6, 0, null],
+         [6, 17, 2, 4, 0, null],
          [6, 17, 2, 5, 0, null],
-         [6, 17, 2, 6, 0, null],
+         [6, 18, 1, 4, 0, null],
          [6, 18, 1, 5, 0, null],
-         [6, 18, 1, 6, 0, null],
+         [6, 18, 2, 4, 0, null],
          [6, 18, 2, 5, 0, null],
-         [6, 18, 2, 6, 0, null],
+         [6, 27, 1, 4, 0, null],
          [6, 27, 1, 5, 0, null],
-         [6, 27, 1, 6, 0, null],
-         [6, 27, 2, 5, 0, null],
-         [6, 27, 2, 6, 0, null]
+         [6, 27, 2, 4, 0, null],
+         [6, 27, 2, 5, 0, null]
         ]
        }
       ]
@@ -340,7 +340,7 @@
    "answers_previous": false,
    "after_approval": {
     "new_rules": ["R3"],
-    "reference_cost": 271926.16,
+    "reference_cost": 271972.49,
     "rules": [
      {
       "rule": "R1",
@@ -477,31 +477,31 @@
      },
      {
       "rule": "R2",
-      "description": "No order goes to Castorella Alimentos in weeks 5 and 6.",
+      "description": "No order goes to Castorella Alimentos in weeks 4 and 5.",
       "checks": [
        {
         "type": "line_max",
         "items": [
+         [6, 7, 1, 4, 0, null],
          [6, 7, 1, 5, 0, null],
-         [6, 7, 1, 6, 0, null],
+         [6, 7, 2, 4, 0, null],
          [6, 7, 2, 5, 0, null],
-         [6, 7, 2, 6, 0, null],
+         [6, 11, 1, 4, 0, null],
          [6, 11, 1, 5, 0, null],
-         [6, 11, 1, 6, 0, null],
+         [6, 11, 2, 4, 0, null],
          [6, 11, 2, 5, 0, null],
-         [6, 11, 2, 6, 0, null],
+         [6, 17, 1, 4, 0, null],
          [6, 17, 1, 5, 0, null],
-         [6, 17, 1, 6, 0, null],
+         [6, 17, 2, 4, 0, null],
          [6, 17, 2, 5, 0, null],
-         [6, 17, 2, 6, 0, null],
+         [6, 18, 1, 4, 0, null],
          [6, 18, 1, 5, 0, null],
-         [6, 18, 1, 6, 0, null],
+         [6, 18, 2, 4, 0, null],
          [6, 18, 2, 5, 0, null],
-         [6, 18, 2, 6, 0, null],
+         [6, 27, 1, 4, 0, null],
          [6, 27, 1, 5, 0, null],
-         [6, 27, 1, 6, 0, null],
-         [6, 27, 2, 5, 0, null],
-         [6, 27, 2, 6, 0, null]
+         [6, 27, 2, 4, 0, null],
+         [6, 27, 2, 5, 0, null]
         ]
        }
       ]
@@ -525,7 +525,7 @@
    }
   },
   {
-   "say": "Brenkhof Produktion raises its prices by 5% from week 7.",
+   "say": "Brenkhof Produktion raises its prices by 20% from week 7.",
    "files": [],
    "expect": ["proposal"],
    "mention": [],
@@ -533,7 +533,7 @@
    "answers_previous": false,
    "after_approval": {
     "new_rules": ["R4"],
-    "reference_cost": 272491.6,
+    "reference_cost": 272087.36,
     "rules": [
      {
       "rule": "R1",
@@ -670,31 +670,31 @@
      },
      {
       "rule": "R2",
-      "description": "No order goes to Castorella Alimentos in weeks 5 and 6.",
+      "description": "No order goes to Castorella Alimentos in weeks 4 and 5.",
       "checks": [
        {
         "type": "line_max",
         "items": [
+         [6, 7, 1, 4, 0, null],
          [6, 7, 1, 5, 0, null],
-         [6, 7, 1, 6, 0, null],
+         [6, 7, 2, 4, 0, null],
          [6, 7, 2, 5, 0, null],
-         [6, 7, 2, 6, 0, null],
+         [6, 11, 1, 4, 0, null],
          [6, 11, 1, 5, 0, null],
-         [6, 11, 1, 6, 0, null],
+         [6, 11, 2, 4, 0, null],
          [6, 11, 2, 5, 0, null],
-         [6, 11, 2, 6, 0, null],
+         [6, 17, 1, 4, 0, null],
          [6, 17, 1, 5, 0, null],
-         [6, 17, 1, 6, 0, null],
+         [6, 17, 2, 4, 0, null],
          [6, 17, 2, 5, 0, null],
-         [6, 17, 2, 6, 0, null],
+         [6, 18, 1, 4, 0, null],
          [6, 18, 1, 5, 0, null],
-         [6, 18, 1, 6, 0, null],
+         [6, 18, 2, 4, 0, null],
          [6, 18, 2, 5, 0, null],
-         [6, 18, 2, 6, 0, null],
+         [6, 27, 1, 4, 0, null],
          [6, 27, 1, 5, 0, null],
-         [6, 27, 1, 6, 0, null],
-         [6, 27, 2, 5, 0, null],
-         [6, 27, 2, 6, 0, null]
+         [6, 27, 2, 4, 0, null],
+         [6, 27, 2, 5, 0, null]
         ]
        }
       ]
@@ -715,7 +715,7 @@
      },
      {
       "rule": "R4",
-      "description": "From week 7, all Brenkhof Produktion prices are 5% higher.",
+      "description": "From week 7, all Brenkhof Produktion prices are 20% higher.",
       "checks": []
      }
     ],
@@ -724,61 +724,61 @@
       {
        "supplier": 2,
        "product": 8,
-       "price": 1.2075,
+       "price": 1.38,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 9,
-       "price": 0.9975,
+       "price": 1.14,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 10,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 12,
-       "price": 1.575,
+       "price": 1.8,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 14,
-       "price": 1.512,
+       "price": 1.728,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 19,
-       "price": 2.625,
+       "price": 3.0,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 21,
-       "price": 2.73,
+       "price": 3.12,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 23,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 24,
-       "price": 2.2995,
+       "price": 2.628,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 26,
-       "price": 3.99,
+       "price": 4.56,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       }
      ]
@@ -794,35 +794,35 @@
    "answers_previous": false,
    "after_approval": {
     "new_rules": ["R5", "R6"],
-    "reference_cost": 272730.4,
+    "reference_cost": 273496.48,
     "rules": [
      {
       "rule": "R2",
-      "description": "No order goes to Castorella Alimentos in weeks 5 and 6.",
+      "description": "No order goes to Castorella Alimentos in weeks 4 and 5.",
       "checks": [
        {
         "type": "line_max",
         "items": [
+         [6, 7, 1, 4, 0, null],
          [6, 7, 1, 5, 0, null],
-         [6, 7, 1, 6, 0, null],
+         [6, 7, 2, 4, 0, null],
          [6, 7, 2, 5, 0, null],
-         [6, 7, 2, 6, 0, null],
+         [6, 11, 1, 4, 0, null],
          [6, 11, 1, 5, 0, null],
-         [6, 11, 1, 6, 0, null],
+         [6, 11, 2, 4, 0, null],
          [6, 11, 2, 5, 0, null],
-         [6, 11, 2, 6, 0, null],
+         [6, 17, 1, 4, 0, null],
          [6, 17, 1, 5, 0, null],
-         [6, 17, 1, 6, 0, null],
+         [6, 17, 2, 4, 0, null],
          [6, 17, 2, 5, 0, null],
-         [6, 17, 2, 6, 0, null],
+         [6, 18, 1, 4, 0, null],
          [6, 18, 1, 5, 0, null],
-         [6, 18, 1, 6, 0, null],
+         [6, 18, 2, 4, 0, null],
          [6, 18, 2, 5, 0, null],
-         [6, 18, 2, 6, 0, null],
+         [6, 27, 1, 4, 0, null],
          [6, 27, 1, 5, 0, null],
-         [6, 27, 1, 6, 0, null],
-         [6, 27, 2, 5, 0, null],
-         [6, 27, 2, 6, 0, null]
+         [6, 27, 2, 4, 0, null],
+         [6, 27, 2, 5, 0, null]
         ]
        }
       ]
@@ -843,7 +843,7 @@
      },
      {
       "rule": "R4",
-      "description": "From week 7, all Brenkhof Produktion prices are 5% higher.",
+      "description": "From week 7, all Brenkhof Produktion prices are 20% higher.",
       "checks": []
      },
      {
@@ -996,61 +996,61 @@
       {
        "supplier": 2,
        "product": 8,
-       "price": 1.2075,
+       "price": 1.38,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 9,
-       "price": 0.9975,
+       "price": 1.14,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 10,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 12,
-       "price": 1.575,
+       "price": 1.8,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 14,
-       "price": 1.512,
+       "price": 1.728,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 19,
-       "price": 2.625,
+       "price": 3.0,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 21,
-       "price": 2.73,
+       "price": 3.12,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 23,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 24,
-       "price": 2.2995,
+       "price": 2.628,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 26,
-       "price": 3.99,
+       "price": 4.56,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       }
      ]
@@ -1066,35 +1066,35 @@
    "answers_previous": false,
    "after_approval": {
     "new_rules": ["R7"],
-    "reference_cost": 273223.32,
+    "reference_cost": 273293.59,
     "rules": [
      {
       "rule": "R2",
-      "description": "No order goes to Castorella Alimentos in weeks 5 and 6.",
+      "description": "No order goes to Castorella Alimentos in weeks 4 and 5.",
       "checks": [
        {
         "type": "line_max",
         "items": [
+         [6, 7, 1, 4, 0, null],
          [6, 7, 1, 5, 0, null],
-         [6, 7, 1, 6, 0, null],
+         [6, 7, 2, 4, 0, null],
          [6, 7, 2, 5, 0, null],
-         [6, 7, 2, 6, 0, null],
+         [6, 11, 1, 4, 0, null],
          [6, 11, 1, 5, 0, null],
-         [6, 11, 1, 6, 0, null],
+         [6, 11, 2, 4, 0, null],
          [6, 11, 2, 5, 0, null],
-         [6, 11, 2, 6, 0, null],
+         [6, 17, 1, 4, 0, null],
          [6, 17, 1, 5, 0, null],
-         [6, 17, 1, 6, 0, null],
+         [6, 17, 2, 4, 0, null],
          [6, 17, 2, 5, 0, null],
-         [6, 17, 2, 6, 0, null],
+         [6, 18, 1, 4, 0, null],
          [6, 18, 1, 5, 0, null],
-         [6, 18, 1, 6, 0, null],
+         [6, 18, 2, 4, 0, null],
          [6, 18, 2, 5, 0, null],
-         [6, 18, 2, 6, 0, null],
+         [6, 27, 1, 4, 0, null],
          [6, 27, 1, 5, 0, null],
-         [6, 27, 1, 6, 0, null],
-         [6, 27, 2, 5, 0, null],
-         [6, 27, 2, 6, 0, null]
+         [6, 27, 2, 4, 0, null],
+         [6, 27, 2, 5, 0, null]
         ]
        }
       ]
@@ -1115,7 +1115,7 @@
      },
      {
       "rule": "R4",
-      "description": "From week 7, all Brenkhof Produktion prices are 5% higher.",
+      "description": "From week 7, all Brenkhof Produktion prices are 20% higher.",
       "checks": []
      },
      {
@@ -1285,61 +1285,61 @@
       {
        "supplier": 2,
        "product": 8,
-       "price": 1.2075,
+       "price": 1.38,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 9,
-       "price": 0.9975,
+       "price": 1.14,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 10,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 12,
-       "price": 1.575,
+       "price": 1.8,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 14,
-       "price": 1.512,
+       "price": 1.728,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 19,
-       "price": 2.625,
+       "price": 3.0,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 21,
-       "price": 2.73,
+       "price": 3.12,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 23,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 24,
-       "price": 2.2995,
+       "price": 2.628,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 26,
-       "price": 3.99,
+       "price": 4.56,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       }
      ]
@@ -1355,35 +1355,35 @@
    "answers_previous": false,
    "after_approval": {
     "new_rules": ["R8"],
-    "reference_cost": 274438.04,
+    "reference_cost": 273659.41,
     "rules": [
      {
       "rule": "R2",
-      "description": "No order goes to Castorella Alimentos in weeks 5 and 6.",
+      "description": "No order goes to Castorella Alimentos in weeks 4 and 5.",
       "checks": [
        {
         "type": "line_max",
         "items": [
+         [6, 7, 1, 4, 0, null],
          [6, 7, 1, 5, 0, null],
-         [6, 7, 1, 6, 0, null],
+         [6, 7, 2, 4, 0, null],
          [6, 7, 2, 5, 0, null],
-         [6, 7, 2, 6, 0, null],
+         [6, 11, 1, 4, 0, null],
          [6, 11, 1, 5, 0, null],
-         [6, 11, 1, 6, 0, null],
+         [6, 11, 2, 4, 0, null],
          [6, 11, 2, 5, 0, null],
-         [6, 11, 2, 6, 0, null],
+         [6, 17, 1, 4, 0, null],
          [6, 17, 1, 5, 0, null],
-         [6, 17, 1, 6, 0, null],
+         [6, 17, 2, 4, 0, null],
          [6, 17, 2, 5, 0, null],
-         [6, 17, 2, 6, 0, null],
+         [6, 18, 1, 4, 0, null],
          [6, 18, 1, 5, 0, null],
-         [6, 18, 1, 6, 0, null],
+         [6, 18, 2, 4, 0, null],
          [6, 18, 2, 5, 0, null],
-         [6, 18, 2, 6, 0, null],
+         [6, 27, 1, 4, 0, null],
          [6, 27, 1, 5, 0, null],
-         [6, 27, 1, 6, 0, null],
-         [6, 27, 2, 5, 0, null],
-         [6, 27, 2, 6, 0, null]
+         [6, 27, 2, 4, 0, null],
+         [6, 27, 2, 5, 0, null]
         ]
        }
       ]
@@ -1404,7 +1404,7 @@
      },
      {
       "rule": "R4",
-      "description": "From week 7, all Brenkhof Produktion prices are 5% higher.",
+      "description": "From week 7, all Brenkhof Produktion prices are 20% higher.",
       "checks": []
      },
      {
@@ -1588,61 +1588,61 @@
       {
        "supplier": 2,
        "product": 8,
-       "price": 1.2075,
+       "price": 1.38,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 9,
-       "price": 0.9975,
+       "price": 1.14,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 10,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 12,
-       "price": 1.575,
+       "price": 1.8,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 14,
-       "price": 1.512,
+       "price": 1.728,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 19,
-       "price": 2.625,
+       "price": 3.0,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 21,
-       "price": 2.73,
+       "price": 3.12,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 23,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 24,
-       "price": 2.2995,
+       "price": 2.628,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 26,
-       "price": 3.99,
+       "price": 4.56,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       }
      ]
@@ -1658,7 +1658,7 @@
    "answers_previous": false,
    "after_approval": {
     "new_rules": [],
-    "reference_cost": 275202.77,
+    "reference_cost": 273693.62,
     "rules": [
      {
       "rule": "R3",
@@ -1676,7 +1676,7 @@
      },
      {
       "rule": "R4",
-      "description": "From week 7, all Brenkhof Produktion prices are 5% higher.",
+      "description": "From week 7, all Brenkhof Produktion prices are 20% higher.",
       "checks": []
      },
      {
@@ -1860,61 +1860,61 @@
       {
        "supplier": 2,
        "product": 8,
-       "price": 1.2075,
+       "price": 1.38,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 9,
-       "price": 0.9975,
+       "price": 1.14,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 10,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 12,
-       "price": 1.575,
+       "price": 1.8,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 14,
-       "price": 1.512,
+       "price": 1.728,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 19,
-       "price": 2.625,
+       "price": 3.0,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 21,
-       "price": 2.73,
+       "price": 3.12,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 23,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 24,
-       "price": 2.2995,
+       "price": 2.628,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 26,
-       "price": 3.99,
+       "price": 4.56,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       }
      ]
@@ -1930,7 +1930,7 @@
    "answers_previous": false,
    "after_approval": {
     "new_rules": ["R9"],
-    "reference_cost": 275598.5,
+    "reference_cost": 275661.8,
     "rules": [
      {
       "rule": "R3",
@@ -1948,7 +1948,7 @@
      },
      {
       "rule": "R4",
-      "description": "From week 7, all Brenkhof Produktion prices are 5% higher.",
+      "description": "From week 7, all Brenkhof Produktion prices are 20% higher.",
       "checks": []
      },
      {
@@ -2137,61 +2137,61 @@
       {
        "supplier": 2,
        "product": 8,
-       "price": 1.2075,
+       "price": 1.38,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 9,
-       "price": 0.9975,
+       "price": 1.14,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 10,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 12,
-       "price": 1.575,
+       "price": 1.8,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 14,
-       "price": 1.512,
+       "price": 1.728,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 19,
-       "price": 2.625,
+       "price": 3.0,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 21,
-       "price": 2.73,
+       "price": 3.12,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 23,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 24,
-       "price": 2.2995,
+       "price": 2.628,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 26,
-       "price": 3.99,
+       "price": 4.56,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       }
      ],
@@ -2224,7 +2224,7 @@
    "answers_previous": false,
    "after_approval": {
     "new_rules": ["R10"],
-    "reference_cost": 279168.01,
+    "reference_cost": 276124.22,
     "rules": [
      {
       "rule": "R3",
@@ -2242,7 +2242,7 @@
      },
      {
       "rule": "R4",
-      "description": "From week 7, all Brenkhof Produktion prices are 5% higher.",
+      "description": "From week 7, all Brenkhof Produktion prices are 20% higher.",
       "checks": []
      },
      {
@@ -2452,61 +2452,61 @@
       {
        "supplier": 2,
        "product": 8,
-       "price": 1.2075,
+       "price": 1.38,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 9,
-       "price": 0.9975,
+       "price": 1.14,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 10,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 12,
-       "price": 1.575,
+       "price": 1.8,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 14,
-       "price": 1.512,
+       "price": 1.728,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 19,
-       "price": 2.625,
+       "price": 3.0,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 21,
-       "price": 2.73,
+       "price": 3.12,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 23,
-       "price": 1.3125,
+       "price": 1.5,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 24,
-       "price": 2.2995,
+       "price": 2.628,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       },
       {
        "supplier": 2,
        "product": 26,
-       "price": 3.99,
+       "price": 4.56,
        "weeks": [7, 8, 9, 10, 11, 12, 13]
       }
      ],
