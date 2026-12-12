@@ -61,4 +61,5 @@ The system reads the OpenAI key only from `OPENAI_API_KEY`. Never commit a key.
 
 - Evaluation: [`docs/EVALUATION.md`](docs/EVALUATION.md) (results per level, cost and time per rule, known failures)
 - Decision log: [`docs/DECISIONS.md`](docs/DECISIONS.md)
+- Core selection: [`tests_core/core-selection.md`](tests_core/core-selection.md) (why this core ships, release gates, rollback)
 - Presentation: to be added.

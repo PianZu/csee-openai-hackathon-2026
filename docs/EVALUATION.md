@@ -14,7 +14,7 @@ response time per rule, and the failures we know about.
 | Kind probes | 17 single rules, one per rule kind | `tests_core/` probes |
 | Trust probes | 11 rules that must give a question, a data gap or a decline, and rules that must not | `tests_core/` probes |
 | Verify mutation probe | 22 correct readings plus 75 readings with one field changed (days, weeks, supplier, missing exception, min/max swapped) | `scripts/probe_verify.py` |
-| Unit tests | Rule kinds, golden rules for all examples, agent flow with a fake model | `pytest tests_core` (50 tests) |
+| Unit tests | Rule kinds, golden rules for all examples, agent flow with a fake model | `pytest tests_core` (66 tests) |
 
 The hold-out expectations come from our own rule compiler, and the reference costs come from our own solver with a
 longer time limit. They can sit slightly above the true optimum, so the hold-out cost scores are a little optimistic.
@@ -40,6 +40,13 @@ full points or close to it).
 
 A local regression after the data-gap fix (warm model cache) scored 100.0 % again (ex-16: 9.98 of 10), with the
 longest reply at 106 s.
+
+## Release run of the shipped core
+
+After the core selection (see [`tests_core/core-selection.md`](../tests_core/core-selection.md)), we made 10 generic
+fixes against 54 extra turns (`evals/extra`, baseline 82.1 %). The finalist `cb82ff1` ran alone with the
+final-test limits: example cases 100 %, sealed pack 100 %, identical plans in the history test, slowest call
+166 s, about 73 s per turn.
 
 ## Results on the hold-out cases
 
@@ -99,6 +106,8 @@ machine speed. A log warning shows if a solve ever stops on the wall-clock safet
 
 From the hold-out runs:
 
+- **ho-11 and ho-13 are fixed** (commits `db71e94`, `a67d579`). The two entries below describe the failures before the fix.
+- **Warehouse-wide minimum (x-23).** No rule kind holds a minimum over all products of a warehouse. Agnes declines, but does not name the warehouse capacity as the cause.
 - **ho-11, a second question in the answer turn (−1 point).** The planner answers the first question (overlap of
   two countries). Agnes then asks a new question: should "products from Poland" include products that also have a
   supplier in a third country? The planner says "apply as written", and the plan is then correct. Agnes should
