@@ -1,0 +1,75 @@
+{
+ "id": "s-06",
+ "level": 5,
+ "title": "Extra demand for a date range",
+ "core": false,
+ "turns": [
+  {
+   "say": "From 15 February 2027 until 28 March 2027, Munich expects 30% more demand for Coconut Water 500 ml.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 266268.02,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "Munich demand for Coconut Water 500 ml is 30% higher in weeks 7 to 12.",
+      "checks": [
+       {
+        "type": "lost_sales_max",
+        "products": [7],
+        "warehouses": [2],
+        "weeks": [7, 8, 9, 10, 11, 12],
+        "value": 140
+       }
+      ]
+     }
+    ],
+    "data_changes": {
+     "demand": [
+      {
+       "product": 7,
+       "warehouse": 2,
+       "week": 7,
+       "quantity": 403
+      },
+      {
+       "product": 7,
+       "warehouse": 2,
+       "week": 8,
+       "quantity": 429
+      },
+      {
+       "product": 7,
+       "warehouse": 2,
+       "week": 9,
+       "quantity": 373
+      },
+      {
+       "product": 7,
+       "warehouse": 2,
+       "week": 10,
+       "quantity": 425
+      },
+      {
+       "product": 7,
+       "warehouse": 2,
+       "week": 11,
+       "quantity": 390
+      },
+      {
+       "product": 7,
+       "warehouse": 2,
+       "week": 12,
+       "quantity": 408
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

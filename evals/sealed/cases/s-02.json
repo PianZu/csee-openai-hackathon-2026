@@ -1,0 +1,40 @@
+{
+ "id": "s-02",
+ "level": 2,
+ "title": "A supplier cap that binds",
+ "core": false,
+ "turns": [
+  {
+   "say": "Lotavana Foods can only ship 12,000 units to us in total over weeks 1 to 6.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 266470.98,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "The order lines to Lotavana Foods in weeks 1 to 6 have at most 12,000 units in total.",
+      "checks": [
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": [1],
+        "products": null,
+        "warehouses": null,
+        "weeks": [1, 2, 3, 4, 5, 6],
+        "op": "<=",
+        "value": 12000,
+        "penalty": null
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}

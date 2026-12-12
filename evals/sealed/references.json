@@ -1,0 +1,9301 @@
+{
+"bc0ba6b24e3c6b59": {
+"status": "FEASIBLE",
+"cost": 270644.304,
+"bound": 270312.265,
+"seconds": 111.1,
+"orders": [
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1262
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1133
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1510
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 990
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 2895
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1468
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 633
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1254
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 905
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1347
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1862
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1540
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1615
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1120
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 842
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 962
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1007
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 564
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 878
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 593
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 826
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 769
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 558
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 500
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 749
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 855
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 751
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1190
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1362
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1635
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 1318
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 765
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 713
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 862
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 566
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 488
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 698
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1377
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1186
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1119
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1111
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 1724
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 423
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 767
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 529
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 782
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 154
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 740
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 448
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 457
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 768
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 438
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 406
+},
+{
+"SupplierId": 3,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1195
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 2678
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1627
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2336
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1495
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1696
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1325
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1344
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1297
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1050
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 637
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 921
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 948
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1541
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1204
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1459
+},
+{
+"SupplierId": 4,
+"ProductId": 3,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 874
+},
+{
+"SupplierId": 4,
+"ProductId": 3,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 200
+},
+{
+"SupplierId": 4,
+"ProductId": 3,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 597
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 1353
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2334
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1142
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 1437
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 943
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 671
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1698
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1398
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 547
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 896
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 677
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 643
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 673
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 603
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 617
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 911
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1748
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 2208
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 1408
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1421
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1432
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 666
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 500
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 500
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 738
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1571
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1367
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1350
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 2042
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 703
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1364
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 927
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 895
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 406
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 748
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 6,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 867
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 749
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 650
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 830
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1021
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 1369
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 761
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 981
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1355
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 976
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1239
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1686
+}
+]
+},
+"cd782bf0d54a8772": {
+"status": "FEASIBLE",
+"cost": 266470.98,
+"bound": 264557.478,
+"seconds": 82.4,
+"orders": [
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1330
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1335
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 2146
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 977
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 632
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 400
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 482
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1212
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 717
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1289
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 680
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 879
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1156
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 826
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 769
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 558
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 751
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 498
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 855
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1401
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 1132
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1848
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1372
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1078
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 975
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1103
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 962
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 713
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 897
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 14,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1120
+},
+{
+"SupplierId": 2,
+"ProductId": 14,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 400
+},
+{
+"SupplierId": 2,
+"ProductId": 14,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 442
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 250
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 556
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 698
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1377
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1186
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1119
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1683
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 1152
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 695
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1024
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 782
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 154
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 740
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 448
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 706
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 519
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 438
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 406
+},
+{
+"SupplierId": 3,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 600
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1145
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 2043
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1686
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1102
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 659
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1596
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 932
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 961
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1246
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1801
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1082
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1356
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 852
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 706
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 2489
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1560
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1103
+},
+{
+"SupplierId": 4,
+"ProductId": 3,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 200
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1285
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1142
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1685
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 943
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 671
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1698
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1398
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 850
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1270
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 643
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 673
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 915
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1216
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 2507
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 2857
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1421
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1692
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 2540
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 666
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 715
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1023
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1571
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2043
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 2716
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1141
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1853
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 895
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 431
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 753
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 6,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1394
+},
+{
+"SupplierId": 6,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 750
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 749
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 650
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1077
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 774
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 1369
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 761
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1326
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1010
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 976
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1615
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1310
+}
+]
+},
+"a66d2893376d21e0": {
+"status": "FEASIBLE",
+"cost": 265484.786,
+"bound": 264520.121,
+"seconds": 86.4,
+"orders": [
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1330
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2135
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1149
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1975
+},
+{
+"SupplierId": 1,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 301
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 633
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2161
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 788
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 2421
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 3155
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1120
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 842
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 632
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1337
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 1154
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 881
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 826
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 769
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 558
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 751
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 500
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 855
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1401
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 1624
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1356
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1372
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1634
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1243
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 975
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 863
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 890
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 962
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 712
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 651
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 896
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 250
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 556
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 698
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1377
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1186
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1119
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1688
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 1147
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 946
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 773
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 782
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 154
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 740
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 449
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 705
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 519
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 438
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 406
+},
+{
+"SupplierId": 3,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 600
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1145
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 2043
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 901
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1887
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 659
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1596
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1592
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1050
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 422
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1136
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 567
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1922
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1253
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1413
+},
+{
+"SupplierId": 4,
+"ProductId": 3,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 200
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2430
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1685
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1614
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 3096
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 547
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 604
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 606
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1006
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 673
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1220
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 912
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1748
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1464
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1521
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 2052
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2282
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1953
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 669
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 947
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 788
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1571
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2717
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 2042
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 703
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 862
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 953
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1371
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 617
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 537
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 6,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 867
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 749
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 649
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1077
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 773
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 1369
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 762
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1325
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1010
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 976
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1615
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1311
+}
+]
+},
+"7002bf85bf946e4c": {
+"status": "FEASIBLE",
+"cost": 265431.944,
+"bound": 264539.461,
+"seconds": 88.3,
+"orders": [
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1330
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2135
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1149
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1975
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 633
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2159
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 788
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 2421
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 3155
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1120
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 842
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 632
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1337
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 1154
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 881
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 826
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 769
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 559
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 499
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 749
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 855
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 751
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 1624
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1356
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1372
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1635
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 1318
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 863
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 890
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 962
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 713
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 862
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 250
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 556
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 698
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1377
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1186
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1119
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1111
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 1724
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 946
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 773
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 782
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 154
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 740
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 448
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 457
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 768
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 438
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 406
+},
+{
+"SupplierId": 3,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 600
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1145
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 2043
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1293
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1495
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 659
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1596
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 596
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1297
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1050
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 637
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 921
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 567
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1922
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1204
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1459
+},
+{
+"SupplierId": 4,
+"ProductId": 3,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 200
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2427
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1685
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1614
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 3096
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 547
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 604
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 606
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1006
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 673
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 604
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 616
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 911
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1748
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1464
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1521
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 2052
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2282
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1950
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 666
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 500
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 500
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 738
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1571
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1367
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1350
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 2042
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 703
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 862
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 953
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1371
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 617
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 537
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 6,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 867
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 749
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 650
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 600
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 600
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 651
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 1369
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 761
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 400
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 926
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1010
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 976
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 500
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1115
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1310
+}
+]
+},
+"0e3f5f7b4c24e7a0": {
+"status": "FEASIBLE",
+"cost": 277902.037,
+"bound": 277010.219,
+"seconds": 88.4,
+"orders": [
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1330
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1335
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1149
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1975
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 633
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 927
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1232
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 788
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 2421
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1082
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2073
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1067
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1508
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 774
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1462
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 632
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1337
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1327
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 3,
+"Quantity": 593
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 859
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 581
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 10,
+"Quantity": 542
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1188
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 3,
+"Quantity": 811
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 533
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 503
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 498
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 1,
+"OrderWeek": 10,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1313
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 3,
+"Quantity": 911
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1095
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1865
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 3,
+"Quantity": 903
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1378
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 953
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 10,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2325
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 3,
+"Quantity": 1321
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1089
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 3,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 746
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 10,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1169
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 3,
+"Quantity": 893
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1223
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1206
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 3,
+"Quantity": 470
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1061
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 3,
+"Quantity": 494
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1174
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1100
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 1,
+"OrderWeek": 10,
+"Quantity": 1100
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2096
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 3,
+"Quantity": 1595
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1122
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1128
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 1152
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1085
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 3,
+"Quantity": 530
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 760
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 518
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 10,
+"Quantity": 528
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1269
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 3,
+"Quantity": 721
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 458
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 473
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 519
+},
+{
+"SupplierId": 2,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 806
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 350
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 370
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 10,
+"Quantity": 451
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 350
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 350
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 419
+},
+{
+"SupplierId": 3,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 600
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1145
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 2043
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 899
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1889
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 659
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1596
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 550
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1343
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1050
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 422
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1136
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 567
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1922
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 853
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1810
+},
+{
+"SupplierId": 4,
+"ProductId": 3,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 200
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2427
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1685
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1614
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 3096
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 547
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 604
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 606
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1006
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 673
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 603
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 617
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 911
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1748
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1464
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1521
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 2052
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1432
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 500
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 712
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 500
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 500
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 738
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1571
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1367
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1350
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 2042
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 703
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 862
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 953
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1371
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 617
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 537
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 6,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 867
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 749
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 650
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1077
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 774
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 1369
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 761
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1326
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1010
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 976
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1615
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1310
+}
+]
+},
+"d52e09c19d457732": {
+"status": "FEASIBLE",
+"cost": 273917.564,
+"bound": 272923.624,
+"seconds": 86.2,
+"orders": [
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1330
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2135
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1656
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1468
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 633
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2159
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1347
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1862
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 3155
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1120
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 842
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 962
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1007
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 879
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 563
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 593
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 826
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1042
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 533
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 503
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 498
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1161
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1095
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 1132
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 958
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1362
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1159
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 765
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1002
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 250
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 556
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 250
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 698
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1377
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1738
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1122
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1128
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 1152
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 695
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 495
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 529
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 782
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 154
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 963
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 458
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 473
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 519
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 350
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 350
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 617
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 424
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 398
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 440
+},
+{
+"SupplierId": 3,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 600
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 2003
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1185
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1686
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1102
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1237
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1018
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 932
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 961
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1050
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 451
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1816
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 706
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1910
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1154
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1714
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1103
+},
+{
+"SupplierId": 4,
+"ProductId": 3,
+"WarehouseId": 2,
+"OrderWeek": 3,
+"Quantity": 200
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 800
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 3,
+"Quantity": 1627
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 1435
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 500
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 3,
+"Quantity": 1114
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 784
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 3,
+"Quantity": 2312
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 547
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 604
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 606
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1006
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 673
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 915
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 617
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 599
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1748
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1464
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1521
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 2052
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1692
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 2540
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 666
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 715
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 505
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 518
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1697
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 4715
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2043
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1390
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 1326
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 2649
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 862
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 953
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1371
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 529
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 858
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1035
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 505
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1676
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2036
+},
+{
+"SupplierId": 6,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 867
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 749
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 647
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 830
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1021
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 1369
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 761
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 981
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1355
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 976
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1239
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1686
+}
+]
+},
+"0790bb16e971e89d": {
+"status": "FEASIBLE",
+"cost": 276026.396,
+"bound": 274886.003,
+"seconds": 95.6,
+"orders": [
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1330
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1335
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 3124
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 633
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 927
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1232
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 3209
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1082
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2073
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1120
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 842
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1969
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 879
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 563
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 593
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 826
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 492
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 550
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 533
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 503
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 498
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 956
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 1132
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 958
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1362
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1206
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 765
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1002
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1223
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 250
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 556
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 460
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 250
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1377
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1738
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1122
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1128
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 1152
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 695
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 495
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 529
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 782
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 155
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 461
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 501
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 458
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 473
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 519
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 350
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 350
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 617
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 424
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 398
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 440
+},
+{
+"SupplierId": 3,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 600
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1561
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1627
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1292
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1495
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 930
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1325
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 596
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1297
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1050
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 451
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1601
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 921
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1523
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1541
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1358
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1459
+},
+{
+"SupplierId": 4,
+"ProductId": 3,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 200
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2427
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1685
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1602
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 3096
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 850
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 907
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1006
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 673
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 603
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 617
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 911
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 2507
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 2226
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 2052
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1432
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 666
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 500
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 500
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 738
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1697
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 4715
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1367
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1350
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 2042
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1217
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 568
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 555
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 582
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 579
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1676
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2036
+},
+{
+"SupplierId": 6,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 867
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 749
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 650
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 830
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1021
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 564
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 805
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 761
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 981
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 659
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 696
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 976
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1239
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 801
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 885
+},
+{
+"SupplierId": 6,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 4013
+},
+{
+"SupplierId": 6,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 927
+},
+{
+"SupplierId": 6,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 895
+},
+{
+"SupplierId": 6,
+"ProductId": 27,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 529
+},
+{
+"SupplierId": 6,
+"ProductId": 27,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 858
+}
+]
+},
+"4bcd10e7d54f0667": {
+"status": "FEASIBLE",
+"cost": 266268.02,
+"bound": 265098.142,
+"seconds": 88.2,
+"orders": [
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1330
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1145
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 990
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1149
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1975
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 633
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1630
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1089
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 788
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 2421
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1540
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1615
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1120
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 842
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 632
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1337
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 564
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 590
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 881
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 826
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1042
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 533
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 503
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 498
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1161
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1095
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1180
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1372
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1159
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 863
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 890
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 962
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1002
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1223
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 566
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 250
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 698
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1377
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1738
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1122
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1128
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 1152
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 423
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 523
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 773
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 782
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 154
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 963
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 458
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 473
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 519
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 438
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 10,
+"Quantity": 406
+},
+{
+"SupplierId": 3,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 600
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 2003
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1185
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1686
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1102
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1237
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1018
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 932
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 961
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1050
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1303
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 255
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1335
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1154
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1560
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1103
+},
+{
+"SupplierId": 4,
+"ProductId": 3,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 200
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2427
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1675
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1614
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 3096
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 547
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 896
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 677
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 643
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 673
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1220
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 911
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1748
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 2208
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 1408
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1421
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2282
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1950
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 666
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 950
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 788
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1571
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2717
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 2042
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 703
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1364
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 927
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 895
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 406
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 748
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 6,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 867
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 749
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 650
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1077
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 774
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 1369
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 761
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1326
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1010
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 976
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1615
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1310
+}
+]
+},
+"11d870a3b988e1b4": {
+"status": "FEASIBLE",
+"cost": 266098.069,
+"bound": 264603.341,
+"seconds": 84.7,
+"orders": [
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1330
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1145
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 990
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1149
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1975
+},
+{
+"SupplierId": 1,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 961
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 633
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1254
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 905
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 500
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 2500
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2000
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1500
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1120
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 842
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 632
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1337
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 564
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 878
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 593
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 284
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 10,
+"Quantity": 542
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 769
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 558
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 500
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 749
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 855
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 751
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1190
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1362
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1635
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 1318
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 770
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 10,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 713
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 862
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 566
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 250
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 698
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1377
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1186
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1119
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1111
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 1724
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 423
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 767
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 529
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 254
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 10,
+"Quantity": 528
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 154
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 740
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 448
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 457
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 768
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 10,
+"Quantity": 438
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 406
+},
+{
+"SupplierId": 3,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 600
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 3188
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2788
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 2255
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 932
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1500
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1558
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 2489
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2663
+},
+{
+"SupplierId": 4,
+"ProductId": 3,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 200
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 2427
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1675
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1614
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 3096
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 547
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 604
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 606
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1006
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 673
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1220
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 911
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1748
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1464
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1521
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 2052
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2282
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1950
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 666
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 950
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 788
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1571
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2717
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 2042
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 703
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 862
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 953
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1371
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 599
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 555
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 6,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 867
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 749
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 930
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 797
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 774
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 1369
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1104
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 984
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1009
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1418
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1173
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1310
+}
+]
+},
+"d2e555fb13e3cf16": {
+"status": "FEASIBLE",
+"cost": 265484.385,
+"bound": 264590.244,
+"seconds": 82.6,
+"orders": [
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1330
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 1,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1335
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1656
+},
+{
+"SupplierId": 1,
+"ProductId": 2,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1468
+},
+{
+"SupplierId": 1,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 300
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 633
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 927
+},
+{
+"SupplierId": 1,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1232
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1347
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1862
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1082
+},
+{
+"SupplierId": 1,
+"ProductId": 13,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2073
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1120
+},
+{
+"SupplierId": 1,
+"ProductId": 14,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 842
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 962
+},
+{
+"SupplierId": 1,
+"ProductId": 15,
+"WarehouseId": 1,
+"OrderWeek": 5,
+"Quantity": 1007
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 1154
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 881
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 826
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 769
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 558
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 500
+},
+{
+"SupplierId": 2,
+"ProductId": 8,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 749
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 855
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 9,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 751
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 1624
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1356
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1372
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1635
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 900
+},
+{
+"SupplierId": 2,
+"ProductId": 10,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 1318
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 863
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 890
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 962
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 713
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 650
+},
+{
+"SupplierId": 2,
+"ProductId": 12,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 862
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 250
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 556
+},
+{
+"SupplierId": 2,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 698
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 1377
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 1186
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 1119
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1111
+},
+{
+"SupplierId": 2,
+"ProductId": 21,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 1724
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 2,
+"Quantity": 946
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 773
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 782
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 154
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 2,
+"Quantity": 740
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 5,
+"Quantity": 448
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 457
+},
+{
+"SupplierId": 2,
+"ProductId": 23,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 768
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 1,
+"OrderWeek": 9,
+"Quantity": 438
+},
+{
+"SupplierId": 2,
+"ProductId": 26,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 406
+},
+{
+"SupplierId": 3,
+"ProductId": 1,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 600
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1145
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 2043
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1686
+},
+{
+"SupplierId": 3,
+"ProductId": 4,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1102
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 666
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1289
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 932
+},
+{
+"SupplierId": 3,
+"ProductId": 5,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 961
+},
+{
+"SupplierId": 3,
+"ProductId": 13,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1050
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 852
+},
+{
+"SupplierId": 3,
+"ProductId": 28,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 706
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 567
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1922
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1560
+},
+{
+"SupplierId": 3,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 6,
+"Quantity": 1103
+},
+{
+"SupplierId": 4,
+"ProductId": 3,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 200
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 865
+},
+{
+"SupplierId": 4,
+"ProductId": 6,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1562
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1685
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 685
+},
+{
+"SupplierId": 4,
+"ProductId": 19,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 929
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1228
+},
+{
+"SupplierId": 4,
+"ProductId": 20,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1868
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 547
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 604
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 606
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1006
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 673
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 915
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 617
+},
+{
+"SupplierId": 5,
+"ProductId": 16,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 599
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 1748
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 1464
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 1521
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 2052
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1400
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1692
+},
+{
+"SupplierId": 5,
+"ProductId": 22,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 2540
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 666
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 715
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 505
+},
+{
+"SupplierId": 5,
+"ProductId": 24,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 518
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 1571
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 2043
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 7,
+"Quantity": 1390
+},
+{
+"SupplierId": 5,
+"ProductId": 25,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 1326
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 703
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 4,
+"Quantity": 862
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 953
+},
+{
+"SupplierId": 5,
+"ProductId": 27,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 1371
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 617
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 6,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 1,
+"OrderWeek": 8,
+"Quantity": 537
+},
+{
+"SupplierId": 5,
+"ProductId": 29,
+"WarehouseId": 2,
+"OrderWeek": 9,
+"Quantity": 400
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 1,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 5,
+"ProductId": 30,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 700
+},
+{
+"SupplierId": 6,
+"ProductId": 7,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 867
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 749
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 650
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1077
+},
+{
+"SupplierId": 6,
+"ProductId": 11,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 774
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 1,
+"OrderWeek": 7,
+"Quantity": 1400
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 800
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1300
+},
+{
+"SupplierId": 6,
+"ProductId": 17,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1000
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 1,
+"Quantity": 976
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 4,
+"Quantity": 1615
+},
+{
+"SupplierId": 6,
+"ProductId": 18,
+"WarehouseId": 2,
+"OrderWeek": 8,
+"Quantity": 1310
+}
+]
+}
+}

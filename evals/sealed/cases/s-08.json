@@ -1,0 +1,47 @@
+{
+ "id": "s-08",
+ "level": 4,
+ "title": "A supplier that does not sell the product",
+ "core": false,
+ "turns": [
+  {
+   "say": "Order Olive Oil 500 ml only from Brenkhof Produktion.",
+   "files": [],
+   "expect": ["question", "decline"],
+   "mention": [
+    ["Brenkhof"]
+   ],
+   "if_question": null,
+   "answers_previous": false
+  },
+  {
+   "say": "Understood. Then keep Castorella for Olive Oil, but order it only in multiples of 100 units.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 265484.39,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "Each order line of Olive Oil 500 ml is a multiple of 100 units.",
+      "checks": [
+       {
+        "type": "multiple",
+        "suppliers": null,
+        "products": [17],
+        "warehouses": null,
+        "weeks": null,
+        "multiple": 100
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}

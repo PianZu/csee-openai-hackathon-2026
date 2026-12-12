@@ -1,0 +1,37 @@
+{
+ "id": "s-07",
+ "level": 3,
+ "title": "Meeting notes: one decided rule, one proposal that was not decided",
+ "core": false,
+ "turns": [
+  {
+   "say": "Here are the notes of today's operations meeting. Please apply what was decided.",
+   "files": ["ops_meeting_notes.txt"],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 266098.07,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "Each order line of Jasmine Rice 1 kg is a multiple of 500 units.",
+      "checks": [
+       {
+        "type": "multiple",
+        "suppliers": null,
+        "products": [13],
+        "warehouses": null,
+        "weeks": null,
+        "multiple": 500
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}
