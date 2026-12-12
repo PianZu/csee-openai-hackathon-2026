@@ -10,6 +10,7 @@ import pytest
 from fastapi import testclient
 
 from app import agent, config, llm, main, understand, verify
+from app.rules import engine
 from app.signals import assess, replies, sources
 from tests_core import test_mining_agent, test_signals_api, test_signals_replies
 
@@ -142,12 +143,24 @@ def test_a_reply_candidate_replaces_an_open_finding_proposal(solved: testclient.
 
 def test_a_rule_from_a_reply_is_removed_through_chat_like_any_rule(solved: testclient.TestClient) -> None:
     solved.post("/reset")
-    plan_before = solved.get("/plan").json()
     solved.post(f"/signals/replies/{WISZELKA}/read")
     solved.post(f"/signals/candidates/{NEW_PRODUCT}/propose")
     solved.post("/approve")
     rule_ids = [rule["id"] for rule in solved.get("/rules").json()["rules"]]
-    assert len(rule_ids) == 2 and solved.get("/plan").json() != plan_before
+    assert len(rule_ids) == 2
+    # The new lane is applied: the live rules compile to a model with the Wiszelka lane, and the plan
+    # obeys both rules. At 1.49 euros with a minimum of 2,000 units the lane is dearer than the two
+    # existing coconut milk lanes (1.35 and 1.44), so the cost-optimal plan may stay the basic plan;
+    # the plan must not cost more than before.
+    state = solved.app.state.agent
+    program = engine.compile_rules(state.data, [(stored.id, stored.rule) for stored in state.active])
+    wiszelka = next(sid for sid, supplier in state.data["suppliers"].items() if supplier["name"] == "Wiszelka Partners")
+    milk = next(pid for pid, product in state.data["products"].items() if product["name"] == "Coconut Milk 400 ml")
+    assert (wiszelka, milk) not in state.data["lanes"] and (wiszelka, milk) in program.data["lanes"]
+    assert state.check["valid"] and state.check["all_rules_obeyed"]
+    assert program.check_plan(solved.get("/plan").json()["orders"])["all_rules_obeyed"]
+    assert state.check["cost"] <= state.basic_check["cost"]
+    assert _reply_status(solved, NEW_PRODUCT) == "active"
 
     solved.app.state.agent.client.readings.append(_reading(rule_ids))
     reply = solved.post("/message", json={"text": f"Remove rules {' and '.join(rule_ids)}.", "files": []}).json()
