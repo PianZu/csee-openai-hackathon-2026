@@ -282,8 +282,14 @@ class Resolver:
                         )
                 elif country is None:
                     code = "missing_value" if not raw else "bad_value"
+                    detail = "has no country in the data" if not raw else f"has the country value '{raw}'"
                     issues.append(
-                        Issue(code, f"Supplier {supplier['name']} has no valid country ('{raw}').", (supplier["name"],))
+                        Issue(
+                            code,
+                            f"Supplier {supplier['name']} {detail}, so I cannot tell whether it is a supplier "
+                            f"in {', '.join(sorted(wanted))}.",
+                            (supplier["name"],),
+                        )
                     )
         if selector.exclude_names:
             if not selector.names and not selector.countries:

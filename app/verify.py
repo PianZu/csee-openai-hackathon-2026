@@ -12,9 +12,11 @@ from typing import Literal
 import pydantic
 
 from app import ingest, llm, understand
-from app.rules import engine, kinds, schema
+from app.rules import engine, kinds, resolve, schema
 
 PROMPT_VERSION = "verify-v1"
+# Issues about the data, not about the reading; the agent reports them as data gaps.
+DATA_ISSUE_CODES = frozenset({"missing_value", "bad_value"})
 
 Field = Literal["action", "kind", "products", "suppliers", "warehouses", "weeks", "values", "exception"]
 
@@ -118,7 +120,13 @@ def render_entry(data: dict, rule: schema.Rule, findings: list | None = None) ->
         scope = program.compiled["entry"].scope
     except engine.CompileError as error:
         scope = None
-        lines.append(f"(code could not resolve it: {error.reason})")
+        if isinstance(error.reason, resolve.ResolveError) and all(
+            issue.code in DATA_ISSUE_CODES for issue in error.reason.issues
+        ):
+            lines.append("(code cannot resolve the selection yet because of a data problem, which it reports to "
+                         "the planner separately; judge the selection as written)")
+        else:
+            lines.append(f"(code could not resolve it: {error.reason})")
     if scope is not None:
         if "lanes" in scope:
             lanes = [f"{data['suppliers'][s]['name']} -> {data['products'][p]['name']}" for s, p in scope["lanes"]

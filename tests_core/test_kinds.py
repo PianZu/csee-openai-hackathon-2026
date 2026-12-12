@@ -1,8 +1,10 @@
 """Tests for rule parts that the example cases do not use (no model calls, no long solves)."""
 
+import pytest
+
 from app import data_audit, dataset
 from app.planning import model as plan_model
-from app.rules import engine, schema
+from app.rules import engine, resolve, schema
 from tests_core import test_golden
 
 
@@ -71,6 +73,17 @@ def test_forcing_a_lane_with_a_wrong_price_reports_bad_value() -> None:
     issues = program.issues("R1")
     assert [issue.code for issue in issues] == ["bad_value"]
     assert "Castorella Alimentos" in issues[0].message and "195" in issues[0].message
+
+
+def test_a_country_that_matches_only_through_a_missing_country_reports_the_gap() -> None:
+    rule = schema.Rule.model_validate(
+        {"kind": "order_limit", "suppliers": {"countries": ["Vietnam"]}, "weeks": {"to_week": 4}, "params": {"max_units": 0}}
+    )
+    with pytest.raises(engine.CompileError) as caught:
+        engine.compile_rules(test_golden.DATA, [("R1", rule)])
+    assert isinstance(caught.value.reason, resolve.ResolveError)
+    assert [issue.code for issue in caught.value.reason.issues] == ["missing_value"]
+    assert "Mekoralis Trading" in caught.value.reason.issues[0].message
 
 
 def test_a_cheaper_approved_plan_that_obeys_all_rules_is_kept() -> None:

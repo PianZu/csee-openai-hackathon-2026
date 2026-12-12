@@ -158,3 +158,12 @@ def test_render_entry_shows_resolved_products_and_blocked_weeks() -> None:
     )
     text = verify.render_entry(test_golden.DATA, rule)
     assert "orders blocked in weeks 2, 4" in text
+
+
+def test_render_entry_marks_a_data_gap_as_separate_from_the_reading() -> None:
+    rule = schema.Rule.model_validate(
+        {"kind": "order_limit", "suppliers": {"countries": ["Vietnam"]}, "params": {"max_units": 0}}
+    )
+    text = verify.render_entry(test_golden.DATA, rule)
+    assert "data problem" in text and "judge the selection as written" in text
+    assert '"countries":["Vietnam"]' in text

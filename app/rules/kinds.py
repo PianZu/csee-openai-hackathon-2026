@@ -86,9 +86,14 @@ def _warehouses(rule: schema.Rule, resolver: resolve.Resolver) -> list[int]:
     return resolver.warehouses(rule.warehouses) or sorted(resolver.data["warehouses"])
 
 
-def _check_nonempty(values: list, what: str, rule: schema.Rule) -> None:
-    if not values:
-        raise RuleValueError(f"The rule '{rule.description or rule.kind}' covers no {what}.")
+def _check_nonempty(values: list, what: str, rule: schema.Rule, compiled: Compiled) -> None:
+    if values:
+        return
+    # An empty scope caused by missing or wrong data is a data gap, not a vague rule.
+    gaps = [issue for issue in compiled.issues if issue.code != "note"]
+    if gaps:
+        raise resolve.ResolveError(gaps)
+    raise RuleValueError(f"The rule '{rule.description or rule.kind}' covers no {what}.")
 
 
 def _days_for(rule: schema.Rule, resolver: resolve.Resolver, product_id: int, compiled: Compiled) -> float | None:
@@ -114,10 +119,10 @@ def _stock_items(rule: schema.Rule, resolver: resolve.Resolver, compiled: Compil
         raise RuleValueError("A stock rule needs days or units.")
     data = resolver.data
     products = _products_or_all(rule, resolver, compiled)
-    _check_nonempty(products, "products", rule)
+    _check_nonempty(products, "products", rule, compiled)
     warehouses = _warehouses(rule, resolver)
     weeks = resolver.weeks(rule.weeks)
-    _check_nonempty(weeks, "weeks", rule)
+    _check_nonempty(weeks, "weeks", rule, compiled)
     items = []
     for product_id in products:
         first = dataset.first_arrival_week(data, product_id)
@@ -167,7 +172,7 @@ def compile_order_limit(rule: schema.Rule, resolver: resolve.Resolver) -> Compil
     products = _product_filter(rule, resolver, compiled)
     warehouses = _warehouses(rule, resolver)
     weeks = resolver.weeks(rule.weeks)
-    _check_nonempty(weeks, "weeks", rule)
+    _check_nonempty(weeks, "weeks", rule, compiled)
     maximum = rule.params.max_units if rule.params.max_units is not None else 0
     items = []
     lanes = sorted(
@@ -175,7 +180,7 @@ def compile_order_limit(rule: schema.Rule, resolver: resolve.Resolver) -> Compil
         for supplier_id, product_id in data["lanes"]
         if (suppliers is None or supplier_id in suppliers) and (products is None or product_id in products)
     )
-    _check_nonempty(lanes, "supplier and product pairs", rule)
+    _check_nonempty(lanes, "supplier and product pairs", rule, compiled)
     for supplier_id, product_id in lanes:
         for warehouse_id in warehouses:
             threshold = None
@@ -236,7 +241,7 @@ def _filters(rule: schema.Rule, resolver: resolve.Resolver, compiled: Compiled) 
         "weeks": _week_filter(rule, resolver),
     }
     if filters["products"] is not None:
-        _check_nonempty(filters["products"], "products", rule)
+        _check_nonempty(filters["products"], "products", rule, compiled)
     compiled.scope = dict(filters)
     return filters
 
@@ -365,7 +370,7 @@ def _lanes_in_scope(rule: schema.Rule, resolver: resolve.Resolver, compiled: Com
         for key in resolver.data["lanes"]
         if (suppliers is None or key[0] in suppliers) and (products is None or key[1] in products)
     )
-    _check_nonempty(lanes, "supplier and product pairs", rule)
+    _check_nonempty(lanes, "supplier and product pairs", rule, compiled)
     compiled.scope = {"lanes": lanes}
     return lanes
 
