@@ -59,4 +59,6 @@ The system reads the OpenAI key only from `OPENAI_API_KEY`. Never commit a key.
 
 ## Deliverables
 
-To be added: evaluation, decision log, presentation. The brief requires the README to say where they are.
+- Evaluation: [`docs/EVALUATION.md`](docs/EVALUATION.md) (results per level, cost and time per rule, known failures)
+- Decision log: [`docs/DECISIONS.md`](docs/DECISIONS.md)
+- Presentation: to be added.
