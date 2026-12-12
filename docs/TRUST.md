@@ -43,7 +43,9 @@ lines differ ([release results](../tests_core/level-4-5-results.md#ship-test)).
 `tests_core/test_mining.py::test_same_log_gives_the_same_result` checks Track A.
 
 **Limit.** On a busy machine the wall-clock limit can stop a solve before the deterministic limit. The plan then
-depends on machine speed. We saw this on a laptop under load, never in the Docker runs.
+depends on machine speed. In the final gate under heavy host load, the startup solve of the basic plan hit this
+limit. Repeated runs still gave the same plans line for line, but two different histories with the same final rules
+gave different valid plans ([evaluation](EVALUATION.md#2-results-per-level)).
 
 ## 3. Rules are data, not code
 
@@ -84,7 +86,7 @@ Tests: `tests_core/test_ui.py::test_a_stale_run_id_changes_nothing`, `test_the_c
 
 - The finder only counts (`app/mining/discover.py`). The same log always gives the same findings.
 - Each finding carries `Evidence` (`app/mining/discover.py:45`): rows for and against, share, years, row IDs and
-  planner comments. Since {{TRACK_A_EVIDENCE_COMMIT}}, `first_seen`, `last_seen` and a `stopped`
+  planner comments. Since `3834903`, `first_seen`, `last_seen` and a `stopped`
   flag show whether the habit is still current.
 - A habit needs at least 5 rows, at least 2 years and 90 % agreement (`Thresholds`, `app/mining/discover.py:34`).
   Everything else is listed as a one-off with a reason.
@@ -106,7 +108,7 @@ Track B is a backend-only extension (no UI). The judge never calls `/signals`.
 - Code corrects the news judgement: unknown names are dropped, and an effect after the last order week is only
   `watch` (`app/signals/assess.py:231-261`).
 - Tests: `tests_core/test_signals.py`, `tests_core/test_signals_replies.py`, `tests_core/test_signals_api.py`,
-  `{{TRACK_B_ISOLATION_TESTS}}`.
+  `tests_core/test_signals_isolation.py`.
 - Trade-off: Track B model calls hold the agent lock (`app/main.py:244-303`), so a judge call waits while an assess
   or read runs. The judge does not call `/signals`, so this does not affect the final test.
 

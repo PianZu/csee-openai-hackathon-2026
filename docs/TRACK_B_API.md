@@ -220,7 +220,7 @@ test never calls `/signals`. Track A (planner log) is the main bonus track.
   (5 to 60 s). A judge call that arrives meanwhile waits. We accept this: the judge does not call `/signals`, and one
   lock keeps the agent state consistent.
 - **Tests.** `tests_core/test_signals.py`, `tests_core/test_signals_replies.py`, `tests_core/test_signals_api.py`
-  and `{{TRACK_B_ISOLATION_TESTS}}`. See also [TRUST.md](TRUST.md#7-track-b-outside-signals-are-isolated).
+  and `tests_core/test_signals_isolation.py`. See also [TRUST.md](TRUST.md#7-track-b-outside-signals-are-isolated).
 
 ## Suggested panel
 
