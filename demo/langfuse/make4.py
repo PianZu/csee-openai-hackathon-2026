@@ -23,7 +23,8 @@ lf = load("lfmake", "make.py")
 V4 = lf.BUILD / "v4"
 lf.BUILD, lf.VOICE = V4, V4 / "voice"  # scene() reads these module globals at call time
 OUT = lf.OUT / "v4-langfuse-4.mp4"
-SCENES = dict(load("lfrecord4", "record4.py").SCENES)
+R4 = load("lfrecord4", "record4.py")
+SCENES = dict(R4.SCENES)
 
 
 def seconds(path: Path) -> float:
@@ -38,8 +39,11 @@ def main():
     for entry in scenes:
         clip = lf.scene(entry)
         clips.append(clip)
-        text = " ".join(texts[part] for part in SCENES[entry["id"]])
-        cues.append((at + lf.LEAD, seconds(lf.VOICE / f"{entry['id']}.fast.wav"), text))
+        parts, offset = SCENES[entry["id"]], 0.0
+        for k, part in enumerate(parts):  # one cue per sentence, where record4.py placed it (with its pause after)
+            length = seconds(lf.VOICE / f"{part}.clean.wav")
+            cues.append((at + lf.LEAD + offset, length, texts[part]))
+            offset += length + (R4.GAP + R4.AFTER.get(part, 0.0) if k < len(parts) - 1 else 0.0)
         at += lf.cut.length(clip)
     listing = V4 / "joined.txt"
     listing.write_text("".join(f"file '{p}'\n" for p in clips))
