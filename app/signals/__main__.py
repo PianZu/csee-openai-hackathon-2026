@@ -1,17 +1,18 @@
 """Assess the news items of bonus track B and print the result (uses the language model).
 
-Run: python -m app.signals [--json]
+Run: python -m app.signals [--json] [--drafts]
 """
 
 import argparse
 
 from app import config, dataset, llm
-from app.signals import assess, sources
+from app.signals import assess, inquiries, sources
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--drafts", action="store_true", help="Also print the inquiry drafts (never sent).")
     args = parser.parse_args()
     settings = config.load()
     data = dataset.load(str(settings.db_path))
@@ -29,6 +30,9 @@ def main() -> None:
         print(f"  quote{'' if found.quote_found else ' (NOT FOUND)'}: {found.quote}")
         for note in found.notes:
             print(f"  note: {note}")
+        if args.drafts:
+            for draft in inquiries.drafts(found, data):
+                print(f"  draft to {draft.supplier} ({draft.role}): {draft.subject}")
         print()
 
 

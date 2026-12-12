@@ -128,3 +128,64 @@ def test_the_assessor_sends_catalog_candidates_and_news() -> None:
     assert [found.relevance for found in results] == ["affects_plan", "not_relevant"]
     assert "<candidates_found_by_code>" in fake.inputs[0] and "Vendimora (Munich)" in fake.inputs[0]
     assert "Drought cuts Thai coconut harvest" in fake.inputs[1]
+
+
+# Step 2: inquiry drafts --------------------------------------------------------------------------
+
+from app.signals import inquiries  # noqa: E402  pylint: disable=wrong-import-position
+
+
+def _coconut(**changes) -> assess.Assessment:
+    return assess.check(COCONUT, _reading(**changes), assess.Matches(), DATA)
+
+
+def test_each_supplier_gets_the_role_that_fits() -> None:
+    roles = {supplier_id: role for supplier_id, (role, _) in inquiries.roles(_coconut(), DATA).items()}
+    # Lotavana is hit; Brenkhof, Mekoralis and Castorella sell coconut products; Siamelle and Wiszelka sell
+    # products of the same categories and may offer them.
+    assert roles == {1: "hit", 2: "current", 3: "current", 6: "current", 4: "new_source", 5: "new_source"}
+
+
+def test_a_hit_supplier_without_affected_products_is_asked_about_its_own_deliveries() -> None:
+    role, products = inquiries.roles(_coconut(suppliers=["Lotavana Foods", "Siamelle Naturals"]), DATA)[4]
+    assert role == "hit_check" and products == [3, 6, 19, 20]
+
+
+def test_watched_news_only_asks_the_suppliers_of_the_products_whether_it_affects_them() -> None:
+    watched = inquiries.roles(_coconut(relevance="watch"), DATA)
+    assert sorted(watched) == [1, 2, 3, 6] and {role for role, _ in watched.values()} == {"hit_check"}
+    assert inquiries.roles(_coconut(relevance="not_relevant"), DATA) == {}
+
+
+def test_drafts_carry_the_facts_and_are_never_sent() -> None:
+    orders = [
+        {"SupplierId": 1, "ProductId": 1, "WarehouseId": 1, "OrderWeek": 1, "Quantity": 1000},
+        {"SupplierId": 1, "ProductId": 7, "WarehouseId": 2, "OrderWeek": 3, "Quantity": 500},
+        {"SupplierId": 1, "ProductId": 13, "WarehouseId": 1, "OrderWeek": 1, "Quantity": 9999},
+    ]
+    drafts = inquiries.drafts(_coconut(), DATA, orders)
+    assert [draft.supplier for draft in drafts][0] == "Lotavana Foods"
+    assert all(draft.status == "draft" for draft in drafts)
+    lotavana = drafts[0]
+    assert "about 1,500 units" in lotavana.text  # only the affected products, not Jasmine Rice
+    assert COCONUT_QUOTE in lotavana.text and "04 April 2027" in lotavana.text
+    wiszelka = next(draft for draft in drafts if draft.supplier == "Wiszelka Partners")
+    assert "price per unit" in wiszelka.text and "we plan to order" not in wiszelka.text
+    assert len({draft.id for draft in drafts}) == len(drafts)
+    assert f'news "{COCONUT.title}" (Asia Agri Wire, 5 January 2027)' in lotavana.text
+    assert wiszelka.subject.startswith("Request for an offer:") and wiszelka.subject.endswith("(January to April 2027)")
+
+
+def test_a_current_supplier_without_planned_orders_is_not_asked_for_more() -> None:
+    orders = [{"SupplierId": 3, "ProductId": 1, "WarehouseId": 1, "OrderWeek": 2, "Quantity": 600}]
+    drafts = {draft.supplier: draft for draft in inquiries.drafts(_coconut(), DATA, orders)}
+    brenkhof, mekoralis = drafts["Brenkhof Produktion"], drafts["Mekoralis Trading"]
+    assert "does not order these products from you" in brenkhof.text and "deliver more" not in brenkhof.text
+    assert brenkhof.subject.startswith("Quantities of Coconut Milk")
+    assert "about 600 units" in mekoralis.text and "deliver more" in mekoralis.text
+    assert mekoralis.subject.startswith("More Coconut Chips")
+    unknown = {draft.supplier: draft for draft in inquiries.drafts(_coconut(), DATA)}["Brenkhof Produktion"]
+    assert "does not order" not in unknown.text and "How many units could you deliver" in unknown.text
+
+
+COCONUT_QUOTE = "Buyers in Europe should expect quantity limits and, in some cases, higher prices from February."
