@@ -165,7 +165,12 @@ class Resolver:
             chosen |= matched
             issues += country_issues
         if selector.exclude_supplied_from_countries:
-            matched, country_issues = self._from_countries(selector.exclude_supplied_from_countries, "any")
+            # Without supplied_from_countries, country_match tells which products the exclusion removes:
+            # "all" removes only products whose suppliers are all there. Unset keeps "any".
+            exclude_match = None if selector.supplied_from_countries else selector.country_match
+            matched, country_issues = self._from_countries(
+                selector.exclude_supplied_from_countries, exclude_match or "any"
+            )
             chosen -= matched
             issues += [issue for issue in country_issues if issue not in issues]
         for name in selector.exclude_names:

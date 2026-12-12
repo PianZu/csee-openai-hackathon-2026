@@ -8,12 +8,15 @@ Order of compilation (fixed, so results are reproducible):
 """
 
 import dataclasses
+import time
 
 from app import dataset
 from app.planning import model as plan_model
 from app.rules import kinds, resolve, schema
 
 REFINE_FACTOR = 2.0
+# A refine solve with less wall-clock time than this is skipped.
+MIN_REFINE_SECONDS = 1.0
 
 
 @dataclasses.dataclass
@@ -157,13 +160,15 @@ def solve(
     refine_gap: float | None = None,
     refine_budget: float = 0.0,
     approved: list[dict] | None = None,
+    refine_deadline: float | None = None,
 ) -> PlanOutcome:
     """Solve the program and check the plan with the final test's checker.
 
     The first solve is hinted with ``hint`` (the agent passes the basic plan). With refine_gap set,
     a plan whose objective is more than refine_gap (relative) above the solver's bound gets a second,
     longer solve (REFINE_FACTOR times the deterministic time, capped at refine_budget wall-clock
-    seconds). The second solve is hinted with ``approved`` (the plan that is live now) when given,
+    seconds and, with ``refine_deadline`` (a ``time.perf_counter()`` value), at the time left when the
+    first solve ends). The second solve is hinted with ``approved`` (the plan that is live now) when given,
     else with ``hint``: on the late turns of a long case the live plan is closer to the optimum.
 
     ``hint`` and ``approved`` are also candidates on their own: a plan that already obeys every rule
@@ -178,7 +183,9 @@ def solve(
     result = plan_model.PlanModel(program.data, program.parts()).solve(settings, hint)
     if result.has_plan and refine_gap is not None and _relative_gap(result) > refine_gap:
         budget = min(settings.max_seconds, refine_budget)
-        if budget > 0:
+        if refine_deadline is not None:
+            budget = min(budget, refine_deadline - time.perf_counter())
+        if budget >= MIN_REFINE_SECONDS:
             second_settings = dataclasses.replace(
                 settings, deterministic_time=settings.deterministic_time * REFINE_FACTOR, max_seconds=budget
             )

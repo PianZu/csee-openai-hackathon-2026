@@ -3,7 +3,7 @@
 Tracing is on only when LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY are set (docker-compose.yml sets them
 for the local Langfuse). Without them, as in the final test, nothing is imported and every helper is a no-op.
 
-Trace layout (app/server.py):
+Trace layout (legacy/app_server.py):
     agnes-message (agent)            input: planner text + file names, output: reply + checked rule ids
       ├─ LangGraph run: load_context → agent-llm ⇄ tools (read_attachment, weeks_for_dates) → resolve
       └─ cp-sat-solve (span)         candidate solve, warm-started from the current plan; a second solve

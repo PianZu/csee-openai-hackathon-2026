@@ -685,6 +685,7 @@ function dFinding(s) {
   return { icon: ICON.log, title: "Took the habit from the planner log", sub: "app/mining · plain code, no model",
     body: `<p class="why">Agnes read two years of planner changes in the suggestion log and found this habit. The rule entry comes from the log itself, not from a model. From here on it goes through exactly the same checks as a rule from a message, and nothing is live before you approve.</p>
       <div class="box"><div class="box-head">${esc(r.title)}</div>${kv([["Evidence", `<b>${e.support} for, ${e.against} against</b> <span class="muted">· ${Math.round((e.share ?? 0) * 100)} % · ${esc((e.years || []).join(", "))}</span>`], ["Plan weeks", r.plan_weeks?.length ? esc(weeksText(r.plan_weeks)) : '<span class="muted">none</span>'], ["Weeks you chose", r.weeks?.length ? esc(weeksText(r.weeks)) : ""]])}</div>
+      ${seenLine(e)}
       ${sec("What the log shows", "", `<p class="why">${esc(e.summary)}</p>`)}
       ${comments.length ? sec("Planner comments", "on the rows that follow the habit", `<div class="tags">${comments.map(([c, n]) => `<span class="pill">${esc(c)} · ${n}</span>`).join("")}</div>`) : ""}
       ${r.question ? sec("Open question", "", `<div class="callout callout--warn">${esc(r.question)}</div>`) : ""}
@@ -966,6 +967,17 @@ function chosenWeeks(h) {
   return habitWeeks.get(h.id);
 }
 
+/**
+ * One line with the dates of the first and last row that follow a habit.
+ * @param {{first_seen?: string, last_seen?: string, stopped?: boolean}} e Evidence of a finding.
+ * @return {string} HTML, empty when the evidence has no dates.
+ */
+function seenLine(e) {
+  if (!e.first_seen) return "";
+  const stopped = e.stopped ? ` <span class="pill pill--err">stopped</span> <span class="muted">not applied since</span>` : "";
+  return `<p class="muted">Seen ${esc(e.first_seen)} – ${esc(e.last_seen)}${stopped}</p>`;
+}
+
 function habitCard(h) {
   const [label, pill] = HABIT_STATUS[h.status] || [h.status, ""];
   const e = h.evidence;
@@ -984,14 +996,15 @@ function habitCard(h) {
   } else if (h.status === "active") {
     actions = `<span class="prop-state"><span class="dot dot--ok"></span>Live as ${active ? `<button type="button" class="linkish" data-rule="${esc(active.id)}">${esc(active.id)}</button>` : "a rule"}</span>`;
   }
-  const more = `<p class="why">${esc(e.summary)}</p>
+  const more = `${seenLine(e)}
+    <p class="why">${esc(e.summary)}</p>
     ${comments.length ? `<div class="tags">${comments.map(([c, n]) => `<span class="tag">“${esc(c)}” · ${n}</span>`).join("")}</div>` : ""}
     ${h.note ? `<p class="info">${ICON.info}${esc(h.note)}</p>` : ""}
     ${h.question ? `<div class="callout callout--warn">${esc(h.question)}</div>` : ""}
     ${h.status === "active" ? `<p class="info">${ICON.info}Remove it in the chat (“remove rule ${esc(active?.id || "R1")}”).</p>` : ""}`;
   return `<article class="habit${h.affects_plan ? "" : " habit--off"}">
     <header class="habit-head"><h3>${esc(h.title)}</h3><span class="pill ${pill}">${esc(label)}</span></header>
-    <div class="habit-count"><b>${e.support} for, ${e.against} against</b><span>${h.plan_weeks?.length ? `plan ${esc(weeksText(h.plan_weeks))}` : "not in this plan"}</span></div>
+    <div class="habit-count"><b>${e.support} for, ${e.against} against</b><span>${h.plan_weeks?.length ? `plan ${esc(weeksText(h.plan_weeks))}` : "not in this plan"}</span>${e.stopped ? `<span class="pill pill--err">stopped</span>` : ""}</div>
     ${picked ? `<div class="weeks" role="group" aria-label="Weeks to block"><span class="wk-label">Block</span>${offeredWeeks(h).map((w) => `<label class="wk"><input type="checkbox" data-habit-week="${esc(h.id)}" value="${w}" ${picked.has(w) ? "checked" : ""} ${h.status === "proposed" || h.status === "active" ? "disabled" : ""}><span>W${w}</span></label>`).join("")}</div>` : ""}
     ${fold("habit-" + h.id, "Evidence", more)}
     ${actions ? `<div class="habit-actions">${actions}</div>` : ""}

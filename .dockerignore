@@ -8,4 +8,6 @@ plan.json
 .env
 .env.*
 docs
+# The old LangGraph core: production (app/) never imports it.
+legacy
 .key-file

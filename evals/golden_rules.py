@@ -14,7 +14,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "planner"), str(ROOT / "tests")]
+# legacy/ holds the old rule engine; it comes first so `rules` is not planner/rules.py.
+sys.path[:0] = [str(ROOT / "legacy"), str(ROOT), str(ROOT / "planner"), str(ROOT / "tests")]
 import checker  # noqa: E402
 import planner  # noqa: E402
 from rules import engine, feasibility, registry  # noqa: E402

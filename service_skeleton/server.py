@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(KIT))
+sys.path[:0] = [str(KIT / "legacy"), str(KIT)]  # legacy/: the old interpreter and tracing
 from agent import tracing  # noqa: E402
 from planner import planner  # noqa: E402
 from interpreter import interpret_message  # noqa: E402

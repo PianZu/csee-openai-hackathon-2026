@@ -14,7 +14,8 @@ The proposal summarizes the interpreted rule and estimated impact. On approval, 
 ## 3. Bonus track A: rules nobody wrote down
 
 Material: `bonus/a_planner_changes/suggestion_log.csv` (635 suggestions from Dec 2024 to Dec 2026 and what the
-planners did with them). The team built Track A first. [Engineering notes](ENGINEERING_NOTES.md)
+planners did with them). Track A is the main bonus track: the team built it first, and the planner UI has a panel
+for it. [Engineering notes](ENGINEERING_NOTES.md)
 
 **Step 1, done: the pattern finder** (`app/mining/`, run `python -m app.mining`). It only counts, so the same log
 always gives the same findings. Four general detectors:
@@ -58,7 +59,7 @@ The planner-log panel shows findings and evidence, offers a week picker for a br
 ## 4. Bonus track B: from an outside signal to a rule
 
 Material: `bonus/b_external_signal/` (six news items from the first week of January 2027, one prepared reply from
-each supplier). The team added Track B after Track A. Code: `app/signals/`, run
+each supplier). The team added Track B after Track A, as a backend-only extension of the same pipeline (no UI). Code: `app/signals/`, run
 `python -m app.signals --drafts` for the news part.
 
 **Step 1, news.** Code finds what an item names from our data: products (without pack size), categories, supplier
@@ -103,7 +104,7 @@ own through the normal pipeline and becomes active only through `POST /approve`;
 The final test never calls them. Details, real example replies and a suggested panel:
 [`TRACK_B_API.md`](TRACK_B_API.md). Tests: `tests_core/test_signals*.py`.
 
-Use the [Track B API walkthrough](TRACK_B_API.md) to demonstrate the workflow. The browser currently provides a dedicated panel for Track A.
+Track B has no UI panel. Show it through the API calls in the [Track B API walkthrough](TRACK_B_API.md).
 
 ## 5. Demo story and presentation
 
@@ -119,7 +120,7 @@ A suggested story, one step per difficulty level:
 7. Bonus track A: Agnes shows what she found in two years of planner changes, with the evidence, and the planner
    approves the Mekoralis pallet rule (visible plan change) and sees the honest Wiszelka question (the log proves
    only week 7).
-8. Bonus track B: the coconut news is a risk, the olive oil news only "watch" (code corrected the model). Agnes
+8. Bonus track B, shown through the API: the coconut news is a risk, the olive oil news only "watch" (code corrected the model). Agnes
    drafts six inquiries, reads the replies and proposes Lotavana's 3,000 limit; after approve, the plan moves the
    coconut demand to Castorella (water), Mekoralis (chips) and Brenkhof (milk). The Tet closure becomes a question, Siamelle "nothing
    useful".

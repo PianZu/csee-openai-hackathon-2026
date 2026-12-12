@@ -264,3 +264,31 @@ def test_a_shelf_life_fact_needs_a_positive_number_of_days() -> None:
     }
     with pytest.raises(engine.CompileError):
         test_golden.compile_turn({"R1": fact})
+
+
+class _FakeModel:
+    """Stands in for the CP-SAT model: records each solve's wall-clock limit and lets fake time pass."""
+
+    limits: list[float] = []
+    clock = [0.0]
+
+    def __init__(self, data: dict, parts: list) -> None:
+        del data, parts
+
+    def solve(self, settings: plan_model.SolverSettings, hint: list | None) -> plan_model.SolveResult:
+        del hint
+        _FakeModel.limits.append(settings.max_seconds)
+        _FakeModel.clock[0] += 100.0
+        return plan_model.SolveResult("FEASIBLE", [], 100.0, 50.0, 100.0)
+
+
+@pytest.mark.parametrize(("deadline", "limits"), [(None, [150.0, 150.0]), (130.0, [150.0, 30.0]), (100.5, [150.0])])
+def test_refine_solve_ends_by_the_deadline_left_after_the_first_solve(monkeypatch, deadline, limits) -> None:
+    _FakeModel.limits = []
+    _FakeModel.clock = [0.0]
+    monkeypatch.setattr(engine.plan_model, "PlanModel", _FakeModel)
+    monkeypatch.setattr(engine.time, "perf_counter", lambda: _FakeModel.clock[0])
+    program = test_golden.compile_turn({})
+    settings = plan_model.SolverSettings(4, 1.0, max_seconds=150.0)
+    engine.solve(program, settings, refine_gap=0.01, refine_budget=150.0, refine_deadline=deadline)
+    assert _FakeModel.limits == limits

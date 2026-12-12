@@ -8,8 +8,8 @@ import dataclasses
 
 import pytest
 
-from app import agent, config, dataset
-from app.rules import schema
+from app import agent, config, dataset, understand
+from app.rules import kinds, schema
 from app.signals import replies, sources
 
 SETTINGS = config.load()
@@ -163,6 +163,17 @@ def test_the_reading_uses_the_rule_guide_of_the_core() -> None:
     guide = replies._rule_guide()  # pylint: disable=protected-access
     assert guide.startswith("# Rule kinds") and "lane_add" in guide and "# Active rules" not in guide
     assert schema.Rule.model_validate(READINGS[WISZELKA].items[1].rules[0].model_dump()).kind == "lane_add"
+
+
+def test_the_rule_guide_lists_every_supplier_kind_and_survives_a_renamed_heading(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    guide = replies._rule_guide()  # pylint: disable=protected-access
+    supplier_kinds = [name for name, kind in kinds.KINDS.items() if kind.supplier_allowed]
+    assert supplier_kinds and all(f"- {name}:" in guide for name in supplier_kinds)
+    renamed = understand.INSTRUCTIONS.replace("# Active rules and changes", "# Earlier rules")
+    monkeypatch.setattr(understand, "INSTRUCTIONS", renamed)
+    assert replies._rule_guide() == guide  # pylint: disable=protected-access
 
 
 # Inside Agnes ----------------------------------------------------------------------------------
