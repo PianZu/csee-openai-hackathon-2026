@@ -1007,17 +1007,44 @@ async function send(text, attached) {
   }
 }
 
+// Approve or discard the proposal on screen. The server answers 409 when another proposal replaced it.
+async function onProposal(path) {
+  const response = await fetch(path, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ run_id: S.pending?.run_id ?? null }), cache: "no-store",
+  });
+  if (response.status === 409) {
+    await refresh();
+    toast("This proposal was replaced. Reload shows the current one.", "var(--warn)");
+    return false;
+  }
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  return true;
+}
+
 async function approve() {
   $$('[data-action="approve"]').forEach((b) => { b.disabled = true; });
   const ids = (S.pending?.new || []).map((r) => r.id);
-  await api("/approve", {});
+  try {
+    if (!(await onProposal("/ui/approve"))) return;
+  } catch (error) {
+    await refresh();
+    toast("The proposal could not be approved: " + error.message, "var(--err)");
+    return;
+  }
   await refresh();
   if (modal?.type === "run") { modal.detailKey = ""; renderModal(); }
   toast(`${ids.join(", ") || "The change"} is live. GET /plan returns the approved plan.`);
 }
 
 async function discard() {
-  await api("/ui/discard", {});
+  try {
+    if (!(await onProposal("/ui/discard"))) return;
+  } catch (error) {
+    await refresh();
+    toast("The proposal could not be discarded: " + error.message, "var(--err)");
+    return;
+  }
   await refresh();
   if (modal?.type === "run") { modal.detailKey = ""; renderModal(); }
   toast("Proposal discarded. The live plan did not change.", "var(--ink-3)");

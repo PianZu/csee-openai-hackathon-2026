@@ -2,7 +2,8 @@
 
 For the planner (the final test uses none of these): GET / is the planner UI (app/web), GET /ui/state a
 read-only view of the session for it (app/ui.py), GET /ui/samples and /ui/sample/<name> the example
-documents, GET /ui/file/<run>/<name> an attachment sent earlier, POST /ui/discard drops an open proposal.
+documents, GET /ui/file/<run>/<name> an attachment sent earlier, POST /ui/approve and POST /ui/discard
+approve or drop the open proposal only if it is still the one the page shows (else 409).
 
 Run locally: python -m app.main
 """
@@ -22,10 +23,13 @@ from app import agent, config, ui
 LOGGER = logging.getLogger(__name__)
 WEB = Path(__file__).resolve().parent / "web"
 SAMPLES = Path(__file__).resolve().parents[1] / "examples" / "documents"
-# Shown in the browser, not downloaded.
+# Our own page assets (app/web), shown in the browser with their real type.
 TEXT_TYPES = {".eml": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".csv": "text/csv; charset=utf-8",
               ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8",
               ".woff2": "font/woff2", ".pdf": "application/pdf", ".svg": "image/svg+xml"}
+PLAIN_TEXT = "text/plain; charset=utf-8"
+NOSNIFF = {"X-Content-Type-Options": "nosniff"}
+STALE = "The proposal changed; reload."
 
 
 def _quietly(action, *arguments) -> None:
@@ -36,13 +40,21 @@ def _quietly(action, *arguments) -> None:
         LOGGER.exception("The planner UI record failed")
 
 
-def _file(folder: Path, name: str) -> responses.Response:
-    """A file inside folder, never outside it."""
+def _document_type(name: str) -> str:
+    """Documents (uploads, samples) are PDF or plain text, never a type the browser runs (HTML, SVG, script)."""
+    return "application/pdf" if Path(name).suffix.lower() == ".pdf" else PLAIN_TEXT
+
+
+def _file(folder: Path, name: str, document: bool = False) -> responses.Response:
+    """A file inside folder, never outside it. ``document``: served as PDF or plain text only."""
     path = (folder / name).resolve()
     if folder.resolve() not in path.parents or not path.is_file():
         raise fastapi.HTTPException(404, "unknown path")
-    media = TEXT_TYPES.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-    return responses.FileResponse(path, media_type=media, headers={"Cache-Control": "no-cache"},
+    if document:
+        media = _document_type(path.name)
+    else:
+        media = TEXT_TYPES.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    return responses.FileResponse(path, media_type=media, headers={"Cache-Control": "no-cache", **NOSNIFF},
                                   content_disposition_type="inline")
 
 
@@ -54,6 +66,10 @@ class FileIn(pydantic.BaseModel):
 class MessageIn(pydantic.BaseModel):
     text: str = ""
     files: list[FileIn] = pydantic.Field(default_factory=list)
+
+
+class RunIn(pydantic.BaseModel):
+    run_id: int
 
 
 class ProposeIn(pydantic.BaseModel):
@@ -169,8 +185,8 @@ def create_app(settings: config.Settings | None = None, start: bool = True) -> f
             _quietly(session.rejected, reply, state._finding(finding_id).title)  # noqa: SLF001
             return reply
 
-    # The planner UI. Read-only views, except /ui/discard, which drops an open proposal (the live plan stays).
-    # None of them takes the agent's lock, so the page can follow a call while it runs.
+    # The planner UI. Read-only views, except /ui/approve and /ui/discard, which act on the open proposal.
+    # The read-only views do not take the agent's lock, so the page can follow a call while it runs.
 
     @app.get("/", include_in_schema=False)
     def page() -> responses.Response:
@@ -190,22 +206,36 @@ def create_app(settings: config.Settings | None = None, start: bool = True) -> f
 
     @app.get("/ui/sample/{name}", include_in_schema=False)
     def sample(name: str) -> responses.Response:
-        return _file(SAMPLES, name)
+        return _file(SAMPLES, name, document=True)
 
     @app.get("/ui/file/{run}/{name}", include_in_schema=False)
     def attachment(run: int, name: str) -> responses.Response:
         content = session.files.get(f"{run}/{name}")
         if content is None:
             raise fastapi.HTTPException(404, "unknown file")
-        media = TEXT_TYPES.get(Path(name).suffix.lower()) or mimetypes.guess_type(name)[0] or "application/octet-stream"
-        return responses.Response(content, media_type=media, headers={"Content-Disposition": "inline"})
+        return responses.Response(content, media_type=_document_type(name),
+                                  headers={"Content-Disposition": "inline", **NOSNIFF})
+
+    def current(run_id: int) -> None:
+        """Raise 409 unless the open proposal is the one of run ``run_id``. Call under the agent's lock."""
+        if state.pending is None or session.pending_run_of(state.pending) != run_id:
+            raise fastapi.HTTPException(409, STALE)
+
+    @app.post("/ui/approve", include_in_schema=False)
+    def ui_approve(body: RunIn) -> dict:
+        ready()
+        with state.lock:
+            current(body.run_id)
+            result = state.approve()
+            _quietly(session.approved_change, True)
+            return result
 
     @app.post("/ui/discard", include_in_schema=False)
-    def discard() -> dict:
+    def discard(body: RunIn) -> dict:
         with state.lock:
-            if state.pending is not None:
-                state.pending = None
-                _quietly(session.discarded)
+            current(body.run_id)
+            state.pending = None
+            _quietly(session.discarded)
         return {"status": "ok"}
 
     return app
