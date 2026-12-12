@@ -535,7 +535,7 @@ class Agent:
             missing_quotes = [p.quote for p in candidate.add if not ingest.quote_found(p.quote, sources)]
             try:
                 verdict = verify.verify(
-                    self.client, self.data, active, history, text, documents, candidate, self.findings
+                    self.client, self.data, active, history, text, documents, candidate, self.findings, self.active
                 )
             except llm.LlmError as error:
                 LOGGER.warning("Verify failed, the reading is used unchecked: %s", error)

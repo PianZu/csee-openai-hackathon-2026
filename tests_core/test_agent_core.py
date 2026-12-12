@@ -419,3 +419,46 @@ def test_an_all_answer_leaves_no_mixed_country_product_without_a_rule(
     mixed = {names["Coconut Water 500 ml"], names["Coconut Milk 400 ml"]}
     assert not thailand & others and mixed <= others and not mixed & thailand
     assert thailand | others == set(data["products"])
+
+
+NEW_LANE = {"kind": "lane_add", "suppliers": {"names": ["Wiszelka Partners"]},
+            "products": {"names": ["Coconut Water 500 ml"]},
+            "params": {"price": 1.0, "lead_time_weeks": 2, "min_order_quantity": 10}}
+LATE_START = {"kind": "order_limit", "suppliers": {"names": ["Wiszelka Partners"]},
+              "products": {"names": ["Coconut Water 500 ml"]}, "weeks": {"to_week": 3}, "params": {"max_units": 0}}
+
+
+def _entries(*rules: dict) -> understand.Understanding:
+    add = [{"description": rule["kind"], "quote": rule["kind"], "rule": rule} for rule in rules]
+    return understand.Understanding.model_validate(
+        {"outcome": "rules", "reason": "", "names": [], "add": add, "remove_rule_ids": []}
+    )
+
+
+def _verify_input(reading: understand.Understanding, active: list[schema.StoredRule] | None = None) -> str:
+    active_view = [{"id": s.id, "quote": "", "rule": s.rule.model_dump(exclude_defaults=True)} for s in active or []]
+    return verify.build_input(test_golden.DATA, active_view, [], "message", [], reading, None, active)
+
+
+def test_verify_resolves_an_entry_that_depends_on_a_new_lane_of_the_same_message() -> None:
+    text = _verify_input(_entries(NEW_LANE, LATE_START))
+    assert "could not resolve" not in text
+    assert "supply lanes: Wiszelka Partners -> Coconut Water 500 ml" in text and "orders blocked in weeks 1, 2, 3" in text
+
+
+def test_verify_resolves_an_entry_that_depends_on_an_active_lane() -> None:
+    active = [schema.StoredRule(id="R1", rule=schema.Rule.model_validate(NEW_LANE))]
+    assert "orders blocked in weeks 1, 2, 3" in _verify_input(_entries(LATE_START), active)
+    removed = _entries(LATE_START).model_copy(update={"remove_rule_ids": ["R1"]})
+    assert "could not resolve" in _verify_input(removed, active)
+
+
+def test_verify_keeps_the_text_of_an_entry_that_resolves_alone() -> None:
+    floor = {"kind": "min_stock", "products": {"categories": ["Drinks"]}, "params": {"days": 30}}
+    alone = verify.render_entry(test_golden.DATA, schema.Rule.model_validate(floor))
+    assert alone in _verify_input(_entries(NEW_LANE, floor))
+    active = [schema.StoredRule(id="R1", rule=schema.Rule.model_validate(NEW_LANE))]
+    reading = _entries(floor)
+    without_context = verify.build_input(test_golden.DATA, [], [], "message", [], reading, None)
+    assert _verify_input(reading, active).split("<entries>")[1] == without_context.split("<entries>")[1]
+    assert "could not resolve" in verify.render_entry(test_golden.DATA, schema.Rule.model_validate(LATE_START))
