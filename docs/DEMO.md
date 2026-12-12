@@ -69,8 +69,9 @@ A finding becomes active only through the usual `POST /approve`; the stored rule
 `planner log: <id>`. `/reset` clears active findings and rejections. `PLANNER_LOG` sets the log path (`""` turns the
 finder off). Tests: `tests_core/test_mining_agent.py`.
 
-**Next:** a panel in the chat page: findings, evidence, the open question (week picker for a break), buttons
-"Propose" and "Reject".
+**Next (frontend):** a panel in the chat page: findings, evidence, the open question (week picker for a break),
+buttons "Propose" and "Reject". The calls, real example replies and a suggested layout are in
+[`TRACK_A_API.md`](TRACK_A_API.md).
 
 ## 4. Demo story and presentation
 
