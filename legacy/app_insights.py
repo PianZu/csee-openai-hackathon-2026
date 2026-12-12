@@ -8,8 +8,10 @@ between the live plan and a proposal, and each rule as the data it is stored as.
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "planner")]
+LEGACY = Path(__file__).resolve().parent
+ROOT = LEGACY.parent
+# legacy/ comes first: its top-level `rules` package must win over planner/rules.py.
+sys.path[:0] = [str(LEGACY), str(ROOT), str(ROOT / "planner")]
 import planner  # noqa: E402
 from rules import registry  # noqa: E402
 

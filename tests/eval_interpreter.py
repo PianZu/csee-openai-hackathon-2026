@@ -13,10 +13,11 @@ from time import monotonic, sleep
 from urllib.error import URLError
 from urllib.request import urlopen
 
-from interpreter import DEFAULT_MODEL, interpret_message
-from interpreter.attachments import extract_attachment
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "legacy"))  # the old interpreter lives in legacy/
+from interpreter import DEFAULT_MODEL, interpret_message  # noqa: E402
+from interpreter.attachments import extract_attachment  # noqa: E402
+
 DB = ROOT / "data/db.sqlite"
 
 
@@ -41,7 +42,7 @@ def eval_all_examples(only: str, report: Path | None, cache_dir: Path | None = N
     report = report or work / "report.json"
     log = work / "service.log"
     env = {**os.environ, "PORT": str(port), "DB_PATH": str(db_copy)}
-    command = [sys.executable, str(ROOT / "app/server.py")]
+    command = [sys.executable, str(ROOT / "legacy/app_server.py")]
     if cache_dir is not None:
         command = [sys.executable, str(ROOT / "tests/eval_replay.py"), str(cache_dir)]
     with log.open("w", encoding="utf-8") as output:
