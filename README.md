@@ -28,7 +28,7 @@ Python 3.10 or newer.
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r planner/requirements.txt
+pip install -r requirements.txt     # the same packages as the Docker image
 ```
 
 Basic plan and check (about 1 minute):
@@ -41,9 +41,11 @@ python tests/checker.py --db data/db.sqlite --plan plan.json
 Run the service and the example cases (second terminal):
 
 ```bash
-python service_skeleton/server.py
+python -m app.main
 python tests/run_tests.py --url http://localhost:8000
 ```
+
+The service starts on port 8000. When the basic plan is ready, open the planner UI at http://localhost:8000/.
 
 With Docker and the limits of the final test:
 
