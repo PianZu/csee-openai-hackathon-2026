@@ -15,7 +15,7 @@ The LLM does only what needs language understanding: find the rule in a text, ma
 | Results on unseen rules (40%) | Correct plans, questions and declines | Deterministic validators decide data gaps, conflicts and feasibility. The LLM cannot produce a plan directly. Every proposal is solved and self-checked before it is sent. Regression suite with reworded cases. |
 | Design and extensibility (25%) | General parts that combine; little effort for a new concept | A rule is *constraint kind + selector + time window + exception + lifecycle*. A new concept is one new kind or one new selector field, registered in one place (schema, compiler, validator, explainer template). `GET /rules` shows the composition. |
 | Trustworthiness (20%) | Clear explanations, useful questions, honest declines, no invented results, data gaps reported | Every number in a reply comes from code. Questions name the entity and give options. Declines give the reason found by the solver. Data gaps name the row and field. Each rule stores its source quote. |
-| Demo (15%) | Convincing story with practical value for a planner | Deferred until the core is done. The chat page, model-written explanation prose, the demo story and bonus track B are described in [`DEMO.md`](DEMO.md). |
+| Demo (15%) | Convincing story with practical value for a planner | Deferred until the core is done. The chat page, model-written explanation prose, the demo story and bonus track A are described in [`DEMO.md`](DEMO.md). |
 
 ## 3. Pipeline
 
@@ -120,4 +120,4 @@ Selectors combine with AND: product IDs, names, categories, name match, supplier
 - Rule entry details: one entry per sentence or per scope? (ex-05 is two rules from one sentence.)
 - Replace semantics: when does a new rule replace an old one without the word "replace"? (Ground rule: only when the planner says so.)
 - Explanation wording by LLM, or templates only?
-- Bonus track A or B.
+- Bonus track A or B: A (decision log #14).

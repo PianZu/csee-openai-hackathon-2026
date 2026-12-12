@@ -27,22 +27,41 @@ The core returns template explanations that code builds from a fact sheet. The d
 
 Questions, data gaps and declines always stay templated, so that the words the test script looks for always appear.
 
-## 3. Bonus track B: from an external signal to a new rule
+## 3. Bonus track A: rules nobody wrote down
 
-Material: `bonus/b_external_signal/` (6 news items, 6 prepared supplier replies).
+Material: `bonus/a_planner_changes/suggestion_log.csv` (635 suggestions from Dec 2024 to Dec 2026 and what the
+planners did with them). The track switched from B to A (decision log #14).
 
-1. Read the news. Decide which items are a risk for this company's purchase plan (match products, categories,
-   suppliers and countries against the data). Warn the planner and say why.
-2. Draft inquiries to suppliers who could help. Show them as drafts. Never send email.
-3. Read the prepared reply of each supplier instead of waiting.
-4. Run each reply through the core pipeline as a document. The replies contain rules that map to existing kinds,
-   for example "at most 3,000 units of coconut products until the end of March" (sum limit) and "prices rise by 6
-   percent from 1 February" (price change by week). A reply without useful content gives no rule, and the system
-   says so.
-5. The planner approves each proposed rule.
+**Step 1, done: the pattern finder** (`app/mining/`, run `python -m app.mining`). It only counts, so the same log
+always gives the same findings. Four general detectors:
 
-Why B and not A: B reuses the core pipeline. Track A needs a separate pattern-mining engine over
-`bonus/a_planner_changes/suggestion_log.csv`.
+| Detector | Habit | Rule kind |
+|---|---|---|
+| rounding | A supplier's order lines always end on a multiple of N | `line_multiple` |
+| pause | A supplier's suggestions are always rejected around the same date, in several years | `order_limit`, 0 units |
+| seasonal | A category is raised or cut by about the same share in the same months | `demand_change` |
+| cap | Order lines of one scope are always cut back to the same largest quantity | `order_limit`, max units |
+
+A habit needs at least 5 rows, at least 2 years and 90 % agreement. Every other change is listed as a one-off with
+the reason. Findings on the real log:
+
+| Finding | For / against | Effect on the 2027 plan |
+|---|---|---|
+| Mekoralis Trading: order only in multiples of 500 | 90 / 0 | Yes: plan cost +1.6 % |
+| Wiszelka Partners: no orders in mid-February (week 7) | 9 / 0 | Week 7 only changes nothing; the log cannot tell whether weeks 5 to 9 belong to the break, so Agnes asks. The basic plan orders 9 lines from Wiszelka in week 8. |
+| Drinks: orders raised by about 16 % in May to July | 30 / 0 | No (outside the plan), shown with a note |
+| Castorella Alimentos: no orders in August | 5 / 0 | No (outside the plan), shown with a note |
+
+One-offs that stay one-offs: "truck was full", "enough stock", "retailer promotion", "asked by sales", "stock count
+was wrong", "product on hold" and 15 changes without a comment.
+
+**Next steps:**
+
+1. Endpoints next to the six interface calls (the final test never calls them): `GET /discoveries` lists the
+   findings with evidence; `POST /discoveries/{id}/propose` runs the rule entry through the normal pipeline
+   (checks, solve, self-check) and returns an ordinary proposal; `POST /discoveries/{id}/reject` hides it.
+2. The planner approves with the usual `POST /approve`. A finding never becomes active on its own.
+3. A panel in the chat page: findings, evidence, the open question, buttons "Propose" and "Reject".
 
 ## 4. Demo story and presentation
 
@@ -55,7 +74,8 @@ A suggested story, one step per difficulty level:
    proposal.
 5. An honest decline: 90 days of safety stock does not fit into the warehouses. The system shows the numbers.
 6. A new concept: the coconut harvest limit → buy elsewhere at a higher price.
-7. Bonus track B, if done.
+7. Bonus track A: Agnes shows what she found in two years of planner changes, with the evidence, and the planner
+   approves the Mekoralis pallet rule and answers the Wiszelka question.
 
 Also show:
 
