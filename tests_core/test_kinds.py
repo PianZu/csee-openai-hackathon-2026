@@ -178,3 +178,17 @@ def test_only_from_a_supplier_without_a_lane_reports_that_the_product_has_no_sup
     assert "no_supply" in _issue_codes({**rule, "suppliers": {"exclude_names": [other]}})
     assert "no_supply" not in _issue_codes({**rule, "suppliers": {"exclude_names": [seller]}})
     assert "no_supply" not in _issue_codes(rule)
+
+
+def test_only_from_the_sole_supplier_is_a_note_not_an_error() -> None:
+    data = test_golden.DATA
+    product_id = next(
+        pid for pid in sorted(data["products"]) if len({sid for sid, p in data["lanes"] if p == pid}) == 1
+    )
+    seller = data["suppliers"][next(sid for sid, p in data["lanes"] if p == product_id)]["name"]
+    product = data["products"][product_id]["name"]
+    rule = {"kind": "order_limit", "products": {"names": [product]}, "params": {"max_units": 0}}
+    assert _issue_codes({**rule, "suppliers": {"exclude_names": [seller]}}) == ["note"]
+    other = data["suppliers"][next(sid for sid in sorted(data["suppliers"]) if (sid, product_id) not in data["lanes"])]
+    with pytest.raises(engine.CompileError):
+        _issue_codes({**rule, "suppliers": {"names": [other["name"]]}})

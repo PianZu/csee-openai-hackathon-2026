@@ -184,7 +184,17 @@ def compile_order_limit(rule: schema.Rule, resolver: resolve.Resolver) -> Compil
         for supplier_id, product_id in data["lanes"]
         if (suppliers is None or supplier_id in suppliers) and (products is None or product_id in products)
     )
-    _check_nonempty(lanes, "supplier and product pairs", rule, compiled)
+    if lanes or not _only_allowed_suppliers_sell(rule, products, maximum, data):
+        _check_nonempty(lanes, "supplier and product pairs", rule, compiled)
+    else:
+        allowed = ", ".join(rule.suppliers.exclude_names)
+        compiled.issues.append(
+            resolve.Issue(
+                "note",
+                f"{allowed} is already the only supplier of these products, so this part changes no order.",
+                tuple(rule.suppliers.exclude_names),
+            )
+        )
     for supplier_id, product_id in lanes:
         for warehouse_id in warehouses:
             threshold = None
@@ -202,6 +212,13 @@ def compile_order_limit(rule: schema.Rule, resolver: resolve.Resolver) -> Compil
     compiled.checks.append({"type": "line_max", "items": items})
     compiled.scope = {"suppliers": suppliers, "products": products, "warehouses": warehouses, "weeks": weeks}
     return compiled
+
+
+def _only_allowed_suppliers_sell(rule: schema.Rule, products: list[int] | None, maximum: int, data: dict) -> bool:
+    """Whether an only-from rule blocks nothing because the kept suppliers already are the only ones."""
+    if maximum != 0 or not rule.suppliers.exclude_names or products is None:
+        return False
+    return any(product_id in products for _, product_id in data["lanes"])
 
 
 def _report_products_without_allowed_supplier(
