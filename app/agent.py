@@ -699,13 +699,17 @@ class Agent:
             return self._ask(kind, text, message, history, documents, frozenset({("precheck", text)}))
 
         self._step("solve", "Solved the whole plan", f"CP-SAT with {len(rules)} rule(s)")
+        # The main solve and the refine solve together stay within the call budget.
+        settings = self._settings()
+        settings.max_seconds = max(DIAGNOSE_MIN_SECONDS, min(settings.max_seconds, self._call_seconds_left()))
         outcome = engine.solve(
             program,
-            self._settings(),
+            settings,
             self.basic_orders,
             refine_gap=self.settings.refine_gap,
             refine_budget=self._refine_budget(),
             approved=self.orders,
+            refine_deadline=time.perf_counter() + self._call_seconds_left(),
         )
         self._note(
             status=outcome.result.status,
