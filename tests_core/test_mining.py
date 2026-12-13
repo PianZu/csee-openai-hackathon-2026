@@ -150,3 +150,40 @@ def test_stricter_thresholds_find_less() -> None:
     found = {found.id for found in discover.discover_file(log.DEFAULT_LOG, DATA, strict).discoveries}
     assert "rounding-mekoralis-trading-500" in found
     assert "pause-castorella-alimentos-08-10" not in found
+
+
+def test_evidence_says_when_the_habit_was_seen() -> None:
+    found = _by_id(discover.discover(_made_up_log(), DATA))
+    rounding = found["rounding-brenkhof-produktion-250"].evidence
+    assert (rounding.first_seen, rounding.last_seen, rounding.stopped) == ("2025-01-13", "2026-11-02", False)
+    pause = found["pause-lotavana-foods-03-02"].evidence
+    assert (pause.first_seen, pause.last_seen, pause.stopped) == ("2025-03-03", "2026-03-02", False)
+    assert "Seen from 03 Mar 2025 to 02 Mar 2026." in pause.summary
+
+
+def test_a_habit_dropped_in_the_last_year_is_flagged_stopped() -> None:
+    # Lotavana (1) was always rejected in early March 2023 to 2025; in March 2026 the planner ordered.
+    rows = [
+        _row(index + 1, day, 1, product, 1, 3000, "rejected", None)
+        for index, (day, product) in enumerate(
+            (day, product) for day in ("2023-03-06", "2024-03-04", "2025-03-03") for product in (1, 2, 3)
+        )
+    ]
+    rows.append(_row(len(rows) + 1, "2026-03-02", 1, 1, 1, 3000, "accepted", 3000))
+    found = _by_id(discover.discover(rows, DATA))["pause-lotavana-foods-03-03"]
+    assert (found.evidence.support, found.evidence.against) == (9, 1)
+    assert (found.evidence.first_seen, found.evidence.last_seen) == ("2023-03-06", "2025-03-03")
+    assert found.evidence.stopped
+    assert "Not applied since: in 2026" in found.evidence.summary
+    assert discover.stopped_reason(found.evidence) == "last seen 2025-03-03; not applied since"
+
+
+def test_real_log_habits_are_current(result: discover.MiningResult) -> None:
+    seen = {found.id: (found.evidence.first_seen, found.evidence.last_seen) for found in result.discoveries}
+    assert seen == {
+        "rounding-mekoralis-trading-500": ("2024-12-02", "2026-12-14"),
+        "pause-wiszelka-partners-02-16": ("2025-02-17", "2026-02-16"),
+        "seasonal-drinks-up-05-07": ("2025-05-05", "2026-07-13"),
+        "pause-castorella-alimentos-08-10": ("2025-08-11", "2026-08-31"),
+    }
+    assert not [found.id for found in result.discoveries if found.evidence.stopped]

@@ -14,6 +14,10 @@ from app import config, data_audit, dataset, explain, ingest, llm, understand, v
 from app.mining import discover as mining
 from app.planning import model as plan_model
 from app.rules import engine, kinds, resolve, schema
+from app.signals import assess as news_assess
+from app.signals import inquiries
+from app.signals import replies as supplier_replies
+from app.signals import sources as signal_sources
 
 LOGGER = logging.getLogger(__name__)
 DATA_CODES = ("missing_value", "bad_value")
@@ -24,8 +28,11 @@ MAX_QUESTIONS = 2
 CALL_BUDGET_SECONDS = 230.0
 DIAGNOSE_TIME = 12.0
 DIAGNOSE_BUDGET_SECONDS = 150.0
+# The shortest wall-clock limit of a diagnosis solve; with less call time left, the solve is skipped.
+DIAGNOSE_MIN_SECONDS = 1.0
 # StoredRule.source of a rule that came from a finding in the planner log (bonus track A).
 LOG_SOURCE = "planner log: "
+REPLY_SOURCE = "supplier reply: "
 
 
 @dataclasses.dataclass
@@ -72,6 +79,11 @@ class Agent:
         self._message_started = 0.0
         self.mining = self._load_mining()
         self.rejected_findings: set[str] = set()
+        self.news = self._load_news()
+        self.assessments: dict[str, news_assess.Assessment] = {}
+        self.replies = self._load_replies()
+        self.reply_results: dict[str, supplier_replies.ReplyResult] = {}
+        self.rejected_candidates: set[str] = set()
         # The planner UI (app/ui.py) may watch the steps of a call. It only records them and decides nothing.
         self.trace = None
 
@@ -116,6 +128,7 @@ class Agent:
         self.pending = None
         self.context = None
         self.rejected_findings = set()
+        self.rejected_candidates = set()
 
     def _load_mining(self) -> mining.MiningResult | None:
         """Read the planner log once. Without a log, the finder is simply off."""
@@ -129,6 +142,22 @@ class Agent:
             return None
         LOGGER.info("Planner log: %d findings, %d one-offs", len(result.discoveries), len(result.one_offs))
         return result
+
+    def _load_news(self) -> dict[str, signal_sources.News]:
+        """Read the news items once. Without the folder, the news are simply off."""
+        try:
+            return {news.id: news for news in signal_sources.load_news()}
+        except Exception:  # noqa: BLE001 - the bonus track must never stop the service.
+            LOGGER.exception("The news items could not be read")
+            return {}
+
+    def _load_replies(self) -> dict[str, signal_sources.Reply]:
+        """Read the prepared supplier replies once. Without the folder, the replies are simply off."""
+        try:
+            return {reply.id: reply for reply in signal_sources.load_replies(self.data["suppliers"])}
+        except Exception:  # noqa: BLE001 - the bonus track must never stop the service.
+            LOGGER.exception("The supplier replies could not be read")
+            return {}
 
     # Calls -------------------------------------------------------------------------------
 
@@ -282,11 +311,18 @@ class Agent:
 
     def propose_finding(self, finding_id: str, weeks: list[int] | None = None) -> dict:
         """Run a finding through the normal pipeline. With ``weeks`` the planner settles the open question."""
+        self._message_started = time.perf_counter()
         found = self._finding(finding_id)
         status = self._finding_status(finding_id)
         if status == "active":
             rule_id = next(s.id for s in self.active if s.source == LOG_SOURCE + finding_id)
             return self._reply("decline", f"This finding is already active as rule {rule_id}. Nothing changed.")
+        if found.evidence.stopped:
+            return self._reply(
+                "decline",
+                f"I found this habit in the planner log: {found.title}. But it was {mining.stopped_reason(found.evidence)}, "
+                "so I do not propose it as an active rule. If it still applies, tell me in the chat.",
+            )
         rule = found.rule
         if weeks and found.pattern != "pause":
             return self._reply("question", "Only the weeks of a break can be set. Please propose this finding without weeks.")
@@ -344,6 +380,146 @@ class Agent:
         self.rejected_findings.add(finding_id)
         return {"type": "rejected", "text": f"I will not propose '{found.title}' again. No rule was changed."}
 
+    # News and inquiry drafts (bonus track B) ---------------------------------------------------
+    # Reading news changes nothing: no rule, no plan, no proposal. Drafts are never sent.
+
+    def _news_view(self, news_id: str) -> dict:
+        news = self.news[news_id]
+        view = {"id": news.id, "title": news.title, "source": news.source, "text": news.text, "assessed": False}
+        found = self.assessments.get(news_id)
+        if found is not None:
+            view.update(
+                assessed=True,
+                assessment=found.model_dump(mode="json", exclude={"id", "title", "source"}),
+                drafts=[draft.model_dump(mode="json") for draft in inquiries.drafts(found, self.data, self.orders)],
+            )
+        return view
+
+    def signal_news(self) -> dict:
+        order = {"affects_plan": 0, "watch": 1, "not_relevant": 2}
+        ids = sorted(
+            self.news,
+            key=lambda news_id: (order[self.assessments[news_id].relevance] if news_id in self.assessments else 3, news_id),
+        )
+        return {"news": [self._news_view(news_id) for news_id in ids]}
+
+    def assess_news(self, news_id: str) -> dict:
+        """Judge one news item (one model call, cached) and draft the inquiries it calls for."""
+        news = self.news[news_id]
+        if news_id not in self.assessments:
+            customers = signal_sources.load_retailers(self.settings.db_path)
+            try:
+                self.assessments[news_id] = news_assess.Assessor(self.client, self.data, customers).assess(news)
+            except llm.LlmError as error:
+                LOGGER.error("Assessing the news %s failed: %s", news_id, error)
+                return {"type": "question", "text": "I could not read the news item because the language model did not answer. Please try again."}
+        return self._news_view(news_id)
+
+    # Supplier replies (bonus track B) ---------------------------------------------------------
+    # Like a finding: a candidate from a reply is never active by itself. propose_candidate runs
+    # one candidate through the normal pipeline, and only POST /approve activates it.
+
+    def _candidate(self, candidate_id: str) -> supplier_replies.Candidate:
+        reply_id = candidate_id.split("--")[0]
+        for candidate in self.reply_results[reply_id].candidates if reply_id in self.reply_results else []:
+            if candidate.id == candidate_id:
+                return candidate
+        raise KeyError(candidate_id)
+
+    def _candidate_status(self, candidate: supplier_replies.Candidate) -> str:
+        if not candidate.proposable:
+            return {"unclear": "question", "no_change": "nothing_to_do", "not_relevant": "nothing_to_do"}.get(
+                candidate.statement, "nothing_to_do"
+            )
+        source = REPLY_SOURCE + candidate.id
+        if any(stored.source == source for stored in self.active):
+            return "active"
+        if self.pending is not None and any(stored.source == source for stored in self.pending.added):
+            return "proposed"
+        if candidate.id in self.rejected_candidates:
+            return "rejected"
+        return "new"
+
+    def _reply_view(self, reply_id: str) -> dict:
+        reply = self.replies[reply_id]
+        view = {"id": reply.id, "from": reply.sender, "subject": reply.subject, "text": reply.text, "read": False}
+        result = self.reply_results.get(reply_id)
+        if result is not None:
+            view.update(
+                read=True,
+                supplier=result.supplier,
+                summary=result.summary,
+                candidates=[
+                    {
+                        **candidate.model_dump(mode="json", exclude_defaults=True),
+                        "rules": [rule.model_dump(mode="json", exclude_defaults=True) for rule in candidate.rules],
+                        "status": self._candidate_status(candidate),
+                    }
+                    for candidate in result.candidates
+                ],
+                useful=any(candidate.proposable or candidate.statement == "unclear" for candidate in result.candidates),
+            )
+        return view
+
+    def supplier_replies(self) -> dict:
+        return {"replies": [self._reply_view(reply_id) for reply_id in sorted(self.replies)]}
+
+    def read_reply(self, reply_id: str) -> dict:
+        """Find the constraints in one reply (one model call, cached). Changes no rule and no plan."""
+        reply = self.replies[reply_id]
+        if reply_id not in self.reply_results:
+            try:
+                self.reply_results[reply_id] = supplier_replies.read(self.client, reply, self.data)
+            except llm.LlmError as error:
+                LOGGER.error("Reading the reply %s failed: %s", reply_id, error)
+                return {"type": "question", "text": "I could not read the reply because the language model did not answer. Please try again."}
+        return self._reply_view(reply_id)
+
+    def propose_candidate(self, candidate_id: str) -> dict:
+        """Run one constraint of a reply through the normal pipeline as a proposal."""
+        self._message_started = time.perf_counter()
+        candidate = self._candidate(candidate_id)
+        status = self._candidate_status(candidate)
+        quote = " ".join(candidate.quote.split())
+        heard = f'{candidate.supplier} replied: "{quote}"'
+        if status == "question":
+            return self._reply("question", f"{heard}\n{candidate.question} Tell me the answer as a message, and I will propose the rule.")
+        if status == "nothing_to_do":
+            return self._reply("decline", f"{heard}\nThis changes nothing in the plan, so I propose no rule.")
+        if status == "active":
+            rule_id = next(s.id for s in self.active if s.source == REPLY_SOURCE + candidate_id)
+            return self._reply("decline", f"This is already active as rule {rule_id}. Nothing changed.")
+        # From here on this works like a new message: an open proposal or question is replaced.
+        self.pending = None
+        self.context = None
+        self.rejected_candidates.discard(candidate_id)
+        reading = understand.Understanding(
+            outcome="rules",
+            reason="",
+            names=[],
+            add=[
+                understand.ProposedRule(description=rule.description or candidate.description, quote=candidate.quote, rule=rule)
+                for rule in candidate.rules
+            ],
+            remove_rule_ids=[],
+        )
+        message = f"Rule from the reply of {candidate.supplier}: {candidate.description}"
+        reply = self._handle_rules(message, [], [], reading, source=REPLY_SOURCE + candidate_id)
+        reply["text"] = f"{heard}\n{reply['text']}"
+        reply["candidate"] = candidate_id
+        return reply
+
+    def reject_candidate(self, candidate_id: str) -> dict:
+        candidate = self._candidate(candidate_id)
+        source = REPLY_SOURCE + candidate_id
+        if any(stored.source == source for stored in self.active):
+            rule_id = next(s.id for s in self.active if s.source == source)
+            return self._reply("decline", f"This is already active as rule {rule_id}. Ask me to remove rule {rule_id} instead.")
+        if self.pending is not None and any(stored.source == source for stored in self.pending.added):
+            self.pending = None
+        self.rejected_candidates.add(candidate_id)
+        return {"type": "rejected", "text": f"I will not propose '{candidate.description}'. No rule was changed."}
+
     # Steps -------------------------------------------------------------------------------
 
     def _sources(self, text: str, history: list[dict], documents: list) -> list[str]:
@@ -365,7 +541,7 @@ class Agent:
             missing_quotes = [p.quote for p in candidate.add if not ingest.quote_found(p.quote, sources)]
             try:
                 verdict = verify.verify(
-                    self.client, self.data, active, history, text, documents, candidate, self.findings
+                    self.client, self.data, active, history, text, documents, candidate, self.findings, self.active
                 )
             except llm.LlmError as error:
                 LOGGER.warning("Verify failed, the reading is used unchecked: %s", error)
@@ -456,7 +632,8 @@ class Agent:
         country_match = self._answered_country_match(reading) if self.context is not None else None
         for index, proposed in enumerate(reading.add):
             rule = proposed.rule.model_copy(update={"description": proposed.description or proposed.rule.description})
-            if country_match and rule.products.supplied_from_countries and rule.products.country_match is None:
+            countries = rule.products.supplied_from_countries or rule.products.exclude_supplied_from_countries
+            if country_match and countries and rule.products.country_match is None:
                 products = rule.products.model_copy(update={"country_match": country_match})
                 rule = rule.model_copy(update={"products": products})
             added.append(
@@ -522,13 +699,17 @@ class Agent:
             return self._ask(kind, text, message, history, documents, frozenset({("precheck", text)}))
 
         self._step("solve", "Solved the whole plan", f"CP-SAT with {len(rules)} rule(s)")
+        # The main solve and the refine solve together stay within the call budget.
+        settings = self._settings()
+        settings.max_seconds = max(DIAGNOSE_MIN_SECONDS, min(settings.max_seconds, self._call_seconds_left()))
         outcome = engine.solve(
             program,
-            self._settings(),
+            settings,
             self.basic_orders,
             refine_gap=self.settings.refine_gap,
             refine_budget=self._refine_budget(),
             approved=self.orders,
+            refine_deadline=time.perf_counter() + self._call_seconds_left(),
         )
         self._note(
             status=outcome.result.status,
@@ -613,10 +794,15 @@ class Agent:
             tail = " Should such a product count when at least one of its suppliers is there, or only when all are?"
         return self._ask(kind, f"{lead} {' '.join(messages)}{tail}", message, history, documents, signature)
 
+    def _call_seconds_left(self) -> float:
+        """Seconds of CALL_BUDGET_SECONDS left in this call; a call that set no start counts from now."""
+        if not self._message_started:
+            return CALL_BUDGET_SECONDS
+        return CALL_BUDGET_SECONDS - (time.perf_counter() - self._message_started)
+
     def _refine_budget(self) -> float:
         """Seconds left for the refine solve, keeping the whole call well below the 5-minute limit."""
-        used = time.perf_counter() - self._message_started
-        return max(0.0, min(self.settings.refine_budget, CALL_BUDGET_SECONDS - used))
+        return max(0.0, min(self.settings.refine_budget, self._call_seconds_left()))
 
     def _settings(self, first_solution: bool = False, deterministic_time: float | None = None) -> plan_model.SolverSettings:
         return plan_model.SolverSettings(
@@ -633,6 +819,9 @@ class Agent:
     ) -> tuple[str, str] | None:
         """Find conflicts that are provable without a solve: stock floors vs capacity and vs stock ceilings."""
         data = program.data
+        floor_conflict = self._warehouse_floor_conflict(program, new_ids)
+        if floor_conflict is not None:
+            return "decline", floor_conflict
         end_floor: dict[tuple, tuple[int, str]] = {}
         start_floor: dict[tuple, tuple[int, str]] = {}
         ceiling: dict[tuple, tuple[int, str]] = {}
@@ -684,6 +873,125 @@ class Agent:
                     f"above the maximum stock when an order arrives ({ceiling_units:,} units), so no order can arrive "
                     "and the minimum cannot be kept. Which rule should apply to these products?"
                 )
+        blocked = self._floor_blocked_by_order_stops(program, end_floor, start_floor, new_ids)
+        if blocked is not None:
+            rule_ids, product, warehouse, first, short = blocked
+            old = [r for r in rule_ids if r not in new_ids]
+            rules_text = "; ".join(explain.rule_text(r, names[r].rule, names[r].rule.description) for r in old or rule_ids)
+            lead = "The new rule conflicts with the active rule(s)" if old else "These rules contradict each other:"
+            weeks_text = ", ".join(f"week {week}: {stock:,} units" for week, stock, _ in short)
+            minimum = max(units for _, _, units in short)
+            arrival = f"before week {first}" if first is not None else "within the plan"
+            return "question", (
+                f"{lead} {rules_text}. With the order stop, no new order of {product} can arrive in {warehouse} "
+                f"{arrival}. Until then its stock falls below the minimum of {minimum:,} units ({weeks_text}). "
+                f"Should I keep the minimum for {product} in {warehouse} only from the first possible arrival on, "
+                "replace one of the rules, or change the new one?"
+            )
+        return None
+
+    @staticmethod
+    def _floor_blocked_by_order_stops(
+        program: engine.Program, end_floor: dict, start_floor: dict, new_ids: set[str]
+    ) -> tuple | None:
+        """Return a stock floor that order stops make unreachable: no order can arrive in time, stock is too low.
+
+        Only stops without an exception count. A floor that fails even without the stops is not reported here.
+        """
+        data = program.data
+        stops: dict[tuple, str] = {}
+        for rule_id in program.order:
+            for check in program.compiled[rule_id].checks:
+                if check["type"] != "line_max":
+                    continue
+                for supplier_id, product_id, warehouse_id, week, maximum, unless_below in check["items"]:
+                    if maximum == 0 and unless_below is None:
+                        stops.setdefault((supplier_id, product_id, warehouse_id, week), rule_id)
+        if not stops:
+            return None
+        baseline = None
+        for product_id, product in sorted(data["products"].items()):
+            for warehouse_id, warehouse in sorted(data["warehouses"].items()):
+                arrivals = []
+                for (supplier_id, lane_product), lane in sorted(data["lanes"].items()):
+                    if lane_product != product_id or lane["lead_time_weeks"] is None:
+                        continue
+                    arrivals += [
+                        (week + lane["lead_time_weeks"], stops.get((supplier_id, product_id, warehouse_id, week)))
+                        for week in data["weeks"]
+                        if dataset.line_exists(data, supplier_id, product_id, week)
+                    ]
+                free = min((arrival for arrival, _ in arrivals), default=None)
+                stopped = min((arrival for arrival, rule_id in arrivals if rule_id is None), default=None)
+                stop_rules = {
+                    rule_id for arrival, rule_id in arrivals if rule_id and (stopped is None or arrival < stopped)
+                }
+                if free is None or (stopped is not None and stopped <= free):
+                    continue
+                if baseline is None:
+                    baseline = dataset.checker.simulate(data, {})
+                short, floor_rules = [], set()
+                for week in data["weeks"]:
+                    if week < free or (stopped is not None and week >= stopped):
+                        continue
+                    key = (product_id, warehouse_id, week)
+                    for floors, stock in ((end_floor, baseline["end_stock"]), (start_floor, baseline["start_stock"])):
+                        if key in floors and stock[key] < floors[key][0]:
+                            short.append((week, stock[key], floors[key][0]))
+                            floor_rules.add(floors[key][1])
+                            break
+                involved = floor_rules | stop_rules
+                if short and involved & new_ids:
+                    return sorted(involved), product["name"], warehouse["name"], stopped, short
+        return None
+
+    @staticmethod
+    def _warehouse_floor_conflict(program: engine.Program, new_ids: set[str]) -> str | None:
+        """Text of a new warehouse-wide stock floor that no plan can reach: above capacity, or before any order arrives."""
+        data = program.data
+        baseline = None
+        for rule_id in sorted(new_ids):
+            for check in program.compiled[rule_id].checks:
+                if check["type"] != kinds.WAREHOUSE_STOCK_MIN:
+                    continue
+                products = check.get("products") or sorted(data["products"])
+                arrivals = [dataset.first_arrival_week(data, product_id) for product_id in products]
+                first = min((week for week in arrivals if week is not None), default=None)
+                short = []
+                for warehouse_id, week, units in check["items"]:
+                    warehouse = data["warehouses"][warehouse_id]
+                    capacity = dataset.checker.capacity_in_week(warehouse, week)
+                    if units > capacity:
+                        return (
+                            f"I cannot apply this rule: it asks for at least {units:,} units in {warehouse['name']} at "
+                            f"the end of week {week}, but the warehouse capacity is {capacity:,} units. No plan can "
+                            "obey it, so I decline it; no rule was changed."
+                        )
+                    if first is not None and week >= first:
+                        continue
+                    if baseline is None:
+                        baseline = dataset.checker.simulate(data, {})
+                    fixed = sum(baseline["end_stock"][product_id, warehouse_id, week] for product_id in products)
+                    if fixed < units:
+                        short.append((warehouse["name"], week, fixed, units))
+                if short:
+                    weeks_text = "; ".join(
+                        f"{name}, end of week {week}: at most {fixed:,} units, minimum {units:,}"
+                        for name, week, fixed, units in short
+                    )
+                    if first is None:
+                        timing = "No new order can arrive within the plan"
+                    else:
+                        lead = first - data["weeks"][0]
+                        timing = (
+                            f"The shortest lead time is {lead} week(s), so the first new order arrives in week {first}"
+                        )
+                    later = f" I can apply it from week {first} on if you want." if first is not None else ""
+                    return (
+                        f"I cannot apply this rule: {timing}. Before that, the stock comes only from the starting stock "
+                        f"and the open orders, which is too little ({weeks_text}). No plan can obey it, so I decline "
+                        f"it; no rule was changed.{later}"
+                    )
         return None
 
     def _floor_above_ceiling(
@@ -746,9 +1054,15 @@ class Agent:
         return text if kind == "question" else None
 
     def _feasible(self, rules: list[schema.StoredRule]) -> str:
+        """Status of a short feasibility solve; "UNKNOWN" without a solve when the call has no time left."""
+        left = self._call_seconds_left()
+        if left < DIAGNOSE_MIN_SECONDS:
+            return "UNKNOWN"
         program = engine.compile_rules(self.data, [(stored.id, stored.rule) for stored in rules], self.findings)
         built = plan_model.PlanModel(program.data, program.parts())
-        return built.solve(self._settings(True, DIAGNOSE_TIME), self.basic_orders).status
+        settings = self._settings(True, DIAGNOSE_TIME)
+        settings.max_seconds = min(settings.max_seconds, left)
+        return built.solve(settings, self.basic_orders).status
 
     def _diagnose(
         self, rules: list[schema.StoredRule], new_ids: set[str], names: dict, status: str
@@ -767,7 +1081,11 @@ class Agent:
             )
         culprits = []
         for stored in constraint_rules:
-            if time.perf_counter() - started > DIAGNOSE_BUDGET_SECONDS:
+            # Out of time: the reply names the culprits found so far, or all constraint rules.
+            if (
+                self._call_seconds_left() < DIAGNOSE_MIN_SECONDS
+                or time.perf_counter() - started > DIAGNOSE_BUDGET_SECONDS
+            ):
                 break
             others = [s for s in rules if s.id != stored.id]
             if self._feasible(others) in ("OPTIMAL", "FEASIBLE"):

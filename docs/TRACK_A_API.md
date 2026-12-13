@@ -1,11 +1,8 @@
-# Bonus track A: calls for the frontend
+# Bonus track A: planner-log findings
 
-Handoff for the chat page. Agnes reads the planner log (`bonus/a_planner_changes/suggestion_log.csv`), finds rules
-that planners follow but never wrote down, and offers them to the planner with the evidence. The backend is on
-branch `feat/track-a-mining` (based on `main` with Agnes 2.0). Background: [`DEMO.md`](DEMO.md) section 3.
+Agnes reads the planner log (`bonus/a_planner_changes/suggestion_log.csv`), finds recurring planner adjustments and offers them with evidence in the planner-log panel at `/`. [Demo reference](DEMO.md#3-bonus-track-a-rules-nobody-wrote-down)
 
-**The one rule for the UI:** a finding is never active by itself. "Propose" only creates an ordinary proposal; the
-rule becomes active when the planner presses the existing **Approve** button (`POST /approve`).
+**Propose** creates an ordinary proposal. In the browser, **Approve** sends the pending `run_id` to `POST /ui/approve`. Direct API callers can use `POST /approve`.
 
 ## The calls
 
@@ -50,7 +47,10 @@ An unknown `id` gives HTTP 404. `/reset` sets all findings back to `new`.
     "support_rows": [69, 70, 370, "..."],
     "against_rows": [],
     "comments": {"winter break at the supplier": 4, "no shipments these weeks": 1},
-    "summary": "All 9 suggestions of Wiszelka Partners for the order weeks starting 17 Feb 2025, 16 Feb 2026 were rejected, in 2 different years. 0 orders of Wiszelka Partners were placed in these weeks of the year. Planner comments: 'winter break at the supplier' (4), 'no shipments these weeks' (1)."
+    "summary": "All 9 suggestions of Wiszelka Partners for the order weeks starting 17 Feb 2025, 16 Feb 2026 were rejected, in 2 different years. 0 orders of Wiszelka Partners were placed in these weeks of the year. Planner comments: 'winter break at the supplier' (4), 'no shipments these weeks' (1). Seen from 17 Feb 2025 to 16 Feb 2026.",
+    "first_seen": "2025-02-17",
+    "last_seen": "2026-02-16",
+    "stopped": false
   },
   "affects_plan": true,
   "plan_weeks": [7],
@@ -67,12 +67,23 @@ An unknown `id` gives HTTP 404. `/reset` sets all findings back to `new`.
 | `evidence.summary` | The evidence sentence, shown on the card |
 | `evidence.comments` | Optional: the planner comments as small tags |
 | `evidence.support_rows` | Optional: row ids in the log, for a "show rows" detail |
+| `evidence.first_seen` / `evidence.last_seen` | ISO dates of the earliest and latest row that follows the habit. Shown as "Seen 2025-02-17 – 2026-02-16" |
+| `evidence.stopped` | `true` when the habit's scope has rows in a later year than `last_seen` and none of them follow it: the planner had the chance and did not apply it (see below). Show a "stopped" badge; "Propose" is declined |
 | `affects_plan` | `false` means the habit lies outside the plan weeks 1 to 13: show it greyed with `note`; "Propose" is declined |
 | `plan_weeks` | The plan weeks the rule touches |
 | `note` | Only present when there is something to say, e.g. "outside the plan" |
 | `question` | Only present when the log cannot settle something. For a `pause`, show a week picker (see below) |
 | `status` | `new`, `proposed` (open proposal waiting for Approve), `active` (approved rule), `rejected` |
 | `rule` | The rule entry as stored. The UI does not need it |
+
+**When a habit counts as stopped.** The scope of a finding is its own rows: the rows that follow
+the habit (`support_rows`) and the rows of the same supplier, period or category that do not
+(`against_rows`). `stopped` is `true` when the newest year among these rows is later than the year of
+`last_seen`, so in that year the planner did not follow the habit even once. Only the finding's own
+rows count, not the end of the whole log: a break in August is not stopped because the log ends in
+May. A finding with no `against_rows` is never stopped. A stopped finding stays in the list with its
+evidence, but `propose` declines it with the reason "last seen <date>; not applied since". None of
+the four findings of the real log is stopped.
 
 The four findings of the real log:
 
@@ -110,7 +121,7 @@ The reply has the same shape as `POST /message`, plus the finding id:
 
 - `type: "proposal"`: show it like a chat proposal, with the Approve button. Nothing is active yet.
 - `type: "question"` / `"data_gap"`: show it like a chat question; the planner can answer in the chat.
-- `type: "decline"`: e.g. a finding outside the plan, or one that is already active.
+- `type: "decline"`: e.g. a finding outside the plan, a stopped habit, or one that is already active.
 
 Real examples of the short replies:
 
@@ -142,5 +153,12 @@ rejected here (reply `decline`); the planner removes the rule in the chat instea
 5. Reload `GET /discoveries` after every propose, reject, approve and reset, so the badges stay right.
 6. A collapsed "Not rules" section with the one-offs.
 
-Demo tip: propose Wiszelka with weeks 7 and 8. Week 7 alone changes nothing in the plan (the basic plan orders
-nothing from Wiszelka in week 7), week 8 does.
+Demo tips (measured in the Docker container with the final-test limits):
+
+- **Mekoralis shows the effect on the plan.** Propose → approve: all Mekoralis lines become multiples of 500,
+  cost about +2,300 euros (+0.9 %).
+- **Wiszelka shows the honest question, not a cost.** The log proves the break only for week 7 and asks about
+  weeks 5 to 9. Week 7 alone changes nothing (the basic plan orders nothing from Wiszelka in week 7). Weeks 7 and 8
+  remove the Wiszelka orders of week 8, but the solver moves them to other weeks, so the cost changes by only a few
+  euros (+6 euros after the Mekoralis rule). Show the question and the week picker; do not promise a visible
+  cost change.

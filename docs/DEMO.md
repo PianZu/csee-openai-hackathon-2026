@@ -1,36 +1,21 @@
-# Demo work (deferred)
+# Agnes demo reference
 
-This file collects the demo work that we put aside so that the team can build a strong core first. The core is the
-part that the final test scores: the HTTP interface, the rule engine, the language layer, the validators and the
-evaluation. Start the items below only when the core passes all example cases under `--cpus=4 --memory=6g`.
-
-The judging weights for these items: design and extensibility 25%, trustworthiness 20%, demo 15%. None of them is
-scored by the final test script.
+See the [demo handoff](spherecast/HANDOFF.md) for the presentation walkthrough and the recorded demo runs. This page describes the chat and the two bonus workflows.
 
 ## 1. Chat UI page
 
-- One static HTML page, served by the same FastAPI service (for example at `GET /`).
-- Panels: chat (text + file upload), the pending proposal with an **Approve** button, the active rules (from
-  `GET /rules`), and the plan difference (changed order lines, cost change).
-- It uses only the six interface calls, so it cannot change behavior that the final test sees.
-- UI polish is not scored. Keep it small.
+- The FastAPI service serves the planner UI at `/`. It shows chat and file uploads, pending proposals, active rules, and plan differences.
+- `GET /ui/state` supplies the browser view. The browser's approve and discard actions include the pending proposal's `run_id` and receive HTTP 409 when the proposal has changed. The judge uses the fixed API in [INTERFACE.md](../INTERFACE.md).
 
-## 2. Model-written explanation prose (hybrid explanations)
+## 2. Plan explanations
 
-The core returns template explanations that code builds from a fact sheet. The deferred upgrade:
-
-1. Code builds the fact sheet (already in the core): the rule, the changed lines (old → new quantity), supplier
-   switches, the cost change and the binding constraint.
-2. The model writes 3 to 6 sentences that use only the fact sheet.
-3. Code checks that every number and every name in the text is in the fact sheet. If the check fails, the reply
-   keeps the template text.
-
-Questions, data gaps and declines always stay templated, so that the words the test script looks for always appear.
+The proposal summarizes the interpreted rule and estimated impact. On approval, Agnes computes the explanation from the plan, including cost, order quantities and lost sales. The UI also explains when the preview keeps the existing order quantities.
 
 ## 3. Bonus track A: rules nobody wrote down
 
 Material: `bonus/a_planner_changes/suggestion_log.csv` (635 suggestions from Dec 2024 to Dec 2026 and what the
-planners did with them). The track switched from B to A (decision log #14).
+planners did with them). Track A is the main bonus track: the team built it first, and the planner UI has a panel
+for it. [Engineering notes](ENGINEERING_NOTES.md)
 
 **Step 1, done: the pattern finder** (`app/mining/`, run `python -m app.mining`). It only counts, so the same log
 always gives the same findings. Four general detectors:
@@ -47,8 +32,8 @@ the reason. Findings on the real log:
 
 | Finding | For / against | Effect on the 2027 plan |
 |---|---|---|
-| Mekoralis Trading: order only in multiples of 500 | 90 / 0 | Yes: plan cost +1.6 % |
-| Wiszelka Partners: no orders in mid-February (week 7) | 9 / 0 | Week 7 only changes nothing; the log cannot tell whether weeks 5 to 9 belong to the break, so Agnes asks. The basic plan orders 9 lines from Wiszelka in week 8. |
+| Mekoralis Trading: order only in multiples of 500 | 90 / 0 | Yes: all Mekoralis lines become multiples of 500, plan cost about +1 % |
+| Wiszelka Partners: no orders in mid-February (week 7) | 9 / 0 | Hardly: week 7 alone changes nothing; the log cannot tell whether weeks 5 to 9 belong to the break, so Agnes asks. With weeks 7 and 8 the solver moves the week-8 orders to other weeks (+6 euros). |
 | Drinks: orders raised by about 16 % in May to July | 30 / 0 | No (outside the plan), shown with a note |
 | Castorella Alimentos: no orders in August | 5 / 0 | No (outside the plan), shown with a note |
 
@@ -69,11 +54,59 @@ A finding becomes active only through the usual `POST /approve`; the stored rule
 `planner log: <id>`. `/reset` clears active findings and rejections. `PLANNER_LOG` sets the log path (`""` turns the
 finder off). Tests: `tests_core/test_mining_agent.py`.
 
-**Next (frontend):** a panel in the chat page: findings, evidence, the open question (week picker for a break),
-buttons "Propose" and "Reject". The calls, real example replies and a suggested layout are in
-[`TRACK_A_API.md`](TRACK_A_API.md).
+The planner-log panel shows findings and evidence, offers a week picker for a break, and lets the planner propose or reject a finding. [Track A API](TRACK_A_API.md)
 
-## 4. Demo story and presentation
+## 4. Bonus track B: from an outside signal to a rule
+
+Material: `bonus/b_external_signal/` (six news items from the first week of January 2027, one prepared reply from
+each supplier). The team added Track B after Track A, as a backend-only extension of the same pipeline (no UI). Code: `app/signals/`, run
+`python -m app.signals --drafts` for the news part.
+
+**Step 1, news.** Code finds what an item names from our data: products (without pack size), categories, supplier
+names, countries with our suppliers there (Siamelle's "TH" counts as Thailand), customers, warehouses, years. One
+structured model call judges the item (`affects_plan`, `watch`, `not_relevant`) with a reason, the suppliers it
+hits and those that may help. Code checks the judgement: unknown names are dropped, the quote must be in the text,
+an effect after the last order week (week of 29 March) or before the plan is only `watch`.
+
+| News | Result |
+|---|---|
+| Drought cuts Thai coconut harvest | `affects_plan`: Lotavana hit; Castorella, Brenkhof, Mekoralis may help |
+| Olive oil prices from April | `watch`: the model said `affects_plan`, code corrected it (1 April is after the last order week) |
+| Packaging rules from 2030 | `watch` |
+| Vendimora loyalty app | `watch`: Vendimora is our customer, but no purchase changes |
+| Cocoa record, German retail sales | `not_relevant` |
+
+**Step 2, inquiry drafts.** Code decides whom to ask and what: the hit supplier (how much, which price), current
+suppliers of the products (can you deliver more; with the planned quantity from the current plan), suppliers of the
+same categories (can you offer it), and for a `watch` item only the current suppliers (does it affect you). The
+texts are templates with facts only: the news title and quote, products, plan period, planned quantities. There is
+no send function and the data has no addresses. The coconut item gives six drafts, one per supplier, exactly the
+six prepared replies.
+
+**Step 3, replies.** One structured model call splits a reply into statements: `constraint` (with rule entries),
+`unclear` (with a question), `no_change`, `not_relevant`. It uses the same rule kinds and field guide as the chat.
+Code checks each one: the quote must be in the reply, a supplier can only set rules for itself and only supplier
+kinds (no demand or safety stock), an unclear statement never becomes a rule. Each constraint is proposed on its
+own through the normal pipeline and becomes active only through `POST /approve`; the stored rule has the source
+`supplier reply: <candidate id>`.
+
+| Reply | Constraints found | Not a rule |
+|---|---|---|
+| Lotavana | 3,000 coconut products in total until end of March; +6 % from 1 February | price before February, other products as usual |
+| Brenkhof | Coconut Milk 1.52 euros from 1 February; multiples of 400; closure 25 Jan to 7 Feb | "no quantity limit" |
+| Castorella | at most 1,500 Coconut Water per week | MOQ and price unchanged; the passata remark |
+| Mekoralis | 2,500 Coconut Chips per month; new Coconut Water lane | Tet "first half of February": question |
+| Wiszelka | new Coconut Milk lane with first order week 3 (one proposal, two entries); winter break 15 to 28 Feb | |
+| Siamelle | none: "nothing useful" | |
+
+**Step 4, calls.** `GET /signals/news`, `POST /signals/news/{id}/assess`, `GET /signals/replies`,
+`POST /signals/replies/{id}/read`, `POST /signals/candidates/{id}/propose`, `POST /signals/candidates/{id}/reject`.
+The final test never calls them. Details, real example replies and a suggested panel:
+[`TRACK_B_API.md`](TRACK_B_API.md). Tests: `tests_core/test_signals*.py`.
+
+Track B has no UI panel. Show it through the API calls in the [Track B API walkthrough](TRACK_B_API.md).
+
+## 5. Demo story and presentation
 
 A suggested story, one step per difficulty level:
 
@@ -85,12 +118,16 @@ A suggested story, one step per difficulty level:
 5. An honest decline: 90 days of safety stock does not fit into the warehouses. The system shows the numbers.
 6. A new concept: the coconut harvest limit → buy elsewhere at a higher price.
 7. Bonus track A: Agnes shows what she found in two years of planner changes, with the evidence, and the planner
-   approves the Mekoralis pallet rule and answers the Wiszelka question.
+   approves the Mekoralis pallet rule (visible plan change) and sees the honest Wiszelka question (the log proves
+   only week 7).
+8. Bonus track B, shown through the API: the coconut news is a risk, the olive oil news only "watch" (code corrected the model). Agnes
+   drafts six inquiries, reads the replies and proposes Lotavana's 3,000 limit; after approve, the plan moves the
+   coconut demand to Castorella (water), Mekoralis (chips) and Brenkhof (milk). The Tet closure becomes a question, Siamelle "nothing
+   useful".
 
 Also show:
 
-- **Extensibility:** add a new rule kind live, or show the diff of one kind file (schema, validate, compile,
-  explain). This supports the 25% design criterion.
+- **Extensibility:** show how the compiler registry and shared selectors support new rules, and how the public model schema stays separate. [Rule format](RULES.md)
 - **Coverage matrix:** checker check type and data-change type → rule kind → test case.
 - **Trust:** the self-check that runs the checker on every proposed plan before the system answers.
 

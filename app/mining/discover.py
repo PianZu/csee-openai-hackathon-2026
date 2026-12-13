@@ -43,6 +43,15 @@ class Thresholds:
 
 
 class Evidence(pydantic.BaseModel):
+    """The rows behind a finding, counted, with when the habit was seen.
+
+    ``stopped`` is True when the newest supporting row is in an earlier year than the newest row
+    of the finding's scope (supporting and contradicting rows together): in that year the planner
+    had the chance to follow the habit and did not, not once. Only the finding's own rows count,
+    never the end of the whole log, so a break in August is not called stopped because the log
+    ends in May. A habit with no contradicting row can never be stopped.
+    """
+
     support: int = pydantic.Field(description="Rows that follow the pattern.")
     against: int = pydantic.Field(description="Rows in the same scope that do not follow it.")
     share: float
@@ -51,6 +60,11 @@ class Evidence(pydantic.BaseModel):
     against_rows: list[int]
     comments: dict[str, int] = pydantic.Field(description="Planner comments on the supporting rows.")
     summary: str
+    first_seen: str | None = pydantic.Field(None, description="ISO date of the earliest supporting row.")
+    last_seen: str | None = pydantic.Field(None, description="ISO date of the latest supporting row.")
+    stopped: bool = pydantic.Field(
+        False, description="The scope has rows in a later year than the last supporting row: the habit was dropped."
+    )
 
 
 class Discovery(pydantic.BaseModel):
@@ -93,6 +107,15 @@ def _comments(rows: list[Row]) -> dict[str, int]:
 
 def _evidence(support: list[Row], against: list[Row], summary: str) -> Evidence:
     total = len(support) + len(against)
+    first_seen = min((row.date for row in support), default=None)
+    last_seen = max((row.date for row in support), default=None)
+    newest_year = max((row.date.year for row in support + against), default=None)
+    stopped = last_seen is not None and newest_year > last_seen.year
+    if last_seen is not None:
+        summary += f" Seen from {first_seen:%d %b %Y} to {last_seen:%d %b %Y}."
+    if stopped:
+        count = sum(1 for row in against if row.date.year == newest_year)
+        summary += f" Not applied since: in {newest_year}, {count} row(s) go against it and none follow it."
     return Evidence(
         support=len(support),
         against=len(against),
@@ -102,7 +125,15 @@ def _evidence(support: list[Row], against: list[Row], summary: str) -> Evidence:
         against_rows=sorted(row.id for row in against),
         comments=_comments(support),
         summary=summary,
+        first_seen=first_seen.isoformat() if first_seen else None,
+        last_seen=last_seen.isoformat() if last_seen else None,
+        stopped=stopped,
     )
+
+
+def stopped_reason(evidence: Evidence) -> str:
+    """Why a stopped habit is not proposed as an active rule."""
+    return f"last seen {evidence.last_seen}; not applied since"
 
 
 def _passes(support: list[Row], against: list[Row], limits: Thresholds) -> bool:

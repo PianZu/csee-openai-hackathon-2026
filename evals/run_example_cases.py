@@ -1,4 +1,4 @@
-"""Run the dataset `agnes/example-cases` against a running service as a Langfuse experiment.
+"""Run a case dataset (default `agnes/example-cases`) against a running service as a Langfuse experiment.
 
 Each case is played exactly like the final test plays it: the task calls run_case() of tests/run_tests.py,
 so replies, approvals, the checker and the points are the kit's own. Langfuse then shows per case:
@@ -12,6 +12,7 @@ and for the whole run the official score (long case weighted 15%), the main scor
     set -a; . observability/local-client.env; set +a
     python evals/run_example_cases.py --run-name "baseline"            # all 17 cases
     python evals/run_example_cases.py --only ex-01,ex-02 --run-name "drinks-fix"
+    python evals/run_example_cases.py --dataset agnes/extra-cases --run-name "baseline"
 """
 
 import argparse
@@ -119,6 +120,8 @@ def make_run_evaluator(scoring: dict):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--url", default="http://localhost:8080", help="where the service listens")
+    parser.add_argument("--dataset", default=DATASET, help="agnes/example-cases, agnes/extra-cases, "
+                        "agnes/sealed-cases or agnes/holdout-cases (see evals/upload_example_cases.py)")
     parser.add_argument("--only", default="", help="comma-separated case ids, for example ex-01,ex-04")
     parser.add_argument("--run-name", default=None, help="name of the experiment run in Langfuse")
     parser.add_argument("--db", default=str(ROOT / "data" / "db.sqlite"), help="original dataset for the checker")
@@ -127,7 +130,7 @@ def main() -> None:
     scoring = json.loads((ROOT / "tests" / "scoring.json").read_text())
     data = checker.load_data(args.db)
     langfuse = get_client()
-    items = langfuse.get_dataset(DATASET).items
+    items = langfuse.get_dataset(args.dataset).items
     only = {case_id.strip() for case_id in args.only.split(",") if case_id.strip()}
     if only:
         items = [item for item in items if item.metadata["case_id"] in only]
@@ -138,15 +141,15 @@ def main() -> None:
     print(f"Running {len(items)} cases against {args.url} ...", flush=True)
 
     result = langfuse.run_experiment(
-        name="agnes example cases",
+        name=args.dataset.replace("/", " ").replace("-", " "),
         run_name=args.run_name,
-        description=f"{len(items)} example cases, scored like tests/run_tests.py",
+        description=f"{len(items)} cases of {args.dataset}, scored like tests/run_tests.py",
         data=items,
         task=make_task(args.url, data, scoring),
         evaluators=[case_points, turns_passed, cost_vs_reference, case_error],
         run_evaluators=[make_run_evaluator(scoring)],
         max_concurrency=1,  # the service holds one conversation at a time
-        metadata={"service_url": args.url},
+        metadata={"service_url": args.url, "dataset": args.dataset},
     )
     langfuse.flush()
     for item_result in result.item_results:

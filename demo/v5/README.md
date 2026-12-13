@@ -40,6 +40,21 @@ closed): `demo/v5/serve.sh`, then `python demo/v5/replay.py capture` (proxy on :
 4. the app demo: `app.mp4` from `record_app.py`, live or through `replay.py serve`
 5. `.venv/bin/python demo/v5/make.py`: everything cut together, Chopin (`demo/raw`) under the hook and quietly after
 
+## Version 3 (demo/out/v5-bart-v3.mp4, 2:51)
+
+Version 2 on the new UI (side bar, habits panel) with both bonus tracks: after the habits from the planner log
+(track A), Agnes assesses the news (track B), says why the drought in Thailand is a risk for the plan, drafts the
+inquiries (never sent), reads Lotavana's reply and proposes its limit of 3,000 units, which Bart approves. Narrator
+lines d11 and d12. The app was recorded live through `replay.py capture` (sidebar collapsed), so `replay.jsonl` now holds tracks A and B; the old one is `replay-v2.jsonl`; version 2's recording is kept as
+`demo/build/v5/app-v2.mp4` (copy it back to `app.mp4` to cut version 2 again).
+
+```bash
+demo/v5/serve.sh &                                                  # wait for "Application startup complete"
+python demo/v5/record_app.py --url http://localhost:8013           # about 20 minutes: Agnes really solves
+.venv/bin/python demo/v5/voice.py                                  # only if voice.json changed
+PW_PYTHON=python .venv/bin/python demo/v5/make_v3.py
+```
+
 ## Version 2 (demo/out/v5-bart-v2-final.mp4, 2:29; the first cut stays)
 
 The hook (0:00-0:25, ending on the finger pressing send) is version 1's `hook.mp4`, unchanged; Chopin under it until the

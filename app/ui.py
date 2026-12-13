@@ -41,6 +41,7 @@ class Session:
             self.rule_views: dict[str, dict] = {}    # rule id -> its view, kept once approved
             self.approved_runs: list[int] = []
             self.pending_run: int | None = None
+            self.pending_made = None  # the agent's pending proposal that run pending_run made
             self.last: dict | None = None
             self.approved: dict | None = None
             self.run: dict | None = None
@@ -85,6 +86,7 @@ class Session:
             self.log.append({"role": "planner", "text": text, "files": names, "run": number, "at": now,
                              "kind": kind, "finding": finding})
             self.pending_run = None  # a new call replaces an open proposal
+            self.pending_made = None
         self.agent.trace = self
 
     def finish(self, reply: dict) -> None:
@@ -106,6 +108,7 @@ class Session:
                 view["run_id"] = run["id"]
                 self.proposals[run["id"]] = view
                 self.pending_run = run["id"]
+                self.pending_made = self.agent.pending
             self.last = {"type": reply.get("type"), "text": reply.get("text", ""), "at": now, "run": run["id"]}
             self.log.append({"role": "agnes", "type": reply.get("type"), "text": reply.get("text", ""), "at": now,
                              "run": run["id"], "seconds": round(now - run["started"], 1)})
@@ -123,6 +126,7 @@ class Session:
                 self.approved = view
                 self.approved_runs.append(run_id)
             self.pending_run = None
+            self.pending_made = None
             added = [r["id"] for r in (view or {}).get("new", [])]
             removed = [r["id"] for r in (view or {}).get("removed", [])]
             parts = (["Approved " + ", ".join(added)] if added else []) + (["removed " + ", ".join(removed)] if removed else [])
@@ -130,9 +134,17 @@ class Session:
             self.last = {"type": "approved", "text": "", "at": time.time(), "run": run_id}
             self.log.append({"role": "planner", "type": "approved", "at": time.time(), "text": text[0].upper() + text[1:]})
 
+    def pending_run_of(self, pending) -> int | None:
+        """The id of the run that made ``pending`` (the agent's open proposal), or None if no run shown made it."""
+        with self.lock:
+            if pending is None or pending is not self.pending_made:
+                return None
+            return self.pending_run
+
     def discarded(self) -> None:
         with self.lock:
             self.pending_run = None
+            self.pending_made = None
             self.last = {"type": "discarded", "text": "Proposal discarded. The live plan did not change.",
                          "at": time.time(), "run": None}
             self.log.append({"role": "planner", "type": "discarded", "text": "Discarded the proposal", "at": time.time()})
@@ -141,6 +153,7 @@ class Session:
         with self.lock:
             if self.agent.pending is None:
                 self.pending_run = None
+                self.pending_made = None
             self.log.append({"role": "planner", "type": "rejected", "at": time.time(),
                              "text": f"Rejected the habit “{title}”" if reply.get("type") == "rejected" else reply.get("text", "")})
 
@@ -272,12 +285,32 @@ def rule_view(data: dict, stored, program) -> dict:
     }
 
 
+def unchanged_orders_reason(comparison: dict, added: list) -> str | None:
+    """Describe no order changes using the checked comparison, without inferring from cost."""
+    lines = comparison["lines"]
+    if any(lines[key] for key in ("added", "removed", "changed")):
+        return None
+    if len(added) == 1 and added[0].rule.kind == "lost_sales_max":
+        params = added[0].rule.params
+        limit = params.value if params.value is not None else params.units
+        scoped = [product for product in comparison["products"] if product["in_scope"]]
+        if (limit == 0 and not comparison["all_products"] and scoped
+                and len(scoped) == comparison["focus_products"]
+                and all(product["lost_before"] == 0 for product in scoped)):
+            return (
+                "The current plan already has zero lost sales for the products covered by this rule. "
+                "No orders need to change."
+            )
+    return "The current orders already satisfy these rules, so no orders need to change."
+
+
 def proposal_view(session: Session, agent: agent_module.Agent, pending) -> dict:
     data = pending.program.data
     scope = agent._scope_products(pending)  # noqa: SLF001 - the same scope the explanation uses
     with session.lock:
         views = dict(session.rule_views)
     removed = [views.get(stored.id) or rule_view(agent.data, stored, None) for stored in pending.removed]
+    comparison = compare(data, agent.orders, pending.orders, agent.check, pending.check, scope)
     return _jsonable({
         "new": [rule_view(agent.data, stored, pending.program) for stored in pending.added],
         "removed": removed,
@@ -285,7 +318,8 @@ def proposal_view(session: Session, agent: agent_module.Agent, pending) -> dict:
         "notes": pending.notes,
         "solve": {"cost": pending.check["cost"]},
         "explanation": "\n".join(explain.cost_change(agent.check, pending.check)),
-        "compare": compare(data, agent.orders, pending.orders, agent.check, pending.check, scope),
+        "compare": comparison,
+        "unchanged_orders_reason": unchanged_orders_reason(comparison, pending.added),
     })
 
 

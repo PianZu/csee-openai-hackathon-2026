@@ -20,6 +20,8 @@
  "d8": "Then someone wants ninety days of stock for everything. Agnes says no: Hamburg can't hold it. And it says exactly why.",
  "d9": "And the rules nobody ever wrote down, like full pallets only? Agnes finds them in two years of Bart's own changes.",
  "d10": "Mekoralis orders always come in multiples of five hundred. Ninety times, never once against it. Bart turns it into a rule with one click. Same checks, same approval.",
+ "d11": "Some rules start outside the company. Agnes reads the news: a drought in Thailand is a risk for Bart's coconut products. So it drafts the questions to the suppliers.",
+ "d12": "Lotavana answers: three thousand units at most, until March. Agnes proposes it as a rule, and Bart approves.",
  "h1": "How we built it. An OpenAI model reads Bart's words and writes the rule as data, never as code. Our code checks it against the database. A solver plans with every rule. And each plan is verified before Bart approves it.",
  "r1": "On all seventeen test cases, across all five levels: one hundred percent.",
  "b1": "[deadpan] This is Bart.",

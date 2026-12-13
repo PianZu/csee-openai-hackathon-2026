@@ -110,23 +110,44 @@ def _weeks_text(rule: schema.Rule, weeks: list[int] | None, all_weeks: list[int]
     return f"weeks {listed}"
 
 
-def render_entry(data: dict, rule: schema.Rule, findings: list | None = None) -> str:
-    """Describe what one entry does, from the values code resolves it to."""
+def _unresolved_text(error: engine.CompileError) -> str:
+    if isinstance(error.reason, resolve.ResolveError) and all(
+        issue.code in DATA_ISSUE_CODES for issue in error.reason.issues
+    ):
+        return ("(code cannot resolve the selection yet because of a data problem, which it reports to "
+                "the planner separately; judge the selection as written)")
+    return f"(code could not resolve it: {error.reason})"
+
+
+def _scope_in_context(data: dict, rule: schema.Rule, context: list[schema.Rule], findings: list | None) -> dict | None:
+    """The entry's scope when compiled after the data-changing rules it may depend on; None if that fails too."""
+    rules = [(f"context{index}", other) for index, other in enumerate(context)] + [("entry", rule)]
+    try:
+        return engine.compile_rules(data, rules, findings).compiled["entry"].scope
+    except engine.CompileError:
+        return None
+
+
+def render_entry(
+    data: dict, rule: schema.Rule, findings: list | None = None, context: list[schema.Rule] | None = None
+) -> str:
+    """Describe what one entry does, from the values code resolves it to.
+
+    The entry is compiled alone first. Only when that fails, it is compiled after ``context``: the
+    data-changing rules (active ones and other entries of the same reading) it may depend on, such as a
+    new supply lane or a corrected country.
+    """
     params = {key: value for key, value in rule.params.model_dump().items() if value not in (None, [])}
     unless = {key: value for key, value in rule.unless.model_dump().items() if value is not None}
-    lines = [f"kind {rule.kind}: {kinds.KINDS[rule.kind].summary}"]
+    summary, _ = understand.KIND_GUIDE[rule.kind]
+    lines = [f"kind {rule.kind}: {summary}"]
     try:
         program = engine.compile_rules(data, [("entry", rule)], findings)
         scope = program.compiled["entry"].scope
     except engine.CompileError as error:
-        scope = None
-        if isinstance(error.reason, resolve.ResolveError) and all(
-            issue.code in DATA_ISSUE_CODES for issue in error.reason.issues
-        ):
-            lines.append("(code cannot resolve the selection yet because of a data problem, which it reports to "
-                         "the planner separately; judge the selection as written)")
-        else:
-            lines.append(f"(code could not resolve it: {error.reason})")
+        scope = _scope_in_context(data, rule, context, findings) if context else None
+        if scope is None:
+            lines.append(_unresolved_text(error))
     if scope is not None:
         if "lanes" in scope:
             lanes = [f"{data['suppliers'][s]['name']} -> {data['products'][p]['name']}" for s, p in scope["lanes"]
@@ -135,6 +156,9 @@ def render_entry(data: dict, rule: schema.Rule, findings: list | None = None) ->
         if "country" in scope:
             lines.append(f"data correction: country of {_names(scope.get('suppliers'), data['suppliers'])} "
                          f"= {scope['country']}")
+        if "shelf_life_days" in scope:
+            lines.append(f"data correction: shelf life of {_names(scope.get('products'), data['products'])} "
+                         f"= {scope['shelf_life_days']} days")
         if "products" in scope:
             lines.append("products: " + _names(scope["products"], data["products"]))
         if "suppliers" in scope and "country" not in scope:
@@ -160,7 +184,13 @@ def build_input(
     documents: list[ingest.Document],
     reading: understand.Understanding,
     findings: list | None = None,
+    active_stored: list[schema.StoredRule] | None = None,
 ) -> str:
+    """The model input; ``active_stored`` gives the active rules that an entry may depend on."""
+    data_rules = [
+        stored.rule for stored in active_stored or []
+        if stored.id not in reading.remove_rule_ids and kinds.get(stored.rule.kind).changes_data
+    ]
     parts = ["<catalog>", understand._catalog(data), "</catalog>", "<active_rules>"]  # pylint: disable=protected-access
     parts += [json.dumps(rule, ensure_ascii=False) for rule in active_rules] or ["none"]
     parts.append("</active_rules>")
@@ -172,8 +202,12 @@ def build_input(
     number = 0
     for proposed in reading.add:
         number += 1
+        siblings = [
+            other.rule for other in reading.add
+            if other is not proposed and kinds.get(other.rule.kind).changes_data
+        ]
         parts.append(f"Entry {number} (add; quote: {proposed.quote!r}):\n  "
-                     + render_entry(data, proposed.rule, findings))
+                     + render_entry(data, proposed.rule, findings, data_rules + siblings))
     active = {rule["id"]: rule for rule in active_rules}
     for rule_id in reading.remove_rule_ids:
         number += 1
@@ -192,9 +226,10 @@ def verify(
     documents: list[ingest.Document],
     reading: understand.Understanding,
     findings: list | None = None,
+    active_stored: list[schema.StoredRule] | None = None,
 ) -> Verification:
     """Ask the model whether the entries match the planner's words."""
-    user_input = build_input(data, active_rules, history, text, documents, reading, findings)
+    user_input = build_input(data, active_rules, history, text, documents, reading, findings, active_stored)
     return client.structured(PROMPT_VERSION, INSTRUCTIONS, user_input, Verification)
 
 

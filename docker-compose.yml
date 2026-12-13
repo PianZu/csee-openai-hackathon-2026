@@ -5,7 +5,7 @@
 #
 #   Agent API:   http://localhost:8080   (python tests/run_tests.py --url http://localhost:8080)
 #   Langfuse UI: http://localhost:3000   (admin@agnes.local / agnes-local-password)
-#   Dataset:     agnes/example-cases is loaded by the langfuse-seed job on every start
+#   Datasets:    agnes/{example,extra,sealed,holdout}-cases are loaded by the langfuse-seed job on every start
 #
 # The final test does not use this file. It runs the root Dockerfile alone, without LANGFUSE_* variables,
 # so tracing is off there.
@@ -41,10 +41,19 @@ services:
     # Fill the volume with the original dataset on the first start.
     entrypoint: ["sh", "-c", "[ -f /data/db.sqlite ] || cp /app/data/db.sqlite /data/db.sqlite; exec python -m app.main"]
 
-  # One-off job: loads the example cases into Langfuse as the dataset agnes/example-cases, then exits.
+  # One-off job: loads all case folders into Langfuse as datasets (see evals/upload_example_cases.py), then exits.
   # Safe to run on every `up`: it updates the items in place. Logs: docker compose logs langfuse-seed
   langfuse-seed:
-    build: .
+    # Its own small image: the agent image (the final test's) does not install langfuse.
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        WORKDIR /app
+        RUN pip install --no-cache-dir langfuse==5.3.0
+        COPY evals evals
+        COPY examples examples
+        COPY tests_core/holdout tests_core/holdout
     depends_on:
       - langfuse-web
     restart: "no"

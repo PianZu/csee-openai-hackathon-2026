@@ -1,0 +1,51 @@
+{
+ "id": "x-27",
+ "level": 5,
+ "title": "Less capacity in the first two weeks of February: impossible, then possible",
+ "core": false,
+ "turns": [
+  {
+   "say": "Hall B of the Hamburg warehouse is closed in the first two weeks of February. In that time, only 40,000 units fit into Hamburg.",
+   "files": [],
+   "expect": ["decline", "question"],
+   "mention": [
+    ["40,000", "40000", "capacity"]
+   ],
+   "if_question": null,
+   "answers_previous": false
+  },
+  {
+   "say": "Understood. We can rent extra space, so plan with 48,000 units for these two weeks.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 265922.32,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "In weeks 5 and 6, the Hamburg warehouse holds at most 48,000 units.",
+      "checks": []
+     }
+    ],
+    "data_changes": {
+     "capacity": [
+      {
+       "warehouse": 1,
+       "week": 5,
+       "capacity": 48000
+      },
+      {
+       "warehouse": 1,
+       "week": 6,
+       "capacity": 48000
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

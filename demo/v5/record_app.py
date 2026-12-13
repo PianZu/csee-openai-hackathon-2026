@@ -38,6 +38,29 @@ STAGE = (story.STAGE
          # calmer camera: slower, softer moves
          .replace("transition: transform 1.15s cubic-bezier(.65,0,.35,1)", "transition: transform 1.5s cubic-bezier(.45,0,.2,1)"))
 assert STAGE.count("/ Z()") == 6, STAGE.count("/ Z()")
+
+
+class StillHand(Hand):
+    """The pointer of record.py, but the page itself never scrolls. Playwright scrolls a target into view when the
+    camera's push-in has moved it out of the frame; on this page that scrolled the whole document, and the camera
+    then showed the empty space below the app (version 3, at 1:21). Only the chat list may scroll."""
+
+    async def to(self, locator, dx=0.5, dy=0.5):
+        await locator.scroll_into_view_if_needed()
+        moved = await self.page.evaluate("(() => { const m = scrollX || scrollY; if (m) scrollTo(0, 0); return m; })()")
+        if moved:
+            print("  (page had scrolled, set back)")
+        box = await locator.bounding_box()
+        tx, ty = box["x"] + box["width"] * dx, box["y"] + box["height"] * dy
+        steps = 28
+        for i in range(1, steps + 1):
+            e = 1 - (1 - i / steps) ** 3
+            await self.page.mouse.move(self.x + (tx - self.x) * e, self.y + (ty - self.y) * e)
+            await asyncio.sleep(0.014)
+        self.x, self.y = tx, ty
+        await asyncio.sleep(0.12)
+
+
 GENTLE = 0.3  # every zoom is a third of the old one: 1.5x becomes 1.15x, a calm push-in
 
 
@@ -97,6 +120,9 @@ async def record(url: str):
         browser = await pw.chromium.launch(channel="chrome", headless=True)
         context = await browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
         await context.add_init_script(STAGE)
+        # the side bar stays collapsed (icons only): the chat sits in the middle as in version 2, and the camera's
+        # push-ins never cut through the side bar's labels
+        await context.add_init_script("localStorage.setItem('agnes-side', 'closed')")
         await context.add_init_script(f"addEventListener('DOMContentLoaded', () => {{ document.documentElement.style.zoom = {ZOOM}; }})")
         await context.add_init_script(EVENTS)
         page = await context.new_page()
@@ -106,6 +132,7 @@ async def record(url: str):
         await page.add_style_tag(content="*, *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }")
         # the "is live" toast reads like a developer note: not in the video (the "Approved R1 · now live" line stays)
         await page.add_style_tag(content=".toast { display: none !important; }")
+        await page.evaluate("addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); })")
         # vh and vw grow with the page zoom: give back the sizes of a 1280 x 720 screen
         await page.add_style_tag(content=f".app {{ height: calc(100vh / {ZOOM}) !important; }} .aura {{ zoom: calc(1 / {ZOOM}); }} "
                                          f"body.home .dock {{ padding-bottom: calc(12vh / {ZOOM}) !important; }}")
@@ -113,7 +140,7 @@ async def record(url: str):
         await page.wait_for_function("S && !S.busy", timeout=600000)
         await asyncio.sleep(1.5)
         cast = Screencast(page, BUILD / "frames")
-        hand = Hand(page)
+        hand = StillHand(page)
         hand.x, hand.y = 960, 600
         await cast.start()
         await page.mouse.move(hand.x, hand.y)
@@ -122,7 +149,7 @@ async def record(url: str):
 
         # d1: attach the policy and ask
         await focus(page, ".composer", 1.45, 0.62)
-        await hand.click(page.locator("#samples-btn"), 0.5)
+        await hand.click(page.locator("#attach"), 0.5)
         await hand.click(page.locator('[data-sample="purchasing_policy_2027.pdf"]'), 0.3)
         await hand.click(page.locator("#text"), 0.2)
         await page.keyboard.type("Attached is our new purchasing policy. Apply the stock rules from it.", delay=24)
@@ -217,6 +244,55 @@ async def record(url: str):
         await hand.click(page.locator('[data-action="approve"]').last, 1.6)
         await wide(page, 1.2)
         cast.mark("habit_done")
+        await asyncio.sleep(0.6)
+
+        # d11: bonus track B, news: Agnes assesses the six items, says why the drought in Thailand is a risk for the
+        # plan, and drafts the inquiries to the suppliers (never sent)
+        COCO = "2027-01-05_thai_coconut_harvest"
+        await hand.click(page.locator("#signals-btn"), 0.8)
+        await page.wait_for_selector("[data-sig-assess-all]", timeout=600000)
+        start = time.time()
+        await hand.click(page.locator("[data-sig-assess-all]"), 0.3)
+        await page.wait_for_function("!document.querySelector('[data-sig-assess], [data-sig-assess-all]')", timeout=600000)
+        cast.waits.append([start, time.time()])
+        await asyncio.sleep(0.8)
+        await hand.click(page.locator(f'details[data-k="news-{COCO}"] > summary'), 0.6)
+        await focus(page, f'details[data-k="news-{COCO}"]', 1.3, 0.4, 0.8)
+        await look(page, hand, f'details[data-k="news-{COCO}"] .why', 0.5, 2.0)
+        await wide(page, 0.3)
+        await hand.click(page.locator(f'details[data-k="drafts-{COCO}"] > summary'), 0.6)
+        await hand.click(page.locator(f'details[data-k="draft-{COCO}--1"] > summary'), 0.6)
+        await focus(page, f'details[data-k="draft-{COCO}--1"]', 1.3, 0.4, 0.8)
+        await asyncio.sleep(1.6)
+        cast.mark("drafts_seen")
+        # d12: the prepared reply of Lotavana: Agnes finds the limit, proposes it through the same checks, approve
+        await wide(page, 0.3)
+        start = time.time()
+        await hand.click(page.locator('[data-open-reply="reply_lotavana_foods"]').first, 0.3)
+        await page.wait_for_selector("[data-cand-propose]", timeout=600000)
+        cast.waits.append([start, time.time()])
+        await asyncio.sleep(0.6)
+        await focus(page, "[data-cand-propose]", 1.3, 0.6, 0.6)
+        await look(page, hand, ".habit", 0.5, 1.6)
+        n += 1
+        await hand.click(page.locator("[data-cand-propose]").first, 0.3)
+        await wide(page, 0.5)
+        start = time.time()
+        try:
+            await page.wait_for_selector(".rec--working", timeout=20000)
+            await asyncio.sleep(0.4)
+            await focus(page, ".rec--working", 1.3, 0.45, 0.2)
+        except Exception:
+            pass
+        print("  reply:", await wait_reply(page, n))
+        cast.waits.append([start, time.time()])
+        await asyncio.sleep(0.4)
+        await wide(page, 0.3)
+        await focus(page, ".rec .rules", 1.5, 0.45, 1.4)
+        await focus(page, ".rec-actions, .prop-actions", 1.5, 0.6)
+        await hand.click(page.locator('[data-action="approve"]').last, 1.6)
+        await wide(page, 1.2)
+        cast.mark("signal_done")
         await asyncio.sleep(0.6)
 
         events = await cast.events()

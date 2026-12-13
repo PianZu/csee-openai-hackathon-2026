@@ -33,7 +33,7 @@ body {{ width: {W}px; height: {H}px; display: flex; align-items: flex-end; justi
 
 
 # the narrator says numbers in words; on screen they are figures
-NUMBERS = [(r"\btwelve thousand euros\b", "€12,000"), (r"\btwenty[- ]eight\b", "28"), (r"\bforty[- ]five\b", "45"),
+NUMBERS = [(r"\btwelve thousand euros\b", "€12,000"), (r"\bthree thousand\b", "3,000"), (r"\bLotovana\b", "Lotavana"), (r"\btwenty[- ]eight\b", "28"), (r"\bforty[- ]five\b", "45"),
            (r"\bfive hundred\b", "500"), (r"\bninety\b", "90"), (r"\btwenty\b", "20"), (r"\btwo years\b", "2 years"),
            (r"\bMaceralis\b", "Mekoralis")]  # the speech-to-text spelling
 

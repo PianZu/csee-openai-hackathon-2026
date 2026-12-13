@@ -1,0 +1,37 @@
+{
+ "id": "x-08",
+ "level": 1,
+ "title": "Minimum size of each order",
+ "core": false,
+ "turns": [
+  {
+   "say": "Every order we send to Castorella Alimentos must contain at least 3,000 units in total.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 265709.82,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "Each order to Castorella Alimentos has at least 3,000 units.",
+      "checks": [
+       {
+        "type": "order_size_min",
+        "suppliers": [6],
+        "products": null,
+        "warehouses": null,
+        "weeks": null,
+        "value": 3000
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}

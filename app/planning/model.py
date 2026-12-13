@@ -312,6 +312,11 @@ class PlanModel:
     def _check_cost_max(self, check: dict, _tag: str) -> None:
         self._cost_limits.append(check["value"])
 
+    def _check_warehouse_end_stock_min(self, check: dict, _tag: str) -> None:
+        products = check.get("products") or sorted(self.data["products"])
+        for warehouse_id, week, units in check["items"]:
+            self.model.add(sum(self.end_stock[product_id, warehouse_id, week] for product_id in products) >= units)
+
     def _check_multiple(self, check: dict, tag: str) -> None:
         step = int(check["multiple"])
         for key, quantity in self._selected(check).items():

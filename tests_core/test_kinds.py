@@ -114,6 +114,23 @@ def test_a_block_until_the_end_reports_a_remaining_lane_without_lead_time(weeks:
         assert "Wiszelka Partners" in issues[0].message and "lead time" in issues[0].message
 
 
+@pytest.mark.parametrize(("cap", "reported"), [(2000, True), (10**7, False)])
+def test_a_supplier_cap_below_the_need_reports_a_wrong_price_of_the_other_supplier(cap: int, reported: bool) -> None:
+    findings = data_audit.audit_path(str(test_golden.ROOT / "data" / "db.sqlite"))
+    rule = schema.Rule.model_validate(
+        {
+            "kind": "sum_limit",
+            "products": {"names": ["Surface Cleaner 750 ml"]},
+            "suppliers": {"names": ["Wiszelka Partners"]},
+            "params": {"measure": "quantity", "op": "<=", "value": cap},
+        }
+    )
+    issues = engine.compile_rules(test_golden.DATA, [("R1", rule)], findings).issues("R1")
+    assert [issue.code for issue in issues] == (["bad_value"] if reported else [])
+    if reported:
+        assert "Castorella Alimentos" in issues[0].message and "195" in issues[0].message
+
+
 def test_a_country_that_matches_only_through_a_missing_country_reports_the_gap() -> None:
     rule = schema.Rule.model_validate(
         {"kind": "order_limit", "suppliers": {"countries": ["Vietnam"]}, "weeks": {"to_week": 4}, "params": {"max_units": 0}}
@@ -192,3 +209,86 @@ def test_only_from_the_sole_supplier_is_a_note_not_an_error() -> None:
     other = data["suppliers"][next(sid for sid in sorted(data["suppliers"]) if (sid, product_id) not in data["lanes"])]
     with pytest.raises(engine.CompileError):
         _issue_codes({**rule, "suppliers": {"names": [other["name"]]}})
+
+
+def _warehouse_floor(units: int, weeks: dict) -> dict:
+    return {"kind": "warehouse_stock_min", "warehouses": ["Munich"], "weeks": weeks, "params": {"units": units}}
+
+
+def _munich_total(orders: list[dict], week: int) -> int:
+    data = test_golden.DATA
+    lines, _ = dataset.checker.read_orders(data, orders)
+    end_stock = dataset.checker.simulate(data, lines)["end_stock"]
+    munich = next(wid for wid, warehouse in data["warehouses"].items() if warehouse["name"] == "Munich")
+    return sum(end_stock[product_id, munich, week] for product_id in data["products"])
+
+
+def test_a_warehouse_floor_is_planned_and_verified_outside_the_checker() -> None:
+    basic = engine.solve(test_golden.compile_turn({}), plan_model.SolverSettings(4, 1.0))
+    last = test_golden.DATA["weeks"][-1]
+    units = _munich_total(basic.result.orders, last) + 5000
+    program = test_golden.compile_turn({"R1": _warehouse_floor(units, {"from_week": last})})
+    assert program.checker_rules() == []
+    assert not program.check_plan(basic.result.orders)["all_rules_obeyed"]
+    outcome = engine.solve(program, plan_model.SolverSettings(4, 2.0), basic.result.orders)
+    assert outcome.ok
+    assert _munich_total(outcome.result.orders, last) >= units
+
+
+def _shelf_life_floor() -> dict:
+    return {
+        "kind": "min_stock",
+        "products": {"names": ["Kitchen Roll 4-pack"]},
+        "params": {"days_from": "shelf_life", "percent_of": 1},
+    }
+
+
+def test_a_corrected_shelf_life_clears_the_wrong_value_for_rules_that_read_it() -> None:
+    fact = {
+        "kind": "data_fact",
+        "products": {"names": ["Kitchen Roll 4-pack"]},
+        "params": {"field": "shelf life", "new_value": "300 days"},
+    }
+    program = test_golden.compile_turn({"R1": fact, "R2": _shelf_life_floor()})
+    assert program.issues("R1") == [] and program.issues("R2") == []
+    assert program.compiled["R2"].checks[0]["items"]
+    without = test_golden.compile_turn({"R2": _shelf_life_floor()})
+    assert [issue.code for issue in without.issues("R2")] == ["bad_value"]
+
+
+def test_a_shelf_life_fact_needs_a_positive_number_of_days() -> None:
+    fact = {
+        "kind": "data_fact",
+        "products": {"names": ["Kitchen Roll 4-pack"]},
+        "params": {"field": "shelf_life", "new_value": "soon"},
+    }
+    with pytest.raises(engine.CompileError):
+        test_golden.compile_turn({"R1": fact})
+
+
+class _FakeModel:
+    """Stands in for the CP-SAT model: records each solve's wall-clock limit and lets fake time pass."""
+
+    limits: list[float] = []
+    clock = [0.0]
+
+    def __init__(self, data: dict, parts: list) -> None:
+        del data, parts
+
+    def solve(self, settings: plan_model.SolverSettings, hint: list | None) -> plan_model.SolveResult:
+        del hint
+        _FakeModel.limits.append(settings.max_seconds)
+        _FakeModel.clock[0] += 100.0
+        return plan_model.SolveResult("FEASIBLE", [], 100.0, 50.0, 100.0)
+
+
+@pytest.mark.parametrize(("deadline", "limits"), [(None, [150.0, 150.0]), (130.0, [150.0, 30.0]), (100.5, [150.0])])
+def test_refine_solve_ends_by_the_deadline_left_after_the_first_solve(monkeypatch, deadline, limits) -> None:
+    _FakeModel.limits = []
+    _FakeModel.clock = [0.0]
+    monkeypatch.setattr(engine.plan_model, "PlanModel", _FakeModel)
+    monkeypatch.setattr(engine.time, "perf_counter", lambda: _FakeModel.clock[0])
+    program = test_golden.compile_turn({})
+    settings = plan_model.SolverSettings(4, 1.0, max_seconds=150.0)
+    engine.solve(program, settings, refine_gap=0.01, refine_budget=150.0, refine_deadline=deadline)
+    assert _FakeModel.limits == limits

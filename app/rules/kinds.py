@@ -2,17 +2,21 @@
 
 Each kind is a small compile function over the general rule parts (selectors, weeks,
 params, unless). Supporting a new concept means adding one entry here; the solver
-already understands every checker check type.
+already understands every checker check type. Checks in OWN_CHECK_TYPES are not
+checker check types: the engine verifies them itself and keeps them from the checker.
 """
 
 import dataclasses
 import math
 from collections.abc import Callable
+from enum import Enum, auto
 
 from app import data_audit, dataset
 from app.rules import resolve, schema
 
 DATA_CHANGE_KEYS = ("lane", "price", "lead_time", "min_order_quantity", "demand", "capacity")
+WAREHOUSE_STOCK_MIN = "warehouse_end_stock_min"
+OWN_CHECK_TYPES = (WAREHOUSE_STOCK_MIN,)
 
 
 @dataclasses.dataclass
@@ -23,19 +27,29 @@ class Compiled:
     data_changes: dict[str, list[dict]] = dataclasses.field(default_factory=dict)
     extra_costs: list[dict] = dataclasses.field(default_factory=list)
     supplier_countries: dict[int, str] = dataclasses.field(default_factory=dict)
+    product_shelf_life: dict[int, int] = dataclasses.field(default_factory=dict)
     issues: list[resolve.Issue] = dataclasses.field(default_factory=list)
     scope: dict = dataclasses.field(default_factory=dict)
 
 
+class CompilationPhase(Enum):
+    FACT = auto()
+    DATA_CHANGE = auto()
+    CONSTRAINT = auto()
+
+
 @dataclasses.dataclass(frozen=True)
 class Kind:
-    """One rule kind."""
+    """An internal compiler and its policies. The model's vocabulary is defined separately."""
 
     name: str
-    summary: str
-    params: str
     compile: Callable[[schema.Rule, resolve.Resolver], Compiled]
-    changes_data: bool = False
+    phase: CompilationPhase = CompilationPhase.CONSTRAINT
+    supplier_allowed: bool = False
+
+    @property
+    def changes_data(self) -> bool:
+        return self.phase is not CompilationPhase.CONSTRAINT
 
 
 class RuleValueError(ValueError):
@@ -166,6 +180,24 @@ def compile_max_stock_on_arrival(rule: schema.Rule, resolver: resolve.Resolver) 
     compiled = Compiled()
     items = _stock_items(rule, resolver, compiled, maximum=True)
     compiled.checks.append({"type": "start_stock_max_on_arrival", "items": items})
+    return compiled
+
+
+def compile_warehouse_stock_min(rule: schema.Rule, resolver: resolve.Resolver) -> Compiled:
+    """A floor on the total end stock of a warehouse (all products, or the selected ones) in each selected week."""
+    _require(rule, "units")
+    if rule.params.units < 0:
+        raise RuleValueError("A minimum stock cannot be negative.")
+    compiled = Compiled()
+    products = _product_filter(rule, resolver, compiled)
+    if products is not None:
+        _check_nonempty(products, "products", rule, compiled)
+    warehouses = _warehouses(rule, resolver)
+    weeks = resolver.weeks(rule.weeks)
+    _check_nonempty(weeks, "weeks", rule, compiled)
+    items = [[warehouse_id, week, rule.params.units] for warehouse_id in warehouses for week in weeks]
+    compiled.checks.append({"type": WAREHOUSE_STOCK_MIN, "products": products, "items": items})
+    compiled.scope = {"products": products, "warehouses": warehouses, "weeks": weeks}
     return compiled
 
 
@@ -340,7 +372,36 @@ def compile_sum_limit(rule: schema.Rule, resolver: resolve.Resolver) -> Compiled
         check = {"type": "sum", "measure": rule.params.measure, **group}
         check.update({"op": rule.params.op or "<=", "value": rule.params.value, "penalty": rule.params.penalty})
         compiled.checks.append(check)
+    _report_capped_supply(rule, filters, resolver, compiled)
     return compiled
+
+
+def _report_capped_supply(rule: schema.Rule, filters: dict, resolver: resolve.Resolver, compiled: Compiled) -> None:
+    """Report the other suppliers of a product when a hard cap on its suppliers leaves part of its need to them."""
+    params = rule.params
+    if params.measure != "quantity" or (params.op or "<=") != "<=" or params.penalty is not None or params.each:
+        return
+    if filters["suppliers"] is None or filters["weeks"] is not None:
+        return
+    data = resolver.data
+    capped = sorted(
+        (supplier_id, product_id)
+        for supplier_id, product_id in data["lanes"]
+        if supplier_id in filters["suppliers"] and (filters["products"] is None or product_id in filters["products"])
+    )
+    short = []
+    for product_id in sorted({product_id for _, product_id in capped}):
+        warehouses = filters["warehouses"] or sorted(data["warehouses"])
+        need = sum(
+            dataset.demand_total(data, product_id, warehouse_id)
+            - data["stock"].get((product_id, warehouse_id), 0)
+            - sum(data["open_arrivals"].get((product_id, warehouse_id, week), 0) for week in data["weeks"])
+            for warehouse_id in warehouses
+        )
+        if need > params.value:
+            short += [lane for lane in capped if lane[1] == product_id]
+    if short:
+        _report_unreachable_products(short, resolver, compiled)
 
 
 def compile_order_size_min(rule: schema.Rule, resolver: resolve.Resolver) -> Compiled:
@@ -578,12 +639,28 @@ def compile_capacity_change(rule: schema.Rule, resolver: resolve.Resolver) -> Co
     return compiled
 
 
+SHELF_LIFE_FIELDS = ("shelf_life", "shelf_life_days", "shelflife", "shelflifedays")
+
+
 def compile_data_fact(rule: schema.Rule, resolver: resolve.Resolver) -> Compiled:
-    """A correction of a descriptive value (a supplier's country) that other rules read."""
-    if (rule.params.field or "").lower() != "country" or not rule.params.new_value:
-        raise RuleValueError("I can record a corrected country of a supplier; other data facts have their own kinds.")
-    country = resolver.country(rule.params.new_value)
+    """A correction of a descriptive value that other rules read: a supplier's country or a product's shelf life."""
+    field = (rule.params.field or "").lower().replace(" ", "_").replace("-", "_")
+    if not rule.params.new_value or (field != "country" and field not in SHELF_LIFE_FIELDS):
+        raise RuleValueError(
+            "I can record a corrected country of a supplier or shelf life of a product; other data facts have "
+            "their own kinds."
+        )
     compiled = Compiled()
+    if field in SHELF_LIFE_FIELDS:
+        days = _whole_days(rule.params.new_value)
+        for name in rule.products.names:
+            product_id = resolve.match_name(name, resolver.product_names(), "product")
+            compiled.product_shelf_life[product_id] = days
+        if not compiled.product_shelf_life:
+            raise RuleValueError("A shelf-life correction needs the product name.")
+        compiled.scope = {"products": sorted(compiled.product_shelf_life), "shelf_life_days": days}
+        return compiled
+    country = resolver.country(rule.params.new_value)
     for name in rule.suppliers.names:
         supplier_id = resolve.match_name(name, resolver.supplier_names(), "supplier")
         compiled.supplier_countries[supplier_id] = country
@@ -593,109 +670,46 @@ def compile_data_fact(rule: schema.Rule, resolver: resolve.Resolver) -> Compiled
     return compiled
 
 
+def _whole_days(value: str) -> int:
+    text = value.lower().replace(",", "").replace("days", "").replace("day", "").strip()
+    try:
+        days = float(text)
+    except ValueError as error:
+        raise RuleValueError(f"A shelf life must be a number of days, not {value!r}.") from error
+    if days <= 0 or days != int(days):
+        raise RuleValueError("A shelf life must be a positive whole number of days.")
+    return int(days)
+
+
 def _audit_findings(resolver: resolve.Resolver) -> list[data_audit.Finding]:
     return resolver.audit_findings
 
 
 KINDS: dict[str, Kind] = {
     kind.name: kind
-    for kind in [
+    for kind in (
+        Kind("min_stock", compile_min_stock),
+        Kind("max_stock_on_arrival", compile_max_stock_on_arrival),
+        Kind("order_limit", compile_order_limit, supplier_allowed=True),
+        Kind("sum_limit", compile_sum_limit, supplier_allowed=True),
+        Kind("order_size_min", compile_order_size_min, supplier_allowed=True),
+        Kind("line_multiple", compile_line_multiple, supplier_allowed=True),
+        Kind("lost_sales_max", compile_lost_sales_max),
+        Kind("stock_value_max", compile_stock_value_max),
+        Kind("warehouse_stock_min", compile_warehouse_stock_min),
+        Kind("total_cost_max", compile_total_cost_max),
+        Kind("extra_cost", compile_extra_cost, supplier_allowed=True),
+        Kind("lane_add", compile_lane_add, phase=CompilationPhase.DATA_CHANGE, supplier_allowed=True),
+        Kind("price_change", compile_price_change, phase=CompilationPhase.DATA_CHANGE, supplier_allowed=True),
         Kind(
-            "min_stock",
-            "Keep at least N days or N units of stock (safety stock), at the end (default) or start of each week.",
-            "days | units | days_from (percent_of = share of the shelf life, default 100); at",
-            compile_min_stock,
+            "lead_time_change", compile_lead_time_change,
+            phase=CompilationPhase.DATA_CHANGE, supplier_allowed=True,
         ),
-        Kind(
-            "max_stock_on_arrival",
-            "Never hold more than N days or units of stock: checked in each week in which a new order arrives.",
-            "days | units | days_from (percent_of = share of the shelf life, default 100)",
-            compile_max_stock_on_arrival,
-        ),
-        Kind(
-            "order_limit",
-            "Limit or block order lines (max_units, 0 = no orders) for suppliers/products/warehouses in some weeks; "
-            "rhythms such as 'only every second week' block the other weeks; optional exception 'unless' low stock.",
-            "max_units; unless",
-            compile_order_limit,
-        ),
-        Kind(
-            "sum_limit",
-            "A limit on the total quantity, spend (euros) or number of orders of the selected order lines, "
-            "optionally soft with a penalty per unit above the limit.",
-            "measure, op, value, penalty, each (per week/month/supplier/product/warehouse)",
-            compile_sum_limit,
-        ),
-        Kind(
-            "order_size_min",
-            "Each order to a supplier (all lines to one warehouse in one week) has at least N units in total.",
-            "value",
-            compile_order_size_min,
-        ),
-        Kind("line_multiple", "Each order line is a multiple of N units (pallets, cases).", "multiple", compile_line_multiple),
-        Kind(
-            "lost_sales_max",
-            "At most N units of demand may be lost (0 = never run out) for the selected products/warehouses/weeks.",
-            "value, each (per week/month/product/warehouse)",
-            compile_lost_sales_max,
-        ),
-        Kind(
-            "stock_value_max",
-            "The stock value (units x lowest purchase price) in a warehouse at the end of a week is at most N euros.",
-            "value",
-            compile_stock_value_max,
-        ),
-        Kind("total_cost_max", "The whole plan costs at most N euros.", "value", compile_total_cost_max),
-        Kind(
-            "extra_cost",
-            "An extra cost that the data does not contain: amount in euros per order, per order line or per unit.",
-            "amount, per",
-            compile_extra_cost,
-        ),
-        Kind(
-            "lane_add",
-            "A supplier can deliver a product (new or changed supply lane) with price, lead time and minimum order.",
-            "price, lead_time_weeks, min_order_quantity",
-            compile_lane_add,
-            True,
-        ),
-        Kind(
-            "price_change",
-            "A purchase price changes: new price or percent_change, optionally only for some order weeks.",
-            "price | percent_change",
-            compile_price_change,
-            True,
-        ),
-        Kind("lead_time_change", "A lead time changes or is corrected.", "lead_time_weeks", compile_lead_time_change, True),
-        Kind(
-            "moq_change",
-            "A minimum order quantity changes.",
-            "min_order_quantity | percent_change",
-            compile_moq_change,
-            True,
-        ),
-        Kind(
-            "demand_change",
-            "The forecast demand changes for products/warehouses/weeks: new quantity, percent_change or percent_of.",
-            "quantity | percent_change | percent_of",
-            compile_demand_change,
-            True,
-        ),
-        Kind(
-            "capacity_change",
-            "A warehouse capacity changes in some weeks: new capacity, percent_of (share available) or percent_change.",
-            "capacity | percent_of | percent_change",
-            compile_capacity_change,
-            True,
-        ),
-        Kind(
-            "data_fact",
-            "A correction of a supplier's country that other rules depend on (field 'country', new_value).",
-            "field, new_value",
-            compile_data_fact,
-            True,
-        ),
-    ]
+        Kind("moq_change", compile_moq_change, phase=CompilationPhase.DATA_CHANGE, supplier_allowed=True),
+        Kind("demand_change", compile_demand_change, phase=CompilationPhase.DATA_CHANGE),
+        Kind("capacity_change", compile_capacity_change, phase=CompilationPhase.DATA_CHANGE),
+        Kind("data_fact", compile_data_fact, phase=CompilationPhase.FACT),
+    )
 }
 
 

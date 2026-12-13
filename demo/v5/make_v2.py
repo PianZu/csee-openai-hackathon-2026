@@ -31,6 +31,7 @@ _spec.loader.exec_module(make_v5)
 BUILD, VOICE, OUT, RAW = make_v5.BUILD, make_v5.VOICE, make_v5.OUT, DEMO / "raw"
 ENC = make_v5.ENC
 DEMO_BEATS = make_v5.DEMO_BEATS
+TAG, OUT_NAME = "v5b", "v5-bart-v2-final.mp4"  # make_v3.py changes these
 CHOPIN = RAW / "Chopin - Nocturne op.9 No.2.mp3"
 FRED = RAW / "Fred Again, feat Blessed Madonna- Marea ( Weve lost Dancing) (Instrumental).mp3"
 FRED_DROP = 47.75    # the beat comes back here in the song
@@ -148,7 +149,7 @@ def main():
         t0, t1 = (marks["marks"][x] for x in span.split(">"))
         active = sum(e - s for s, e, w in cut.pieces(t0, t1, marks["waits"]) if not w)
         cut.TAIL = max(0.55, active / 1.6 - cut.LEAD - manifest[sid]["dur"])
-        clip, d = cut.scene_clip("v5b", k, sid, f"app:{span}", VOICE / f"{sid}.wav", marks, False)
+        clip, d = cut.scene_clip(TAG, k, sid, f"app:{span}", VOICE / f"{sid}.wav", marks, False)
         cut.TAIL = 0.55
         if sid == "d3":
             times["drop"] = at
@@ -176,19 +177,19 @@ def main():
     cues += [(at + s["t"], manifest[s["id"]]["dur"], texts[s["id"]]) for s in said]
 
     # captions (captions.py): every narrator line but the end card's, which the card already shows
-    spec = BUILD / "v5b.captions.json"
+    spec = BUILD / f"{TAG}.captions.json"
     spec.write_text(json.dumps({"length": at + cut.length(e), "lines": lines}))
     subprocess.run([os.environ.get("PW_PYTHON", "python3"), str(DEMO / "v5" / "captions.py"), str(spec)], check=True)
 
-    listing = BUILD / "v5b.txt"
+    listing = BUILD / f"{TAG}.txt"
     listing.write_text("".join(f"file '{p}'\n" for p in clips))
-    joined = BUILD / "v5b.joined.mp4"
+    joined = BUILD / f"{TAG}.joined.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
                     "-i", str(BUILD / "captions.mov"), "-filter_complex",
                     "[0:v]fps=30,format=yuv420p[b];[1:v]fps=30,format=rgba[c];[b][c]overlay=0:H-h:format=auto,format=yuv420p[v]",
                     "-map", "[v]", "-map", "0:a", *ENC, str(joined)], check=True)
     OUT.mkdir(exist_ok=True)
-    out = OUT / "v5-bart-v2-final.mp4"
+    out = OUT / OUT_NAME
     music(joined, out, times)
     out.with_suffix(".srt").write_text(cut.subtitles(cues))
     print("  " + "  ".join(f"{k} {v:.1f}s" for k, v in times.items()))

@@ -7,9 +7,9 @@
 
 `agent` is the only node that calls the model. It may read attachments and turn dates into weeks as often as
 it needs, and it ends by calling SubmitAnswer: the reply type and the changes (add / replace / remove), each
-rule built from the general parts in rules/registry.py. `resolve` is plain code: it resolves scopes to ids,
+rule built from the general parts in legacy/rules/registry.py. `resolve` is plain code: it resolves scopes to ids,
 checks each rule and the data it needs, and turns anything it cannot settle into a question or data gap.
-Conflicts and impossible rules are checked later with numbers (rules/feasibility.py and the solver).
+Conflicts and impossible rules are checked later with numbers (legacy/rules/feasibility.py and the solver).
 """
 
 import json

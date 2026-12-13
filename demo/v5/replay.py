@@ -192,7 +192,9 @@ class Player:
         return {**snap, "now": t}
 
     def get(self, path: str):
-        t = self.rec_now()
+        # A list the page loads right after a POST was written down a few milliseconds after that POST ended: look
+        # a little ahead, or the page gets the list from before the POST.
+        t = self.rec_now() + 0.5
         found = None
         for g in self.gets:
             if g["path"] == path and (g["t"] <= t or found is None):

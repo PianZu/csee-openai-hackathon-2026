@@ -1,0 +1,44 @@
+{
+ "id": "x-29",
+ "level": 2,
+ "title": "A fee per unit (a rule that only adds a cost)",
+ "core": false,
+ "turns": [
+  {
+   "say": "Mekoralis Trading now charges a handling fee of 0.40 euros for every unit we order from them.",
+   "files": [],
+   "expect": ["proposal"],
+   "mention": [],
+   "if_question": null,
+   "answers_previous": false,
+   "after_approval": {
+    "new_rules": ["R1"],
+    "reference_cost": 269432.96,
+    "rules": [
+     {
+      "rule": "R1",
+      "description": "Each unit ordered from Mekoralis Trading costs 0.40 euros more.",
+      "checks": [
+       {
+        "type": "sum",
+        "measure": "quantity",
+        "suppliers": [3],
+        "products": null,
+        "warehouses": null,
+        "weeks": null,
+        "op": "<=",
+        "value": 0,
+        "penalty": 0.4
+       },
+       {
+        "type": "cost_max",
+        "value": 271217.11
+       }
+      ]
+     }
+    ],
+    "data_changes": {}
+   }
+  }
+ ]
+}
