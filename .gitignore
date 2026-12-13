@@ -30,7 +30,24 @@ Thumbs.db
 __MACOSX/
 
 # Demo build output
-demo/build/
+demo/build/*
+# ...except what the video 5 cut (demo/v5/make_v3.py) needs and nobody can rebuild without our phones, keys or 20 minutes
+!demo/build/v5/
+demo/build/v5/*
+!demo/build/v5/app.mp4
+!demo/build/v5/app.marks.json
+!demo/build/v5/hook.mp4
+!demo/build/v5/hook.json
+!demo/build/v5/arch2.mp4
+!demo/build/v5/arch2.said.json
+!demo/build/v5/arch2.events.json
+!demo/build/v5/end2.mp4
+!demo/build/v5/end2.said.json
+!demo/build/v5/end2.events.json
+!demo/build/v5/voice/
+!demo/build/v5/broll/
+demo/build/v5/broll/*
+!demo/build/v5/broll/IMG_1325.MOV
 demo/out/
 
 # Local OpenAI key file

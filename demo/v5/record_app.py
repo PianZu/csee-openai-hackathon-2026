@@ -132,7 +132,6 @@ async def record(url: str):
         await page.add_style_tag(content="*, *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }")
         # the "is live" toast reads like a developer note: not in the video (the "Approved R1 · now live" line stays)
         await page.add_style_tag(content=".toast { display: none !important; }")
-        await page.evaluate("addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); })")
         # vh and vw grow with the page zoom: give back the sizes of a 1280 x 720 screen
         await page.add_style_tag(content=f".app {{ height: calc(100vh / {ZOOM}) !important; }} .aura {{ zoom: calc(1 / {ZOOM}); }} "
                                          f"body.home .dock {{ padding-bottom: calc(12vh / {ZOOM}) !important; }}")
